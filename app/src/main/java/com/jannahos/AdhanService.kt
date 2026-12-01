@@ -1,6 +1,5 @@
 package com.jannahos
 
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -20,23 +19,25 @@ class AdhanService : Service() {
         val prayer = intent?.getStringExtra("prayer") ?: "fajr"
         val name = SalahTracker.label(prayer)
 
-        val channelId = "adhan_lock_channel"
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        // Shared prayer channel: lock-screen visibility is PUBLIC so the owner can
+        // see which prayer this is without unlocking.
+        PrayerNotifications.ensureChannels(this)
+        val channelId = PrayerNotifications.ALERT_CHANNEL
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, "Prayer Lock", NotificationManager.IMPORTANCE_HIGH).apply {
-                setSound(null, null)
-                enableVibration(false)
+            runCatching {
+                getSystemService(NotificationManager::class.java)
+                    ?.deleteNotificationChannel("adhan_lock_channel")
             }
-            nm.createNotificationChannel(channel)
         }
 
         val launchIntent = SalahCommitmentActivity.intent(this).putExtra("prayer", prayer)
         val pendingIntent = PendingIntent.getActivity(this, 0, launchIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
         val notif = NotificationCompat.Builder(this, channelId)
-            .setContentTitle("$name Time")
+            .setContentTitle("$name · Adhan")
             .setContentText("Put the phone down. Go pray.")
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(R.drawable.ic_stat_prayer)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setColor(android.graphics.Color.parseColor("#C2410C"))
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)

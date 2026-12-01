@@ -11,6 +11,7 @@ object PrayerReminderScheduler {
     private val orderedPrayers = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
 
     fun scheduleAllForToday(ctx: Context) {
+        cancelLegacyAlarmsOnce(ctx)
         scheduleDate(ctx, Calendar.getInstance())
         scheduleNextDay(ctx)
     }
@@ -31,7 +32,7 @@ object PrayerReminderScheduler {
 
         val times = SalahScheduler.timesForDate(ctx, lat, lon, date)
         val now = System.currentTimeMillis()
-        val dateKey = date.get(Calendar.YEAR) * 1000 + date.get(Calendar.DAY_OF_YEAR)
+        val dateKey = dateKey(date)
         val isFriday = date.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
 
         for ((index, key) in orderedPrayers.withIndex()) {
@@ -61,19 +62,27 @@ object PrayerReminderScheduler {
         val iqamahGapMinutes = if (isJummah) 45 else Settings.getIqamahGap(ctx).coerceIn(5, 180)
         val iqamahTime = adhanTime + iqamahGapMinutes * 60_000L
 
-        setAlarm(ctx, alarmManager, prayerName, adhanTime, "adhan", dateKey, prayerIndex, 1)
+        val times = adhanTime to iqamahTime
+
+        // Quiet lock-screen countdown 15 minutes before the adhan.
+        val soonTime = adhanTime - SOON_LEAD_MINUTES * 60_000L
+        if (soonTime > System.currentTimeMillis()) {
+            setAlarm(ctx, alarmManager, prayerName, soonTime, "soon", dateKey, prayerIndex, 0, times)
+        }
+
+        setAlarm(ctx, alarmManager, prayerName, adhanTime, "adhan", dateKey, prayerIndex, 1, times)
 
         listOf(3, 6, iqamahGapMinutes - 2).forEachIndexed { index, minutes ->
             val triggerTime = adhanTime + minutes * 60_000L
             if (minutes > 0 && triggerTime < iqamahTime) {
                 setAlarm(
                     ctx, alarmManager, prayerName, triggerTime, "reminder",
-                    dateKey, prayerIndex, index + 2
+                    dateKey, prayerIndex, index + 2, times
                 )
             }
         }
 
-        setAlarm(ctx, alarmManager, prayerName, iqamahTime, "iqamah", dateKey, prayerIndex, 99)
+        setAlarm(ctx, alarmManager, prayerName, iqamahTime, "iqamah", dateKey, prayerIndex, 99, times)
     }
 
     private fun setAlarm(
@@ -84,13 +93,16 @@ object PrayerReminderScheduler {
         type: String,
         dateKey: Int,
         prayerIndex: Int,
-        code: Int
+        code: Int,
+        times: Pair<Long, Long>
     ) {
         val intent = Intent(ctx, PrayerReminderReceiver::class.java).apply {
             putExtra("prayer", prayer)
             putExtra("type", type)
+            putExtra(PrayerReminderReceiver.EXTRA_ADHAN_AT, times.first)
+            putExtra(PrayerReminderReceiver.EXTRA_IQAMAH_AT, times.second)
         }
-        val requestCode = dateKey + (prayerIndex * 100) + code
+        val requestCode = requestCode(dateKey, prayerIndex, code)
         val pendingIntent = PendingIntent.getBroadcast(
             ctx,
             requestCode,
@@ -107,5 +119,47 @@ object PrayerReminderScheduler {
         } else {
             alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pendingIntent)
         }
+    }
+
+    private const val SOON_LEAD_MINUTES = 15
+
+    /** Compact per-day key: last digit of the year plus day-of-year (0..9366). */
+    internal fun dateKey(date: Calendar): Int =
+        (date.get(Calendar.YEAR) % 10) * 1000 + date.get(Calendar.DAY_OF_YEAR)
+
+    /**
+     * Unique PendingIntent request code per (day, prayer, alarm slot).
+     * The previous scheme (`year*1000 + doy + index*100 + code`) made consecutive
+     * days overlap: tomorrow's adhan (code 1) had the same code as today's first
+     * reminder (code 2), so scheduling tomorrow silently replaced today's reminder.
+     */
+    internal fun requestCode(dateKey: Int, prayerIndex: Int, code: Int): Int =
+        dateKey * 1000 + prayerIndex * 100 + code
+
+    /**
+     * Builds before this change armed alarms with the old overlapping request codes.
+     * Cancel today's and tomorrow's legacy codes once, so an upgraded install does
+     * not deliver every alert twice.
+     */
+    private fun cancelLegacyAlarmsOnce(ctx: Context) {
+        val prefs = ctx.getSharedPreferences("siraj_prayer_alarms", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("legacy_codes_cleared", false)) return
+        val alarmManager = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(ctx, PrayerReminderReceiver::class.java)
+        for (offset in 0..1) {
+            val day = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, offset) }
+            val legacyKey = day.get(Calendar.YEAR) * 1000 + day.get(Calendar.DAY_OF_YEAR)
+            for (index in orderedPrayers.indices) {
+                for (code in listOf(1, 2, 3, 4, 99)) {
+                    val pi = PendingIntent.getBroadcast(
+                        ctx, legacyKey + index * 100 + code, intent,
+                        PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+                    ) ?: continue
+                    alarmManager.cancel(pi)
+                    pi.cancel()
+                }
+            }
+        }
+        prefs.edit().putBoolean("legacy_codes_cleared", true).apply()
     }
 }
