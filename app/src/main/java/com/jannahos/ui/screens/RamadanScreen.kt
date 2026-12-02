@@ -83,35 +83,10 @@ fun RamadanScreen(onBack: () -> Unit) {
             Text("The best of nights. Seek it in the odd nights of the last ten.", style = JannahType.caption, color = JannahColors.Muted)
             Spacer(Modifier.height(16.dp))
 
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(21, 23, 25, 27, 29).forEach { night ->
-                    val isPrayed = RamadanTrackerStore.isNightPrayed(ctx, night)
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (isPrayed) JannahColors.OrangeSoft else JannahColors.Card)
-                            .pressClickable { 
-                                RamadanTrackerStore.setNightPrayed(ctx, night, !isPrayed)
-                                tick++ 
-                            }
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            Modifier.size(24.dp).clip(CircleShape)
-                                .background(if (isPrayed) JannahColors.Orange else Color.Transparent)
-                                .border(1.dp, if (isPrayed) JannahColors.Orange else JannahColors.Border, CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (isPrayed) Text("✓", color = JannahColors.OnOrange, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Spacer(Modifier.width(16.dp))
-                        Text("Night $night", fontFamily = FontFamily.Serif, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
-                        Spacer(Modifier.weight(1f))
-                        if (isPrayed) Text("Qiyam established", style = JannahType.micro, color = JannahColors.OrangeDeep)
-                    }
-                }
-            }
+            Text(
+                "Nights 21 · 23 · 25 · 27 · 29",
+                fontFamily = FontFamily.Serif, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink
+            )
 
             Spacer(Modifier.height(32.dp))
 

@@ -25,10 +25,10 @@ object QuranReadingLock {
     }
 
     fun isDoneToday(ctx: Context): Boolean =
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_DONE_DAY, "") == WakeLog.todayStamp()
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_DONE_DAY, "") == DayStamp.today()
 
     fun markDoneToday(ctx: Context) {
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_DONE_DAY, WakeLog.todayStamp()).apply()
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_DONE_DAY, DayStamp.today()).apply()
         setActiveToday(ctx, false)
     }
 

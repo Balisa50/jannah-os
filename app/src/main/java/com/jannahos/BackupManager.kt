@@ -11,9 +11,9 @@ import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.AtomicMoveNotSupportedException
 
-// Partial encrypted data export/import. This covers preferences, wake events,
-// struggle entries, fasts, sleep records, Quran bookmarks, Notes and Diary.
-// Letters, private memory, action history, finance and other SIRAJ data remain excluded.
+// Partial encrypted data export/import: preferences, Quran bookmarks, Notes and Diary.
+// Letters, private memory and action history remain excluded. Tracking tables
+// from older versions (wake, struggle, fasts, sleep) are no longer exported or restored.
 object BackupManager {
     private const val MAX_BACKUP_BYTES = 25L * 1024L * 1024L
     private const val MAX_RECORDS_PER_TABLE = 20_000
@@ -23,7 +23,7 @@ object BackupManager {
     fun export(context: Context, outputFile: File): Result {
         return try {
             val root = JSONObject()
-            root.put("schema", 2)
+            root.put("schema", 3)
             root.put("exportedAt", System.currentTimeMillis())
 
             // Preferences
@@ -45,55 +45,6 @@ object BackupManager {
             val rec = Reciters.current(context)
             prefs.put("reciter", rec.id)
             root.put("prefs", prefs)
-
-            // WakeLog events
-            val wakeArr = JSONArray()
-            WakeLog(context).lastNights(10000).forEach { e ->
-                val o = JSONObject()
-                o.put("ts", e.ts)
-                o.put("outcome", e.outcome)
-                o.put("reason", e.reason ?: JSONObject.NULL)
-                o.put("voice", e.voicePath ?: JSONObject.NULL)
-                wakeArr.put(o)
-            }
-            root.put("wake_events", wakeArr)
-
-            // Struggle log
-            val strArr = JSONArray()
-            StruggleLog(context).recent(10000).forEach { e ->
-                val o = JSONObject()
-                o.put("ts", e.ts)
-                o.put("kind", e.kind)
-                o.put("note", e.note ?: JSONObject.NULL)
-                strArr.put(o)
-            }
-            root.put("struggle", strArr)
-
-            // Fasts
-            val fastArr = JSONArray()
-            val fdb = FastLog(context).readableDatabase
-            fdb.rawQuery("SELECT day, kind, created FROM fasts", null).use { c ->
-                while (c.moveToNext()) {
-                    val o = JSONObject()
-                    o.put("day", c.getString(0))
-                    o.put("kind", c.getString(1))
-                    o.put("created", c.getLong(2))
-                    fastArr.put(o)
-                }
-            }
-            root.put("fasts", fastArr)
-
-            // Sleeps
-            val sleepArr = JSONArray()
-            SleepLog(context).lastNights(10000).forEach { e ->
-                val o = JSONObject()
-                o.put("day", e.day)
-                o.put("bedtime", e.bedtime)
-                o.put("waketime", e.waketime)
-                o.put("quality", e.quality)
-                sleepArr.put(o)
-            }
-            root.put("sleeps", sleepArr)
 
             // Bookmarks
             val bmArr = JSONArray()
@@ -142,7 +93,7 @@ object BackupManager {
                 if (temporary.exists()) temporary.delete()
             }
 
-            Result(true, "Backup payload prepared: ${wakeArr.length()} wake events, ${strArr.length()} struggle entries, ${fastArr.length()} fasts, ${sleepArr.length()} sleeps, ${bmArr.length()} bookmarks and ${diaryArr.length()} Notes/Diary entries. Other SIRAJ data is not included.")
+            Result(true, "Backup payload prepared: ${bmArr.length()} bookmarks and ${diaryArr.length()} Notes/Diary entries. Other SIRAJ data is not included.")
         } catch (e: Exception) {
             Result(false, "Export failed: ${e.message}")
         }
@@ -155,8 +106,10 @@ object BackupManager {
      */
     private fun validateBackup(root: JSONObject): String? {
         val schema = root.optInt("schema", -1)
-        if (schema !in 1..2) return "Unsupported backup version."
-        val arrays = listOf("wake_events", "struggle", "fasts", "sleeps", "bookmarks")
+        if (schema !in 1..3) return "Unsupported backup version."
+        // Older backups also carry tracking tables (wake, struggle, fasts, sleeps);
+        // SIRAJ no longer keeps those records, so they are ignored on import.
+        val arrays = listOf("bookmarks")
         val records = mutableMapOf<String, JSONArray>()
         for (name in arrays) {
             val array = root.optJSONArray(name) ?: return "Backup is incomplete: missing $name."
@@ -185,37 +138,6 @@ object BackupManager {
             }
         }
         return try {
-            records.getValue("wake_events").let { a ->
-                for (i in 0 until a.length()) {
-                    val o = a.getJSONObject(i)
-                    o.getLong("ts")
-                    require(o.getString("outcome").isNotBlank())
-                }
-            }
-            records.getValue("struggle").let { a ->
-                for (i in 0 until a.length()) {
-                    val o = a.getJSONObject(i)
-                    o.getLong("ts")
-                    require(o.getString("kind").isNotBlank())
-                }
-            }
-            records.getValue("fasts").let { a ->
-                for (i in 0 until a.length()) {
-                    val o = a.getJSONObject(i)
-                    require(o.getString("day").isNotBlank())
-                    require(o.getString("kind").isNotBlank())
-                    o.getLong("created")
-                }
-            }
-            records.getValue("sleeps").let { a ->
-                for (i in 0 until a.length()) {
-                    val o = a.getJSONObject(i)
-                    require(o.getString("day").isNotBlank())
-                    o.getLong("bedtime")
-                    o.getLong("waketime")
-                    require(o.getInt("quality") in 0..5)
-                }
-            }
             records.getValue("bookmarks").let { a ->
                 for (i in 0 until a.length()) {
                     val o = a.getJSONObject(i)
@@ -286,60 +208,6 @@ object BackupManager {
 
             // Restore each SQLite table atomically. A failure rolls back the
             // current table rather than leaving it half-deleted/half-imported.
-            val wakeDb = WakeLog(context).writableDatabase
-            restoreTable(
-                wakeDb, "events", root.getJSONArray("wake_events"),
-                valuesFor = { o ->
-                    android.content.ContentValues().apply {
-                        put("ts", o.getLong("ts"))
-                        put("outcome", o.getString("outcome"))
-                        if (!o.isNull("reason")) put("reason", o.getString("reason"))
-                        if (!o.isNull("voice")) put("voice_path", o.getString("voice"))
-                        put("verified", 0)
-                    }
-                }
-            )
-
-            val stDb = StruggleLog(context).writableDatabase
-            restoreTable(
-                stDb, "entries", root.getJSONArray("struggle"),
-                valuesFor = { o ->
-                    android.content.ContentValues().apply {
-                        put("ts", o.getLong("ts"))
-                        put("kind", o.getString("kind"))
-                        if (!o.isNull("note")) put("note", o.getString("note"))
-                    }
-                }
-            )
-
-            val fDb = FastLog(context).writableDatabase
-            restoreTable(
-                fDb, "fasts", root.getJSONArray("fasts"),
-                valuesFor = { o ->
-                    android.content.ContentValues().apply {
-                        put("day", o.getString("day"))
-                        put("kind", o.getString("kind"))
-                        put("created", o.getLong("created"))
-                    }
-                },
-                conflictAlgorithm = net.zetetic.database.sqlcipher.SQLiteDatabase.CONFLICT_REPLACE
-            )
-
-            val slDb = SleepLog(context).writableDatabase
-            restoreTable(
-                slDb, "sleeps", root.getJSONArray("sleeps"),
-                valuesFor = { o ->
-                    android.content.ContentValues().apply {
-                        put("day", o.getString("day"))
-                        put("bedtime", o.getLong("bedtime"))
-                        put("waketime", o.getLong("waketime"))
-                        put("quality", o.getInt("quality"))
-                        put("created", System.currentTimeMillis())
-                    }
-                },
-                conflictAlgorithm = net.zetetic.database.sqlcipher.SQLiteDatabase.CONFLICT_REPLACE
-            )
-
             val bmDb = QuranBookmarkStore(context).writableDatabase
             restoreTable(
                 bmDb, "bookmarks", root.getJSONArray("bookmarks"),
@@ -402,9 +270,9 @@ object BackupManager {
             }
 
             Result(true, if (root.optInt("schema", 1) >= 2) {
-                "Partial backup restored. Preferences, wake events, struggle entries, fasts, sleep records, Quran bookmarks, Notes and Diary entries were restored. Other SIRAJ data is not included."
+                "Backup restored: preferences, Quran bookmarks, Notes and Diary. Other SIRAJ data is not included."
             } else {
-                "Older partial backup restored. Preferences, wake events, struggle entries, fasts, sleep records and Quran bookmarks were restored. Notes and Diary were left unchanged."
+                "Older backup restored: preferences and Quran bookmarks. Notes and Diary were left unchanged."
             })
         } catch (e: Exception) {
             Result(

@@ -237,7 +237,7 @@ fun BackupScreen(onBack: () -> Unit) {
             onDismissRequest = { showImportConfirmation = false },
             title = { Text("Replace backed-up data?") },
             text = {
-                Text("Import replaces the prayer, sleep, fasting, struggle, bookmark, Notes and Diary records covered by this backup. Export a copy of your current data first.")
+                Text("Import replaces the Quran bookmarks, Notes and Diary covered by this backup. Export a copy of your current data first.")
             },
             confirmButton = {
                 TextButton(onClick = {
@@ -262,8 +262,6 @@ fun BackupScreen(onBack: () -> Unit) {
             val items = listOf(
                 "Prayer location and calculation preferences",
                 "Tahajjud and Adhan preferences",
-                "Wake history and struggle log",
-                "Fasting and sleep records",
                 "Quran bookmarks and bookmark notes",
                 "Notes and Diary entries"
             )

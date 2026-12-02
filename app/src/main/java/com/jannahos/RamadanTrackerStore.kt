@@ -6,22 +6,6 @@ object RamadanTrackerStore {
     private const val PREFS = "ramadan_tracker"
     
     // Laylatul Qadr tracking (Nights 21-29)
-    fun isNightPrayed(ctx: Context, night: Int): Boolean =
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("night_$night", false)
-        
-    fun setNightPrayed(ctx: Context, night: Int, prayed: Boolean) {
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("night_$night", prayed).apply()
-    }
-
-    fun prayedNightsCount(ctx: Context): Int {
-        var count = 0
-        for (i in 21..29 step 2) { // Odd nights
-            if (isNightPrayed(ctx, i)) count++
-        }
-        return count
-    }
-
-    // Missed Fasts tracking
     fun getMissedFasts(ctx: Context): Int =
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("missed_fasts", 0)
         

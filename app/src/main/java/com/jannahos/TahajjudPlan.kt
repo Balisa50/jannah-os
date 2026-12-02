@@ -58,14 +58,4 @@ object TahajjudPlan {
                            Calendar.THURSDAY, Calendar.FRIDAY, Calendar.SATURDAY, Calendar.SUNDAY)
         }
     }
-
-    // Count prayers in the last 7 days.
-    fun weekProgress(context: Context): Pair<Int, Int> {
-        val week = WakeLog(context).lastNights(14)
-        val cutoff = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
-        val recent = week.filter { it.ts >= cutoff }
-        val prayed = recent.count { it.outcome == "prayed" }
-        val target = nights(context).size
-        return prayed to target
-    }
 }
