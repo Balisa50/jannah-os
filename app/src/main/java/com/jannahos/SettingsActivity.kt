@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -115,53 +116,69 @@ private fun SettingsScreen(onBack: () -> Unit) {
         )
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).background(JannahColors.Cream)) {
-        TopBar("Settings", onBack = onBack)
-        Column(Modifier.padding(horizontal = JannahSpacing.gutter).padding(top = JannahSpacing.s, bottom = JannahSpacing.m)) {
-            Text("Make SIRAJ work the way you do.", fontFamily = FontFamily.Serif, fontSize = 23.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
-            Spacer(Modifier.height(4.dp))
-            Text("Location, permissions, focus controls and prayer preferences.", style = JannahType.bodySmall, color = JannahColors.Muted)
+    var iqamahGap by remember { mutableStateOf(Settings.getIqamahGap(ctx)) }
+
+    Column(
+        Modifier.fillMaxSize().background(JannahColors.Cream)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .verticalScroll(rememberScrollState())
+    ) {
+        com.jannahos.ui.kit.PageTitle(
+            title = "Settings",
+            eyebrow = "SIRAJ",
+            subtitle = "Prayer, alerts and the locks you choose.",
+            onBack = onBack
+        )
+
+        com.jannahos.ui.kit.SectionLabel("Prayer")
+        ListRow("City", if (cityName.isBlank()) "Not set" else cityName) { showCityPicker = true }
+        ListRow("Calculation method", calculationMethodLabel(calculationMethod)) { showCalculationMethods = true }
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 14.dp)) {
+            Text("Iqamah after adhan", style = JannahType.body.copy(fontWeight = FontWeight.Medium), color = JannahColors.Ink)
+            Text("Reminders and the lock-screen countdown follow this. Jumu'ah uses 45 minutes.", style = JannahType.caption, color = JannahColors.Muted)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(5, 10, 15, 20, 30).forEach { m ->
+                    val on = iqamahGap == m
+                    Text(
+                        "$m min",
+                        modifier = Modifier.clip(RoundedCornerShape(50))
+                            .background(if (on) JannahColors.Ink else JannahColors.Surface)
+                            .border(1.dp, if (on) JannahColors.Ink else JannahColors.Border, RoundedCornerShape(50))
+                            .clickable {
+                                iqamahGap = m
+                                Settings.setIqamahGap(ctx, m)
+                                PrayerReminderScheduler.scheduleAllForToday(ctx)
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        style = JannahType.caption, color = if (on) JannahColors.Cream else JannahColors.Ink
+                    )
+                }
+            }
         }
-        Spacer(Modifier.height(JannahSpacing.s))
-        SectionHeader("System")
-        ListRow("Permissions & Alarms", "Fix battery, DND, or accessibility") { showPermissions = true }
         Divider()
-        ListRow("Test Prayer Alarm", "Trigger a full-screen alarm now") {
+        ListRow("Test the prayer alert", "Shows the lock-screen card and vibrates now") {
             val intent = Intent(ctx, PrayerReminderReceiver::class.java).apply {
                 putExtra("prayer", "Fajr (Test)")
                 putExtra("type", "test")
             }
             ctx.sendBroadcast(intent)
         }
-        Divider()
-        ListRow("City", if (cityName.isBlank()) "Not set" else cityName) { showCityPicker = true }
-        Divider()
-        ListRow("Prayer calculation method", calculationMethodLabel(calculationMethod)) { showCalculationMethods = true }
-        Divider()
 
-        Spacer(Modifier.height(JannahSpacing.l))
-        SectionHeader("Locks & Focus")
-        ListRow("Prayer Lock", if (prayerLockOn) "Locks apps during Fard prayers" else "Off", prayerLockOn) {
+        com.jannahos.ui.kit.SectionLabel("Locks")
+        ListRow("Prayer Lock", "Hard lock on apps during fard prayers", prayerLockOn) {
             prayerLockOn = !prayerLockOn
             PrayerLock.setEnabled(ctx, prayerLockOn)
         }
-        Divider()
-        ListRow("Quran reading lock", if (quranLockOn) "Random time before midnight" else "Off", quranLockOn) {
+        ListRow("Quran reading lock", "A daily reading moment before midnight", quranLockOn) {
             quranLockOn = !quranLockOn
             QuranReadingLock.setEnabled(ctx, quranLockOn)
         }
-        Divider()
-        ListRow("Bedtime lock (Al-Mulk)", if (bedtimeLockOn) "5 mins before sleep" else "Off", bedtimeLockOn) {
+        ListRow("Bedtime lock", "Surah al-Mulk before sleep", bedtimeLockOn) {
             bedtimeLockOn = !bedtimeLockOn
             Settings.setBedtimeLockEnabled(ctx, bedtimeLockOn)
         }
-        Divider()
-        ListRow("Silent tahajjud", if (silentTahajjud) "Vibrate only" else "Sound", silentTahajjud) {
-            silentTahajjud = !silentTahajjud
-            Settings.setTahajjudSilent(ctx, silentTahajjud)
-        }
-        Divider()
-        ListRow("Face-down sleep trigger", if (faceDownOn) "Bedtime lock activates" else "Off", faceDownOn) {
+        ListRow("Face-down sleep trigger", "Turning the phone over starts the bedtime lock", faceDownOn) {
             faceDownOn = !faceDownOn
             Settings.setFaceDownEnabled(ctx, faceDownOn)
             if (faceDownOn) {
@@ -175,37 +192,47 @@ private fun SettingsScreen(onBack: () -> Unit) {
                 ctx.stopService(android.content.Intent(ctx, FaceDownService::class.java))
             }
         }
+        ListRow("Silent Tahajjud", "Vibrate only, no sound", silentTahajjud, showDivider = false) {
+            silentTahajjud = !silentTahajjud
+            Settings.setTahajjudSilent(ctx, silentTahajjud)
+        }
 
-        Spacer(Modifier.height(JannahSpacing.xxl))
+        com.jannahos.ui.kit.SectionLabel("System")
+        ListRow("Permissions & alarms", "Notifications, exact alarms, battery, Do Not Disturb", showDivider = false) { showPermissions = true }
+
+        Spacer(Modifier.height(48.dp))
     }
 }
 
 @Composable
-private fun SectionHeader(text: String) {
-    Text(text.uppercase(), style = JannahType.eyebrow, color = JannahColors.OrangeDeep, modifier = Modifier.fillMaxWidth().padding(horizontal = JannahSpacing.gutter, vertical = JannahSpacing.s))
-}
-
-@Composable
-private fun ListRow(title: String, subtitle: String, toggle: Boolean? = null, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = JannahSpacing.gutter, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun ListRow(title: String, subtitle: String, toggle: Boolean? = null, showDivider: Boolean = true, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontFamily = FontFamily.Serif, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
-            Spacer(Modifier.height(2.dp))
+            Text(title, style = JannahType.body.copy(fontWeight = FontWeight.Medium), color = JannahColors.Ink)
             Text(subtitle, style = JannahType.caption, color = JannahColors.Muted)
         }
         if (toggle != null) {
-            Box(Modifier.clip(RoundedCornerShape(20.dp)).background(if (toggle) JannahColors.Orange else JannahColors.Border).padding(horizontal = 12.dp, vertical = 6.dp)) {
-                Text(if (toggle) "ON" else "OFF", style = JannahType.micro, color = if (toggle) JannahColors.OnOrange else JannahColors.Muted)
-            }
+            androidx.compose.material3.Switch(
+                checked = toggle,
+                onCheckedChange = { onClick() },
+                colors = androidx.compose.material3.SwitchDefaults.colors(
+                    checkedTrackColor = JannahColors.Orange,
+                    checkedThumbColor = JannahColors.OnOrange
+                )
+            )
         } else {
-            Text("→", style = JannahType.title, color = JannahColors.Orange)
+            Text("\u203A", fontSize = 22.sp, color = JannahColors.Faint)
         }
     }
+    if (showDivider) Divider()
 }
 
 @Composable
 private fun Divider() {
-    Box(Modifier.fillMaxWidth().padding(horizontal = JannahSpacing.gutter).height(1.dp).background(JannahColors.Border))
+    androidx.compose.material3.HorizontalDivider(color = JannahColors.Divider, modifier = Modifier.padding(horizontal = 24.dp))
 }
 
 

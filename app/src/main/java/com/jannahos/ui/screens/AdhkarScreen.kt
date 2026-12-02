@@ -86,7 +86,7 @@ fun AdhkarScreen(onBack: () -> Unit) {
                     Spacer(Modifier.height(4.dp))
                     Text("$completedCount of $targetCount repetitions", style = JannahType.bodySmall, color = JannahColors.Muted)
                 }
-                Text("${(progress * 100).toInt()}%", fontFamily = FontFamily.Serif, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = JannahColors.OrangeDeep)
+                Text("${(progress * 100).toInt()}%", fontFamily = FontFamily.Serif, fontSize = 24.sp, fontWeight = FontWeight.Normal, color = JannahColors.OrangeDeep)
             }
             Spacer(Modifier.height(10.dp))
             Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(JannahColors.Border)) {
@@ -117,7 +117,7 @@ fun AdhkarScreen(onBack: () -> Unit) {
                                 },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(if (isDone) "✓" else "$count", fontFamily = FontFamily.Serif, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = if (isDone) JannahColors.OnOrange else JannahColors.Ink)
+                            Text(if (isDone) "✓" else "$count", fontFamily = FontFamily.Serif, fontSize = 20.sp, fontWeight = FontWeight.Normal, color = if (isDone) JannahColors.OnOrange else JannahColors.Ink)
                         }
                     }
                 }

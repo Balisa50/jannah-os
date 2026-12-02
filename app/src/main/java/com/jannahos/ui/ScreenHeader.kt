@@ -17,6 +17,7 @@ import com.jannahos.ui.theme.JannahColors
 import com.jannahos.ui.theme.JannahSpacing
 import com.jannahos.ui.theme.JannahType
 
+/** Legacy entry point; renders the SIRAJ kit title so every older screen matches. */
 @Composable
 fun ScreenHeader(
     title: String,
@@ -24,69 +25,19 @@ fun ScreenHeader(
     subtitle: String? = null,
     onBack: () -> Unit
 ) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(JannahColors.Cream)
-            .statusBarsPadding()
-            .padding(horizontal = JannahSpacing.gutter)
-            .padding(top = 12.dp, bottom = 16.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(JannahColors.SurfaceAlt)
-                    .clickable(onClick = onBack),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("←", fontSize = 20.sp, color = JannahColors.Ink, fontWeight = FontWeight.Medium)
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(eyebrow.uppercase(), style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
-                Spacer(Modifier.height(3.dp))
-                Text(title, fontFamily = FontFamily.Serif, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, lineHeight = 31.sp)
-            }
-        }
-        if (!subtitle.isNullOrBlank()) {
-            Spacer(Modifier.height(8.dp))
-            Text(subtitle, style = JannahType.bodySmall, color = JannahColors.Muted, lineHeight = 20.sp)
-        }
+    Column(Modifier.fillMaxWidth().background(JannahColors.Cream).statusBarsPadding()) {
+        com.jannahos.ui.kit.PageTitle(title = title, eyebrow = eyebrow, subtitle = subtitle, onBack = onBack)
     }
-    Box(Modifier.fillMaxWidth().height(1.dp).background(JannahColors.Divider))
 }
 
-
+/** Legacy entry point; renders the SIRAJ kit title. */
 @Composable
 fun ScreenTitle(
     title: String,
     eyebrow: String,
     subtitle: String? = null
 ) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(JannahColors.Cream)
-            .statusBarsPadding()
-            .padding(horizontal = JannahSpacing.gutter)
-            .padding(top = 22.dp, bottom = 20.dp)
-    ) {
-        Text(eyebrow.uppercase(), style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            title,
-            fontFamily = FontFamily.Serif,
-            fontSize = 34.sp,
-            fontWeight = FontWeight.Bold,
-            color = JannahColors.Ink,
-            lineHeight = 40.sp
-        )
-        if (!subtitle.isNullOrBlank()) {
-            Spacer(Modifier.height(6.dp))
-            Text(subtitle, style = JannahType.bodySmall, color = JannahColors.Muted, lineHeight = 20.sp)
-        }
+    Column(Modifier.fillMaxWidth().background(JannahColors.Cream).statusBarsPadding()) {
+        com.jannahos.ui.kit.PageTitle(title = title, eyebrow = eyebrow, subtitle = subtitle)
     }
-    Box(Modifier.fillMaxWidth().height(1.dp).background(JannahColors.Divider))
 }

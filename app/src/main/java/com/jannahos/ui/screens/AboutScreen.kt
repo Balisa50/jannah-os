@@ -1,62 +1,78 @@
 package com.jannahos.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.jannahos.ui.ScreenHeader
+import com.jannahos.ui.kit.Kit
+import com.jannahos.ui.kit.NavRow
+import com.jannahos.ui.kit.PageTitle
+import com.jannahos.ui.kit.SectionLabel
 import com.jannahos.ui.theme.JannahColors
-import com.jannahos.ui.theme.JannahSpacing
 import com.jannahos.ui.theme.JannahType
 
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
-
-    Column(Modifier.fillMaxSize().background(JannahColors.Cream)) {
-        ScreenHeader(title = "About SIRAJ", eyebrow = "THE PRODUCT", subtitle = "A digital companion built around useful tools and user control.", onBack = onBack)
-
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = JannahSpacing.gutter)) {
-            Spacer(Modifier.height(JannahSpacing.l))
-
-            Spacer(Modifier.height(JannahSpacing.s))
-
-            Text("PURPOSE", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
-            Spacer(Modifier.height(JannahSpacing.s))
-            Text(
-                "An Android-first Islamic digital companion. SIRAJ is being rebuilt around trusted Islamic resources, personal tools and permissioned actions. Its first command interface can navigate the Quran, prayer times, Qibla, adhkar, notes and settings. Source-backed research and advanced AI assistance are still in development; until then, SIRAJ will not fabricate religious answers.",
-                style = JannahType.bodySmall, color = JannahColors.Body, lineHeight = 22.sp
-            )
-
-            Spacer(Modifier.height(JannahSpacing.xl))
-
-            Text("PRIVACY & DATA", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
-            Spacer(Modifier.height(JannahSpacing.s))
-            Text(
-                "SIRAJ does not require an account. Personal tools are designed to store their data on this device. Some Quran text and search features may contact their configured content provider. Voice input is handled by the Android speech-recognition service selected on your device; its network and privacy behaviour depends on that provider.",
-                style = JannahType.bodySmall, color = JannahColors.Body, lineHeight = 22.sp
-            )
-
-            Spacer(Modifier.height(JannahSpacing.xl))
-
-            Text("SOURCES", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
-            Spacer(Modifier.height(JannahSpacing.s))
-            Text(
-                "SIRAJ is strengthening source attribution for Quran translations, hadith collections, grading and scholarly references. The current legacy hadith dataset does not yet provide complete provenance and grading metadata, so it is not used as evidence for generated religious rulings.",
-                style = JannahType.bodySmall, color = JannahColors.Body, lineHeight = 22.sp
-            )
-
-            Spacer(Modifier.height(JannahSpacing.xxl))
-        }
+    val ctx = LocalContext.current
+    fun open(url: String) {
+        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
+
+    Column(Modifier.fillMaxSize().background(JannahColors.Cream).verticalScroll(rememberScrollState())) {
+        PageTitle(title = "About SIRAJ", eyebrow = "سِرَاج · a lamp", onBack = onBack)
+
+        Paragraph(
+            "SIRAJ arranges your phone around salah. It shows prayer on your lock screen, holds notifications while you pray, " +
+                "pauses you before distracting apps in your own words, and puts the Quran and hadith one shortcut away wherever you write."
+        )
+
+        SectionLabel("Principles")
+        Paragraph(
+            "No feed, no streaks, no scores, no ads. SIRAJ never measures your religion. " +
+                "Quran, hadith, prayer times and the layer are free and work offline."
+        )
+
+        SectionLabel("Privacy")
+        Paragraph(
+            "No account. Your notes, settings and history stay on this phone, encrypted where they are stored. " +
+                "Prayer times are calculated on the device. Salah Shield and the Intention Gate never read what your notifications " +
+                "or screens say. Voice input uses your phone's speech service. If you connect an AI provider, only the text you send " +
+                "to it leaves the phone."
+        )
+
+        SectionLabel("Sources")
+        NavRow("Quran text: Tanzil Project", "Uthmani text v1.1 · Creative Commons Attribution 3.0 · tanzil.net") { open("https://tanzil.net") }
+        NavRow("Hadith collections", "Sahih al-Bukhari, Sahih Muslim, Sunan Abi Dawud, Jami' at-Tirmidhi, Sunan an-Nasa'i, Sunan Ibn Majah, 40 Hadith an-Nawawi") { }
+        NavRow("Quran fonts", "Amiri Quran (SIL Open Font License) · KFGQPC Uthmanic Script Hafs", showDivider = false) { }
+        Paragraph(
+            "Hadith gradings are not shown yet. When in doubt about a ruling, ask a qualified scholar. " +
+                "SIRAJ does not issue fatwas."
+        )
+
+        Spacer(Modifier.height(48.dp))
+    }
+}
+
+@Composable
+private fun Paragraph(text: String) {
+    Text(
+        text,
+        style = JannahType.body.copy(lineHeight = 25.sp),
+        color = JannahColors.Body,
+        modifier = Modifier.padding(horizontal = Kit.Gutter, vertical = 8.dp)
+    )
 }
