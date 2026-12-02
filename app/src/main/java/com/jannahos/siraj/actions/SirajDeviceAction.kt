@@ -10,13 +10,16 @@ sealed interface SirajDeviceAction {
     data class SetQuranLock(val enabled: Boolean) : SirajDeviceAction
     data class SetBedtimeLock(val enabled: Boolean) : SirajDeviceAction
     data class SetDoNotDisturb(val enabled: Boolean) : SirajDeviceAction
+    data class SetSalahShield(val enabled: Boolean) : SirajDeviceAction
+    data class StartPrayNow(val minutes: Int) : SirajDeviceAction
 }
 
 data class DeviceCapabilities(
     val notificationsAllowed: Boolean = false,
     val exactAlarmsAllowed: Boolean = false,
     val accessibilityServiceEnabled: Boolean = false,
-    val notificationPolicyAccess: Boolean = false
+    val notificationPolicyAccess: Boolean = false,
+    val notificationListenerEnabled: Boolean = false
 )
 
 sealed interface ActionDecision {

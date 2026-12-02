@@ -36,13 +36,16 @@ fun YouScreen(onNavigate: (String) -> Unit = {}) {
         )
 
         Column(Modifier.padding(horizontal = JannahSpacing.gutter)) {
+            SectionLabel("THE LAYER")
+            ListRow("Pray now, Salah Shield & Intention Gate") { onNavigate("layer") }
+
+            Spacer(Modifier.height(JannahSpacing.xl))
+
             SectionLabel("YOUR PRACTICE")
             ListRow("Notes") { onNavigate("notes") }
             ListRow("Diary") { onNavigate("diary") }
-            ListRow("Weekly review") { onNavigate("weekly") }
             ListRow("Tonight's plan") { ctx.startActivity(Intent(ctx, BedtimeActivity::class.java)) }
             ListRow("Letters to future self") { onNavigate("letters") }
-            ListRow("Commitments") { onNavigate("struggle") }
 
             Spacer(Modifier.height(JannahSpacing.xl))
 

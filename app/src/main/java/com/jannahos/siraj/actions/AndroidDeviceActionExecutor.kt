@@ -13,6 +13,8 @@ import com.jannahos.DndHelper
 import com.jannahos.FocusAccessibilityService
 import com.jannahos.PrayerLock
 import com.jannahos.QuranReadingLock
+import com.jannahos.siraj.layer.LayerSettings
+import com.jannahos.siraj.layer.PrayNow
 import com.jannahos.Settings as AppSettings
 
 sealed interface ActionExecutionResult {
@@ -63,6 +65,12 @@ object AndroidDeviceActionExecutor {
                     if (action.enabled) DndHelper.enableDnd(appContext)
                     else DndHelper.disableDnd(appContext)
                 }
+                is SirajDeviceAction.SetSalahShield ->
+                    LayerSettings.setShieldEnabled(appContext, action.enabled)
+                is SirajDeviceAction.StartPrayNow -> {
+                    LayerSettings.setShieldEnabled(appContext, true)
+                    PrayNow.start(appContext, action.minutes)
+                }
             }
             ActionExecutionResult.Completed
         }.getOrElse { error ->
@@ -100,7 +108,8 @@ object AndroidDeviceActionExecutor {
             notificationsAllowed = notificationsAllowed,
             exactAlarmsAllowed = exactAlarmsAllowed,
             accessibilityServiceEnabled = accessibilityEnabled,
-            notificationPolicyAccess = dndAllowed
+            notificationPolicyAccess = dndAllowed,
+            notificationListenerEnabled = LayerSettings.notificationListenerGranted(context)
         )
     }
 

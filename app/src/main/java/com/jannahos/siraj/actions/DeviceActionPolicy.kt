@@ -44,6 +44,18 @@ object DeviceActionPolicy {
                 if (!capabilities.notificationPolicyAccess) {
                     "Do Not Disturb access must be granted in Android settings."
                 } else null
+
+            is SirajDeviceAction.SetSalahShield ->
+                if (action.enabled && !capabilities.notificationListenerEnabled) {
+                    "Allow SIRAJ notification access in Android settings so Salah Shield can hold notifications during prayer."
+                } else null
+
+            is SirajDeviceAction.StartPrayNow -> when {
+                action.minutes !in 5..120 -> "Prayer time must be between 5 and 120 minutes."
+                !capabilities.notificationListenerEnabled ->
+                    "Allow SIRAJ notification access in Android settings so notifications can be held while you pray."
+                else -> null
+            }
         }
 
         if (capabilityFailure != null) return ActionDecision.Blocked(capabilityFailure)

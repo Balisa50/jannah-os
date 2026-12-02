@@ -140,6 +140,8 @@ class SirajActionHistoryStore(context: Context) : SQLiteOpenHelper(
             is SirajDeviceAction.SetQuranLock -> "quran_lock"
             is SirajDeviceAction.SetBedtimeLock -> "bedtime_lock"
             is SirajDeviceAction.SetDoNotDisturb -> "do_not_disturb"
+            is SirajDeviceAction.SetSalahShield -> "salah_shield"
+            is SirajDeviceAction.StartPrayNow -> "pray_now"
         }
         val values = ContentValues().apply {
             put("created_at", System.currentTimeMillis())

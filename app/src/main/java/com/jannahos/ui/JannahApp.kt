@@ -129,6 +129,7 @@ fun JannahApp(startDestination: String = "siraj") {
             composable("struggle") { StruggleScreen(onBack = { nav.popBackStack() }) }
             composable("letters") { LettersScreen(onBack = { nav.popBackStack() }) }
             composable("about") { AboutScreen(onBack = { nav.popBackStack() }) }
+            composable("layer") { ErrorBoundary("Layer") { LayerScreen(onBack = { nav.popBackStack() }) } }
             composable("ramadan") { RamadanScreen(onBack = { nav.popBackStack() }) }
             composable("sanctuary") { SanctuaryScreen(onExit = { nav.popBackStack() }) }
             composable("adhkar") { AdhkarScreen(onBack = { nav.popBackStack() }) }

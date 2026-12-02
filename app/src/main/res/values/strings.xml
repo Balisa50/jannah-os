@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SIRAJ</string>
-    <string name="accessibility_desc">SIRAJ uses accessibility access only for the prayer commitment feature you explicitly enable.</string>
-    <string name="focus_service_description">SIRAJ uses this only for the prayer commitment feature you explicitly enable.</string>
+    <string name="accessibility_desc">SIRAJ uses accessibility access only to notice which app is opened, so it can show the Prayer Lock or your Intention Gate during the prayer and night windows you choose. SIRAJ does not read screen content, store which apps you use, or send anything off your phone.</string>
+    <string name="focus_service_description">SIRAJ uses accessibility access only to notice which app is opened, so it can show the Prayer Lock or your Intention Gate during the prayer and night windows you choose. SIRAJ does not read screen content, store which apps you use, or send anything off your phone.</string>
 </resources>

@@ -681,6 +681,10 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                 !capabilities.notificationPolicyAccess ->
                 Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
 
+            (action is SirajDeviceAction.SetSalahShield || action is SirajDeviceAction.StartPrayNow) &&
+                !capabilities.notificationListenerEnabled ->
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+
             (action is SirajDeviceAction.ScheduleReminder ||
                 action is SirajDeviceAction.SetQuranLock ||
                 action is SirajDeviceAction.SetBedtimeLock) &&
@@ -715,6 +719,12 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                     )
                 )
             }
+    }
+
+    // Opened by holding the power/home button (SIRAJ as digital assistant).
+    val voiceRequest = com.jannahos.siraj.layer.VoiceLaunch.pending
+    LaunchedEffect(voiceRequest) {
+        if (com.jannahos.siraj.layer.VoiceLaunch.consume()) startVoiceInput()
     }
 
     if (showImageTextConsent && pendingImageText != null) {
@@ -1271,7 +1281,12 @@ private fun Suggestion(label: String, onClick: () -> Unit) {
     )
 }
 
-internal fun parseDeviceAction(request: String): Pair<SirajDeviceAction, String>? {
+internal fun parseDeviceAction(
+    request: String,
+    resolveAnchor: (com.jannahos.siraj.layer.PrayerAnchor) -> Long? = { anchor ->
+        com.jannahos.App.instance?.let { com.jannahos.siraj.layer.PrayerAnchors.resolveOnDevice(it, anchor) }
+    }
+): Pair<SirajDeviceAction, String>? {
     val normalized = request.trim().lowercase().replace(Regex("\\s+"), " ")
 
     fun matches(vararg phrases: String) = phrases.any { normalized == it }
@@ -1300,6 +1315,29 @@ internal fun parseDeviceAction(request: String): Pair<SirajDeviceAction, String>
 
         matches("disable do not disturb", "turn off do not disturb", "turn off dnd") ->
             SirajDeviceAction.SetDoNotDisturb(false) to "Turn off Do Not Disturb and restore the previous interruption setting?"
+
+        matches("enable salah shield", "turn on salah shield", "activate salah shield", "enable shield") ->
+            SirajDeviceAction.SetSalahShield(true) to
+                "Turn on Salah Shield? Non-urgent notifications will be held during each prayer window and returned afterwards."
+
+        matches("disable salah shield", "turn off salah shield", "stop salah shield", "disable shield") ->
+            SirajDeviceAction.SetSalahShield(false) to "Turn off Salah Shield?"
+
+        matches(
+            "pray now", "i'm going to pray", "i am going to pray", "im going to pray",
+            "prepare my phone for prayer", "prepare my phone for salah", "going to pray"
+        ) -> SirajDeviceAction.StartPrayNow(com.jannahos.siraj.layer.LayerSettings.PRAY_NOW_MINUTES) to
+            "Hold notifications for ${com.jannahos.siraj.layer.LayerSettings.PRAY_NOW_MINUTES} minutes while you pray, then bring everything back?"
+
+        com.jannahos.siraj.layer.PrayerAnchors.parseReminder(normalized) != null -> {
+            val (anchor, title) = com.jannahos.siraj.layer.PrayerAnchors.parseReminder(normalized)!!
+            val at = resolveAnchor(anchor)
+            if (at != null && at > System.currentTimeMillis()) {
+                val clock = SimpleDateFormat("EEE HH:mm", Locale.getDefault()).format(Date(at))
+                SirajDeviceAction.ScheduleReminder(title = title, triggerAtMillis = at) to
+                    "Remind you ${com.jannahos.siraj.layer.PrayerAnchors.describe(anchor)} ($clock): $title?"
+            } else null
+        }
 
         else -> {
             val reminder = Regex("""remind me in (\d{1,4}) minutes? to (.+)""")

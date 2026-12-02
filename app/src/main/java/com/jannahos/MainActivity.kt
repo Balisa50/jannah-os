@@ -29,6 +29,19 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra("open_quran_lock", false)) {
             requestedStartDestination = "quran_lock"
         }
+        handleVoiceRequest(intent)
+    }
+
+    private fun handleVoiceRequest(intent: android.content.Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_START_VOICE, false) == true) {
+            intent.removeExtra(EXTRA_START_VOICE)
+            com.jannahos.siraj.layer.VoiceLaunch.request()
+            requestedStartDestination = "siraj"
+        }
+    }
+
+    companion object {
+        const val EXTRA_START_VOICE = "siraj_start_voice"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,6 +52,8 @@ class MainActivity : ComponentActivity() {
             requestedStartDestination = "quran_lock"
         }
         
+        handleVoiceRequest(intent)
+
         // Rebuild enabled schedules when the app is opened again after a force-stop.
         ScheduleRestorer.restore(this)
 

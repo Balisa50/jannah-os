@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
+import com.jannahos.siraj.layer.IntentionGate
 
 class FocusAccessibilityService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
@@ -23,7 +24,12 @@ class FocusAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
-        if (!LockState.isEnforcing()) return
+        if (!LockState.isEnforcing()) {
+            // Outside the hard Prayer Lock, the gentler Intention Gate may apply.
+            val foreground = event.packageName?.toString() ?: return
+            runCatching { IntentionGate.onAppForeground(this, foreground) }
+            return
+        }
 
         val pkg = event.packageName?.toString() ?: return
         if (pkg == packageName || pkg in IGNORED) return
