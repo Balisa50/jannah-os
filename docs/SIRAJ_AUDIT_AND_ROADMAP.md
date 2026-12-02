@@ -84,24 +84,32 @@ You set it up once. After that you meet it on the lock screen, in the notificati
 
 ---
 
-## 4. Roadmap
+## 4. Status (updated 2026-12-02, branch `siraj/living-prayer-card`)
 
-**Stage 0: Foundation (next)**
-- Final package ID + new signing key in CI secrets; fresh repo; Git LFS for data.
-- Delete the tracking and scoring stores (§1.3). Target: under 120 Kotlin files.
-- Merge PR #9 into `main` so `main` stops being stale.
+| Item | State |
+|---|---|
+| Living Prayer Card (lock screen) | **Built, CI green** |
+| Salah Shield (notification listener, snooze until window ends, summary) | **Built, CI green**: `siraj/layer/SalahShieldService.kt`, `ShieldReleaseReceiver.kt` |
+| Intention Gate (your words, 5 s, then you decide) | **Built, CI green**: `siraj/layer/IntentionGate*.kt`, hooked into `FocusAccessibilityService` |
+| Pray now (tile, button, voice command, optional DND, auto-restore) | **Built, CI green**: `PrayNowTileService.kt`, `PrayNow` |
+| Prayer-anchored reminders ("after Isha", "20 min before Fajr") | **Built, CI green**: `PrayerAnchors.kt`, wired into `parseDeviceAction` |
+| Hold to speak (SIRAJ as digital assistant) | **Built, CI green**: `SirajAssistActivity` (`ACTION_ASSIST`) |
+| Night window | **Built, CI green**: Intention Gate from Isha + N until Fajr |
+| Layer settings screen | **Built, CI green**: You → The Layer |
+| Tracking/scoring removed | **Done**: 44 files, ~5.3k lines; 196 Kotlin files remain |
+| Tested on a real phone | **Not yet** |
 
-**Stage 1: The layer**
-- Salah Shield (notification listener + summary).
-- Intention Gate (rework `FocusAccessibilityService`: app list, protected windows, your own intention text).
-- Prayer-anchored time parsing in `SirajCommandParser`.
+## 5. Still open
 
-**Stage 2: The voice**
-- `VoiceInteractionService` so SIRAJ is invokable by holding power, over any app.
-- Multi-action plans ("prepare my phone for Fajr" → DND + alarm + Shield + bedtime) through the existing confirmation gate, with one-tap undo.
+**Needs your decision**
+- Final package ID (suggest `app.siraj`) and a new signing key stored in GitHub Actions secrets. The old key is public and must not be reused.
+- Fresh repository from this branch (the current one is 1.3 GB of history).
 
-**Stage 3: Identity and release**
-- Final icon (lamp glyph), Play Store screenshots built around the lock screen and voice sheet, not the inside of the app.
-- Prominent-disclosure flows for accessibility and notification access.
+**Next engineering**
+- Test on a real phone, especially Samsung One UI: lock-screen card, Shield snoozing, gate launch from accessibility, assistant role.
+- Play Store prominent-disclosure screens for accessibility and notification access.
+- Multi-step voice plans ("prepare my phone for Fajr") through the existing confirmation gate.
+- Launcher icon (lamp glyph) and store screenshots built around the lock screen, Shield summary and voice sheet.
+- Remaining dead code sweep (resources and helpers only the deleted screens used).
 
 **Never:** feeds, streaks, scores, leaderboards, social features, analytics SDKs.
