@@ -98,10 +98,10 @@ fun LayerScreen(onBack: () -> Unit) {
             .background(JannahColors.Cream)
             .verticalScroll(rememberScrollState())
     ) {
-        ScreenHeader(
+        com.jannahos.ui.kit.PageTitle(
             title = "The Layer",
             eyebrow = "SIRAJ",
-            subtitle = "Set it once. It works on the lock screen, in your notifications and at the moment you reach for a distraction.",
+            subtitle = "Set it once. It works on your lock screen, in your notifications and at the moment you reach for a distraction.",
             onBack = onBack
         )
 

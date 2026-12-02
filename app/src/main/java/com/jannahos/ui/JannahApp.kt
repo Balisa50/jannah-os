@@ -92,7 +92,7 @@ fun JannahApp(startDestination: String = "today") {
                 })
             }
             composable("siraj_ai") { SirajAiSettingsScreen(onBack = { nav.popBackStack() }) }
-            composable("pray") { PrayScreen() }
+            composable("pray") { PrayScreen(onBack = { nav.popBackStack() }) }
             composable("quran_lock") {
                 QuranLockScreen(onRelease = {
                     nav.navigate("siraj") {
