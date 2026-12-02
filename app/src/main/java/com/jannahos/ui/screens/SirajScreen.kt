@@ -642,6 +642,8 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
         }
     }
 
+    var pendingDisclosure by remember { mutableStateOf<SpecialAccess?>(null) }
+
     fun openPermissionSettings(action: SirajDeviceAction) {
         val capabilities = AndroidDeviceActionExecutor.readCapabilities(context)
         val currentDecision = DeviceActionPolicy.evaluate(
@@ -669,6 +671,20 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
 
         if (needsNotificationPermission) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+
+        // Accessibility and notification access need Google Play's prominent
+        // disclosure and explicit consent before the settings page opens.
+        val special = when {
+            action is SirajDeviceAction.SetPrayerLock && !capabilities.accessibilityServiceEnabled ->
+                SpecialAccess.ACCESSIBILITY
+            (action is SirajDeviceAction.SetSalahShield || action is SirajDeviceAction.StartPrayNow) &&
+                !capabilities.notificationListenerEnabled -> SpecialAccess.NOTIFICATIONS
+            else -> null
+        }
+        if (special != null) {
+            pendingDisclosure = special
             return
         }
 
@@ -719,6 +735,17 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                     )
                 )
             }
+    }
+
+    pendingDisclosure?.let { access ->
+        AccessDisclosureDialog(
+            access = access,
+            onAgree = {
+                pendingDisclosure = null
+                access.open(context)
+            },
+            onDismiss = { pendingDisclosure = null }
+        )
     }
 
     // Opened by holding the power/home button (SIRAJ as digital assistant).

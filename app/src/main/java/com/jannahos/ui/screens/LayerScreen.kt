@@ -77,8 +77,20 @@ fun LayerScreen(onBack: () -> Unit) {
     var allowed by remember { mutableStateOf(LayerSettings.allowedPackages(context)) }
     var praying by remember(refresh) { mutableStateOf(PrayNow.isActive(context)) }
     var showGatePicker by remember { mutableStateOf(false) }
+    var disclosure by remember { mutableStateOf<SpecialAccess?>(null) }
     var showAllowPicker by remember { mutableStateOf(false) }
     val apps = remember { launchableApps(context) }
+
+    disclosure?.let { access ->
+        AccessDisclosureDialog(
+            access = access,
+            onAgree = {
+                disclosure = null
+                access.open(context)
+            },
+            onDismiss = { disclosure = null }
+        )
+    }
 
     Column(
         Modifier
@@ -126,9 +138,7 @@ fun LayerScreen(onBack: () -> Unit) {
                 LayerSettings.setShieldEnabled(context, it)
             }
             if (!listenerGranted) {
-                PermissionRow("Allow notification access") {
-                    open(context, Intent(AndroidSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                }
+                PermissionRow("Allow notification access") { disclosure = SpecialAccess.NOTIFICATIONS }
             }
             LinkRow(
                 "Always let through",
@@ -149,9 +159,7 @@ fun LayerScreen(onBack: () -> Unit) {
                 LayerSettings.setGateEnabled(context, it)
             }
             if (!caps.accessibilityServiceEnabled) {
-                PermissionRow("Turn on SIRAJ in Accessibility") {
-                    open(context, Intent(AndroidSettings.ACTION_ACCESSIBILITY_SETTINGS))
-                }
+                PermissionRow("Turn on SIRAJ in Accessibility") { disclosure = SpecialAccess.ACCESSIBILITY }
             }
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(
