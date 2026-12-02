@@ -33,14 +33,19 @@ object PrayerWindows {
     fun label(key: String): String = key.replaceFirstChar { it.uppercase() }
 
     /** Pure: every window produced by a run of consecutive days. */
-    fun windowsFor(days: List<DayTimes>, config: LayerConfig): List<ProtectedWindow> {
+    fun windowsFor(
+        days: List<DayTimes>,
+        config: LayerConfig,
+        iqamahFor: ((prayer: String, adhan: Long, jumuah: Boolean) -> Long)? = null
+    ): List<ProtectedWindow> {
         val result = mutableListOf<ProtectedWindow>()
         days.forEachIndexed { index, day ->
             for (key in prayerOrder) {
                 val adhan = day.times[key] ?: continue
                 val jumuah = key == "dhuhr" && day.isFriday
                 val gap = if (jumuah) JUMUAH_GAP_MINUTES else config.iqamahGapMinutes
-                val end = adhan + (gap + config.afterPrayerMinutes) * 60_000L
+                val iqamah = iqamahFor?.invoke(key, adhan, jumuah) ?: (adhan + gap * 60_000L)
+                val end = iqamah + config.afterPrayerMinutes * 60_000L
                 result += ProtectedWindow(
                     ProtectedWindow.Kind.SALAH,
                     if (jumuah) "Jumu'ah" else label(key),
@@ -90,7 +95,9 @@ object PrayerWindows {
                 date.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
             )
         }
-        return windowsFor(days, LayerSettings.config(context))
+        return windowsFor(days, LayerSettings.config(context)) { key, adhan, _ ->
+            com.jannahos.siraj.prayer.PrayerProfile.iqamahAt(context, key, adhan, com.jannahos.siraj.prayer.PrayerProfile.dayOf(adhan))
+        }
     }
 
     fun active(context: Context, now: Long = System.currentTimeMillis()): ProtectedWindow? =

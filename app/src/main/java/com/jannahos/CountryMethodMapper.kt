@@ -26,6 +26,13 @@ object CountryMethodMapper {
         "ID" to 20, "Indonesia" to 20 // Kemenag
     )
 
+    /** SIRAJ's stored method name for a country (used when a city is picked). */
+    fun methodNameFor(country: String?): String = when (getMethodForCountry(country)) {
+        1 -> "KARACHI"; 2 -> "NORTH_AMERICA"; 4 -> "UMM_AL_QURA"; 5 -> "EGYPT"
+        9 -> "KUWAIT"; 10 -> "QATAR"; 11 -> "SINGAPORE"; 16 -> "DUBAI"
+        else -> "MWL"
+    }
+
     fun getMethodForCountry(country: String?): Int {
         if (country == null) return 3 // Default to MWL
         val key = country.uppercase()

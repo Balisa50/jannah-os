@@ -24,6 +24,10 @@ object CityStore {
     }
 
     fun set(context: Context, name: String, country: String) {
+        // Follow the country's official method unless the user picked one by hand.
+        if (!context.getSharedPreferences("siraj_prayer_profile", Context.MODE_PRIVATE).getBoolean("method_manual", false)) {
+            Settings.setMethod(context, CountryMethodMapper.methodNameFor(country))
+        }
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putString("name", name.trim())

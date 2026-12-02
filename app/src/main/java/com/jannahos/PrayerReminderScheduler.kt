@@ -59,8 +59,11 @@ object PrayerReminderScheduler {
         prayerIndex: Int
     ) {
         val alarmManager = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        val iqamahGapMinutes = if (isJummah) 45 else Settings.getIqamahGap(ctx).coerceIn(5, 180)
-        val iqamahTime = adhanTime + iqamahGapMinutes * 60_000L
+        val prayerKey = orderedPrayers[prayerIndex]
+        val iqamahTime = com.jannahos.siraj.prayer.PrayerProfile.iqamahAt(
+            ctx, prayerKey, adhanTime, com.jannahos.siraj.prayer.PrayerProfile.dayOf(adhanTime)
+        )
+        val iqamahGapMinutes = ((iqamahTime - adhanTime) / 60_000L).toInt().coerceAtLeast(1)
 
         val times = adhanTime to iqamahTime
 

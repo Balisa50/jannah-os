@@ -27,7 +27,16 @@ object SalahScheduler {
             // The user's saved calculation method is applied consistently to
             // today's screen and every scheduled reminder.
             val dateComponents = DateComponents.from(date.time)
-            val params = PrayerCalculationMethods.fromPreference(Settings.method(ctx)).parameters
+            val params = PrayerCalculationMethods.fromPreference(Settings.method(ctx)).parameters.apply {
+                val profile = com.jannahos.siraj.prayer.PrayerProfile
+                madhab = if (profile.hanafiAsr(ctx)) com.batoulapps.adhan.Madhab.HANAFI else com.batoulapps.adhan.Madhab.SHAFI
+                // Minute adjustments as published by official/local timetables.
+                adjustments.fajr = profile.adjustment(ctx, "fajr")
+                adjustments.dhuhr = profile.adjustment(ctx, "dhuhr")
+                adjustments.asr = profile.adjustment(ctx, "asr")
+                adjustments.maghrib = profile.adjustment(ctx, "maghrib")
+                adjustments.isha = profile.adjustment(ctx, "isha")
+            }
             val prayerTimes = PrayerTimes(coordinates, dateComponents, params)
 
             mapOf(

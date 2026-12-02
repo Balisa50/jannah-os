@@ -144,7 +144,7 @@ fun PrayScreen(onBack: (() -> Unit)? = null) {
                             Text(t?.let { clock.format(Date(it)) } ?: "–", style = JannahType.body.copy(fontWeight = if (isNext) FontWeight.SemiBold else FontWeight.Normal),
                                 color = if (isNext) JannahColors.OrangeDeep else if (past) JannahColors.Faint else JannahColors.Ink)
                             if (isNext && t != null) {
-                                Text("Iqamah ${clock.format(Date(t + (if (key == "dhuhr" && Calendar.getInstance().get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY) 45 else gap) * 60_000L))}",
+                                Text("Iqamah ${clock.format(Date(com.jannahos.siraj.prayer.PrayerProfile.iqamahAt(ctx, key, t, com.jannahos.siraj.prayer.PrayerProfile.dayOf(t))))}",
                                     style = JannahType.micro, color = JannahColors.Muted)
                             }
                         }

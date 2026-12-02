@@ -30,6 +30,13 @@ class MainActivity : ComponentActivity() {
             requestedStartDestination = "quran_lock"
         }
         handleVoiceRequest(intent)
+        handleRouteRequest(intent)
+    }
+
+    private fun handleRouteRequest(intent: android.content.Intent?) {
+        val route = intent?.getStringExtra(EXTRA_ROUTE) ?: return
+        intent.removeExtra(EXTRA_ROUTE)
+        if (route in setOf("today", "quran", "notes", "siraj", "you")) requestedStartDestination = route
     }
 
     private fun handleVoiceRequest(intent: android.content.Intent?) {
@@ -42,6 +49,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_START_VOICE = "siraj_start_voice"
+        const val EXTRA_ROUTE = "siraj_route"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,6 +61,7 @@ class MainActivity : ComponentActivity() {
         }
         
         handleVoiceRequest(intent)
+        handleRouteRequest(intent)
 
         // Rebuild enabled schedules when the app is opened again after a force-stop.
         ScheduleRestorer.restore(this)

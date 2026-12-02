@@ -102,11 +102,15 @@ object PrayerAnchors {
         val lon = Settings.lon(context)
         val today = Calendar.getInstance().apply { timeInMillis = now }
         val tomorrow = Calendar.getInstance().apply { timeInMillis = now; add(Calendar.DAY_OF_YEAR, 1) }
+        val todayTimes = SalahScheduler.timesForDate(context, lat, lon, today)
+        val gap = todayTimes[anchor.prayer]?.let { adhan ->
+            ((com.jannahos.siraj.prayer.PrayerProfile.iqamahAt(context, anchor.prayer, adhan, today) - adhan) / 60_000L).toInt()
+        } ?: Settings.getIqamahGap(context)
         return resolve(
             anchor,
-            SalahScheduler.timesForDate(context, lat, lon, today),
+            todayTimes,
             SalahScheduler.timesForDate(context, lat, lon, tomorrow),
-            Settings.getIqamahGap(context).coerceIn(5, 180),
+            gap.coerceIn(1, 180),
             now
         )
     }

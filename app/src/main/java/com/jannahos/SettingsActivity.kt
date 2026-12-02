@@ -97,6 +97,7 @@ private fun SettingsScreen(onBack: () -> Unit) {
                             onClick = {
                                 calculationMethod = value
                                 Settings.setMethod(ctx, value)
+                                ctx.getSharedPreferences("siraj_prayer_profile", Context.MODE_PRIVATE).edit().putBoolean("method_manual", true).apply()
                                 PrayerReminderScheduler.scheduleAllForToday(ctx)
                                 if (Settings.isTahajjudEnabled(ctx)) {
                                     TahajjudScheduler.scheduleAlarm(ctx, Settings.getTahajjudOffset(ctx))
@@ -116,7 +117,6 @@ private fun SettingsScreen(onBack: () -> Unit) {
         )
     }
 
-    var iqamahGap by remember { mutableStateOf(Settings.getIqamahGap(ctx)) }
 
     Column(
         Modifier.fillMaxSize().background(JannahColors.Cream)
@@ -133,29 +133,9 @@ private fun SettingsScreen(onBack: () -> Unit) {
         com.jannahos.ui.kit.SectionLabel("Prayer")
         ListRow("City", if (cityName.isBlank()) "Not set" else cityName) { showCityPicker = true }
         ListRow("Calculation method", calculationMethodLabel(calculationMethod)) { showCalculationMethods = true }
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 14.dp)) {
-            Text("Iqamah after adhan", style = JannahType.body.copy(fontWeight = FontWeight.Medium), color = JannahColors.Ink)
-            Text("Reminders and the lock-screen countdown follow this. Jumu'ah uses 45 minutes.", style = JannahType.caption, color = JannahColors.Muted)
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(5, 10, 15, 20, 30).forEach { m ->
-                    val on = iqamahGap == m
-                    Text(
-                        "$m min",
-                        modifier = Modifier.clip(RoundedCornerShape(50))
-                            .background(if (on) JannahColors.Ink else JannahColors.Surface)
-                            .border(1.dp, if (on) JannahColors.Ink else JannahColors.Border, RoundedCornerShape(50))
-                            .clickable {
-                                iqamahGap = m
-                                Settings.setIqamahGap(ctx, m)
-                                PrayerReminderScheduler.scheduleAllForToday(ctx)
-                            }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        style = JannahType.caption, color = if (on) JannahColors.Cream else JannahColors.Ink
-                    )
-                }
-            }
-        }
+        Divider()
+        com.jannahos.ui.kit.SectionLabel("Your masjid")
+        com.jannahos.ui.screens.PrayerProfileSection()
         Divider()
         ListRow("Test the prayer alert", "Shows the lock-screen card and vibrates now") {
             val intent = Intent(ctx, PrayerReminderReceiver::class.java).apply {

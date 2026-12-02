@@ -3,4 +3,13 @@
     <string name="app_name">SIRAJ</string>
     <string name="accessibility_desc">SIRAJ uses accessibility access only to notice which app is opened, so it can show the Prayer Lock or your Intention Gate during the prayer and night windows you choose. SIRAJ does not read screen content, store which apps you use, or send anything off your phone.</string>
     <string name="focus_service_description">SIRAJ uses accessibility access only to notice which app is opened, so it can show the Prayer Lock or your Intention Gate during the prayer and night windows you choose. SIRAJ does not read screen content, store which apps you use, or send anything off your phone.</string>
+    <string name="summon_label">SIRAJ</string>
+    <string name="shortcut_pray_short">Pray now</string>
+    <string name="shortcut_pray_long">Pray now: hold notifications</string>
+    <string name="shortcut_note_short">New note</string>
+    <string name="shortcut_note_long">New note with sources</string>
+    <string name="shortcut_quran_short">Quran</string>
+    <string name="shortcut_quran_long">Continue reading</string>
+    <string name="shortcut_qibla_short">Qibla</string>
+    <string name="shortcut_qibla_long">Find the Qibla</string>
 </resources>
