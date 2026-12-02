@@ -75,7 +75,7 @@ class LayerLogicTest {
         kind: ProtectedWindow.Kind = ProtectedWindow.Kind.SALAH,
         allowed: Set<String> = emptySet(),
         left: Long = 10 * min
-    ) = ShieldPolicy.shouldHold(pkg, "com.jannah.ramadan", category, ongoing, true, false, allowed, kind, left)
+    ) = ShieldPolicy.shouldHold(pkg, "app.siraj", category, ongoing, true, false, allowed, kind, left)
 
     @Test
     fun shieldHoldsOrdinaryMessagesDuringPrayer() = assertTrue(hold())
@@ -92,7 +92,7 @@ class LayerLogicTest {
     fun shieldRespectsAllowListNightAndOwnPackage() {
         assertFalse(hold(allowed = setOf("com.whatsapp")))
         assertFalse(hold(kind = ProtectedWindow.Kind.NIGHT))
-        assertFalse(hold(pkg = "com.jannah.ramadan"))
+        assertFalse(hold(pkg = "app.siraj"))
         assertFalse(hold(left = 10_000L))
     }
 

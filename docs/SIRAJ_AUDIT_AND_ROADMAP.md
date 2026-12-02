@@ -15,7 +15,7 @@ _Written 2026-12-01, against branch `siraj/integrated-agent-stage` (PR #9, CI gr
 | Real working branch | `siraj/integrated-agent-stage`: 250 commits ahead of `main`, every other `siraj/*` branch is (almost) merged into it. `main` is stale. |
 | Size | 226 Kotlin files, ~21.8k lines. SIRAJ core under `com.jannahos.siraj.*` is ~1.9k lines, with unit tests. |
 | Already built | Command parser + orchestrator, device-action policy with confirmation gate, action history, Android action executor (reminders, prayer/Quran/bedtime lock, DND), Quran/Hadith/Tafsir evidence retrieval with provenance, local memory store, OCR (ML Kit), bring-your-own-key AI provider, voice input + TTS on the SIRAJ screen. |
-| Package | `applicationId = com.jannah.ramadan`, namespace `com.jannahos`. **The handoff says `com.jannah.app2`; the code does not.** Pick the final ID once, before any public release (suggest `app.siraj`). |
+| Package | `applicationId = app.siraj` (final, decided 2026-12-02). Kotlin namespace stays `com.jannahos` internally; users never see it. |
 | Build | `compileSdk/targetSdk 36`, R8 minify **on**, release signing removed from source, CI runs unit tests + lint + debug assemble on `siraj/**`. |
 
 ### Critical findings

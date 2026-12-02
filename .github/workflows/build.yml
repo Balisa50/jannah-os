@@ -59,8 +59,34 @@ jobs:
           echo "=== Largest packaged files ==="
           unzip -l "$APK" | sort -nr | head -n 20 || true
 
-      - name: Build optimized release bundle
-        run: ./gradlew bundleRelease
+      - name: Build signed release bundle
+        shell: bash
+        env:
+          SIRAJ_KEYSTORE_B64: ${{ secrets.SIRAJ_UPLOAD_KEYSTORE_B64 }}
+          SIRAJ_KEYSTORE_PASSWORD: ${{ secrets.SIRAJ_UPLOAD_KEYSTORE_PASSWORD }}
+          SIRAJ_KEY_ALIAS: ${{ secrets.SIRAJ_UPLOAD_KEY_ALIAS }}
+          SIRAJ_KEY_PASSWORD: ${{ secrets.SIRAJ_UPLOAD_KEY_PASSWORD }}
+        run: |
+          KEYFILE="$RUNNER_TEMP/siraj-upload.p12"
+          trap 'rm -f "$KEYFILE"' EXIT
+          if [ -n "$SIRAJ_KEYSTORE_B64" ]; then
+            printf '%s' "$SIRAJ_KEYSTORE_B64" | base64 -d > "$KEYFILE"
+            export SIRAJ_KEYSTORE_PATH="$KEYFILE"
+          else
+            echo "::warning::No upload key secrets configured; the release bundle will be unsigned."
+          fi
+          ./gradlew bundleRelease
+
+      - name: Report release signing certificate
+        shell: bash
+        run: |
+          AAB="$(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)"
+          test -n "$AAB"
+          if keytool -printcert -jarfile "$AAB" > cert.txt 2>/dev/null && grep -q "SHA256:" cert.txt; then
+            grep -E "Owner:|SHA256:|Valid from" cert.txt
+          else
+            echo "Release bundle is unsigned."
+          fi
 
       - name: Upload release Android App Bundle
         uses: actions/upload-artifact@v4

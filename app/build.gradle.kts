@@ -1,3 +1,4 @@
+import java.util.Properties
 import java.util.zip.GZIPOutputStream
 
 plugins {
@@ -23,12 +24,28 @@ val compressHadithAsset by tasks.registering {
     }
 }
 
+// Release signing (upload key). Never stored in git.
+// CI: SIRAJ_KEYSTORE_PATH / SIRAJ_KEYSTORE_PASSWORD / SIRAJ_KEY_ALIAS / SIRAJ_KEY_PASSWORD.
+// Local: an optional, git-ignored keystore.properties in the project root with
+// storeFile, storePassword, keyAlias, keyPassword. Without either, release builds are unsigned.
+val localSigning = Properties().apply {
+    val f = rootProject.file("keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+fun signingValue(env: String, prop: String): String? =
+    System.getenv(env)?.takeIf { it.isNotBlank() } ?: localSigning.getProperty(prop)?.takeIf { it.isNotBlank() }
+
+val releaseStorePath = signingValue("SIRAJ_KEYSTORE_PATH", "storeFile")
+val releaseSigningAvailable = releaseStorePath?.let { file(it).exists() } == true &&
+    signingValue("SIRAJ_KEYSTORE_PASSWORD", "storePassword") != null &&
+    signingValue("SIRAJ_KEY_ALIAS", "keyAlias") != null
+
 android {
     namespace = "com.jannahos"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.jannah.ramadan"
+        applicationId = "app.siraj"
         minSdk = 26
         targetSdk = 36
         versionCode = 2
@@ -41,10 +58,22 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseSigningAvailable) {
+            create("release") {
+                storeFile = file(releaseStorePath!!)
+                storeType = "pkcs12"
+                storePassword = signingValue("SIRAJ_KEYSTORE_PASSWORD", "storePassword")
+                keyAlias = signingValue("SIRAJ_KEY_ALIAS", "keyAlias")
+                keyPassword = signingValue("SIRAJ_KEY_PASSWORD", "keyPassword")
+                    ?: signingValue("SIRAJ_KEYSTORE_PASSWORD", "storePassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Release signing is intentionally not configured in source control.
-            // Configure it locally or through protected CI secrets before distribution.
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
