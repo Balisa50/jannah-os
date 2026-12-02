@@ -4,16 +4,10 @@ import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
@@ -24,13 +18,13 @@ import com.jannahos.ui.screens.*
 import com.jannahos.ui.theme.JannahColors
 import com.jannahos.ui.theme.JannahType
 
-private data class Tab(val route: String, val label: String, val icon: ImageVector)
+private data class Tab(val route: String, val label: String, val icon: Int)
 private val TABS = listOf(
-    Tab("siraj", "SIRAJ", Icons.Default.Home),
-    Tab("today", "Today", Icons.Default.DateRange),
-    Tab("pray", "Prayer", Icons.Default.Notifications),
-    Tab("quran", "Quran", Icons.Default.Menu),
-    Tab("you", "You", Icons.Default.Person)
+    Tab("today", "Today", com.jannahos.R.drawable.ic_tab_today),
+    Tab("quran", "Quran", com.jannahos.R.drawable.ic_tab_quran),
+    Tab("notes", "Notes", com.jannahos.R.drawable.ic_tab_notes),
+    Tab("siraj", "SIRAJ", com.jannahos.R.drawable.ic_tab_siraj),
+    Tab("you", "You", com.jannahos.R.drawable.ic_tab_you)
 )
 private val TAB_ROUTES: Set<String> = TABS.map { it.route }.toSet()
 
@@ -40,10 +34,10 @@ private fun NavBackStackEntry.isTab(): Boolean {
 }
 
 @Composable
-fun JannahApp(startDestination: String = "siraj") {
+fun JannahApp(startDestination: String = "today") {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
-    val currentRoute = backStack?.destination?.route ?: "siraj"
+    val currentRoute = backStack?.destination?.route ?: "today"
     val showBottomBar = currentRoute in TAB_ROUTES
 
     val goTo: (String) -> Unit = { route ->
@@ -69,7 +63,7 @@ fun JannahApp(startDestination: String = "siraj") {
                         NavigationBarItem(
                             selected = selected,
                             onClick = { if (!selected) goTo(tab.route) },
-                            icon = { Icon(tab.icon, contentDescription = tab.label, tint = tint) },
+                            icon = { Icon(androidx.compose.ui.res.painterResource(tab.icon), contentDescription = tab.label, tint = tint, modifier = Modifier.size(22.dp)) },
                             label = { Text(tab.label, style = JannahType.micro, color = tint) },
                             colors = NavigationBarItemDefaults.colors(
                                 indicatorColor = JannahColors.OrangeSoft,
@@ -92,7 +86,11 @@ fun JannahApp(startDestination: String = "siraj") {
             exitTransition = { fadeOut(tween(120)) }
         ) {
             composable("siraj") { SirajScreen(onNavigate = goTo) }
-            composable("today") { TodayScreen(onNavigate = goTo) }
+            composable("today") {
+                HomeScreen(onNavigate = { route ->
+                    if (route in TAB_ROUTES) goTo(route) else nav.navigate(route)
+                })
+            }
             composable("siraj_ai") { SirajAiSettingsScreen(onBack = { nav.popBackStack() }) }
             composable("pray") { PrayScreen() }
             composable("quran_lock") {
@@ -138,7 +136,7 @@ fun JannahApp(startDestination: String = "siraj") {
                 MushafPageScreen(startPage = startPage, endPage = endPage, onBack = { nav.popBackStack() })
             }
             composable("you") { YouScreen(onNavigate = { route -> nav.navigate(route) }) }
-            composable("notes") { ErrorBoundary("Notes") { NotesScreen(onBack = { nav.popBackStack() }) } }
+            composable("notes") { ErrorBoundary("Notes") { NotesScreen(onBack = null) } }
             composable("diary") { ErrorBoundary("Diary") { DiaryScreen(onBack = { nav.popBackStack() }) } }
             composable("backup") { BackupScreen(onBack = { nav.popBackStack() }) }
             composable("letters") { LettersScreen(onBack = { nav.popBackStack() }) }

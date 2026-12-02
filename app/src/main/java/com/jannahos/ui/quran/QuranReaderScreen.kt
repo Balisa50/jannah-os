@@ -221,7 +221,7 @@ private fun SurahHeader(number: Int) {
         if (number != 1 && number != 9) {
             Spacer(Modifier.height(18.dp))
             Text(QuranText.BISMILLAH,
-style = QuranTypography.arabic(26.sp).copy(textAlign = TextAlign.Center), modifier = Modifier.fillMaxWidth())
+                style = QuranTypography.arabic(26.sp).copy(textAlign = TextAlign.Center), modifier = Modifier.fillMaxWidth())
         }
     }
 }

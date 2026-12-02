@@ -21,7 +21,7 @@ import com.jannahos.ui.screens.CrashReportScreen
 import com.jannahos.ui.theme.JannahTheme
 
 class MainActivity : ComponentActivity() {
-    private var requestedStartDestination by mutableStateOf("siraj")
+    private var requestedStartDestination by mutableStateOf("today")
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)

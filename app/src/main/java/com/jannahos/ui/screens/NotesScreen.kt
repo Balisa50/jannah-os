@@ -76,7 +76,7 @@ private sealed interface NotesMode {
  * /q 2:255 · /q kahf · /q patience · /h bukhari 1 · /h intention · /n 13
  */
 @Composable
-fun NotesScreen(onBack: () -> Unit) {
+fun NotesScreen(onBack: (() -> Unit)?) {
     val ctx = LocalContext.current
     val store = remember { runCatching { DiaryStore(ctx) }.getOrNull() }
     var mode by remember { mutableStateOf<NotesMode>(NotesMode.List) }
@@ -96,7 +96,7 @@ fun NotesScreen(onBack: () -> Unit) {
 
     when (val m = mode) {
         NotesMode.List -> {
-            BackHandler { onBack() }
+            if (onBack != null) BackHandler { onBack() }
             NotesList(
                 entries = remember(refresh) { runCatching { store?.recent(200, tag = NOTE_TAG).orEmpty() }.getOrDefault(emptyList()) },
                 storeAvailable = store != null,
@@ -140,7 +140,7 @@ fun NotesScreen(onBack: () -> Unit) {
 private fun NotesList(
     entries: List<DiaryStore.Entry>,
     storeAvailable: Boolean,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onOpen: (DiaryStore.Entry) -> Unit,
     onNew: () -> Unit
 ) {
@@ -152,7 +152,7 @@ private fun NotesList(
 
     Box(Modifier.fillMaxSize().background(JannahColors.Cream)) {
         Column(Modifier.fillMaxSize()) {
-            TopRow(left = "←", onLeft = onBack, title = "Notes")
+            TopRow(left = if (onBack != null) "←" else null, onLeft = { onBack?.invoke() }, title = "Notes")
             Box(
                 Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
                     .background(JannahColors.SurfaceAlt).padding(horizontal = 16.dp, vertical = 13.dp)
@@ -414,13 +414,17 @@ private fun SummonPanel(hasQuery: Boolean, loading: Boolean, results: List<Summo
 // ── Shared top row ──────────────────────────────────────────────────────────
 
 @Composable
-private fun TopRow(left: String, onLeft: () -> Unit, title: String, actions: List<Pair<String, () -> Unit>> = emptyList()) {
+private fun TopRow(left: String?, onLeft: () -> Unit, title: String, actions: List<Pair<String, () -> Unit>> = emptyList()) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(left, style = JannahType.button, color = JannahColors.Ink,
-            modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onLeft).padding(horizontal = 12.dp, vertical = 8.dp))
+        if (left != null) {
+            Text(left, style = JannahType.button, color = JannahColors.Ink,
+                modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onLeft).padding(horizontal = 12.dp, vertical = 8.dp))
+        } else {
+            Spacer(Modifier.width(12.dp))
+        }
         Text(title, fontFamily = FontFamily.Serif, fontSize = 26.sp, color = JannahColors.Ink, modifier = Modifier.weight(1f).padding(start = 4.dp))
         actions.forEach { (label, action) ->
             Text(label, style = JannahType.button, color = JannahColors.OrangeDeep,
