@@ -46,18 +46,18 @@ jobs:
           APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$APK"
           ASSETS="$(unzip -Z1 "$APK")"
-          echo "$ASSETS" | grep -Fxq "assets/hadiths_merged.bin" || {
+          grep -Fxq "assets/hadiths_merged.bin" <<< "$ASSETS" || {
             echo "ERROR: compressed Hadith asset is missing from the APK"
             exit 1
           }
-          if echo "$ASSETS" | grep -Fxq "assets/hadiths_merged.json"; then
+          if grep -Fxq "assets/hadiths_merged.json" <<< "$ASSETS"; then
             echo "ERROR: raw Hadith JSON must not be packaged"
             exit 1
           fi
           echo "=== APK file size ==="
           du -h "$APK"
           echo "=== Largest packaged files ==="
-          unzip -l "$APK" | sort -nr | sed -n '1,20p'
+          unzip -l "$APK" | sort -nr | head -n 20 || true
 
       - name: Build optimized release bundle
         run: ./gradlew bundleRelease
