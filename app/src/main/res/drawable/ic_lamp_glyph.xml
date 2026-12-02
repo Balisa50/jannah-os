@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 24dp single-colour lamp glyph for Quick Settings tiles. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#FFFFFFFF">
+    <path
+        android:pathData="M6,21 L6,11.5 C6,7.8 8.6,5.3 12,3 C15.4,5.3 18,7.8 18,11.5 L18,21 M4,21.2 L20,21.2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,9.5 C13.6,12.3 15.3,14.1 15.3,16.3 C15.3,18.3 13.8,19.5 12,19.5 C10.2,19.5 8.7,18.3 8.7,16.3 C8.7,14.1 10.4,12.3 12,9.5 Z" />
+</vector>

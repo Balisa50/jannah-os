@@ -1,20 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- SIRAJ: a lamp in a niche (an-Nur 24:35). Cream mihrab arch, ember flame.
+     Everything sits inside the 66dp adaptive-icon safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- SIRAJ: a quiet, luminous flame above a simple lamp bowl. -->
+    <!-- Niche (mihrab arch) -->
     <path
-        android:fillColor="#FFF8F0"
-        android:pathData="M54,18 C48,27 42,34 42,44 C42,54 47,61 54,64 C61,61 66,54 66,44 C66,34 60,27 54,18 Z" />
+        android:pathData="M38.5,79 L38.5,53 C38.5,41.5 46,34 54,28.5 C62,34 69.5,41.5 69.5,53 L69.5,79"
+        android:strokeColor="#FFF4EDE2"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Sill -->
     <path
-        android:fillColor="#C65A24"
-        android:pathData="M54,35 C50,41 48,45 49,50 C50,54 52,56 54,57 C58,54 60,50 59,46 C58,42 56,39 54,35 Z" />
+        android:pathData="M33,79.5 L75,79.5"
+        android:strokeColor="#FFF4EDE2"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round" />
+    <!-- Flame -->
+    <path android:pathData="M54,44.5 C58.4,52.2 63.2,57.4 63.2,63.6 C63.2,69.1 59.1,72.6 54,72.6 C48.9,72.6 44.8,69.1 44.8,63.6 C44.8,57.4 49.6,52.2 54,44.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="44.5"
+                android:endX="54"
+                android:endY="72.6"
+                android:startColor="#FFF08A3C"
+                android:endColor="#FFC2410C" />
+        </aapt:attr>
+    </path>
+    <!-- Flame core -->
     <path
-        android:fillColor="#FFF8F0"
-        android:pathData="M34,68 C37,78 44,84 54,84 C64,84 71,78 74,68 L66,68 C64,73 60,76 54,76 C48,76 44,73 42,68 Z" />
-    <path
-        android:fillColor="#FFF8F0"
-        android:pathData="M28,49 L37,49 L37,53 L28,53 Z M71,49 L80,49 L80,53 L71,53 Z M52,10 L56,10 L56,18 L52,18 Z" />
+        android:fillColor="#FFFCE3BF"
+        android:pathData="M54,56.5 C56.1,60.2 58.1,62.3 58.1,65.2 C58.1,67.9 56.3,69.6 54,69.6 C51.7,69.6 49.9,67.9 49.9,65.2 C49.9,62.3 51.9,60.2 54,56.5 Z" />
 </vector>

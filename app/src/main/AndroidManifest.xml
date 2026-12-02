@@ -98,7 +98,7 @@
         <service
             android:name=".FocusTileService"
             android:label="SIRAJ Focus"
-            android:icon="@drawable/ic_launcher_foreground"
+            android:icon="@drawable/ic_lamp_glyph"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
             android:exported="true">
             <intent-filter>

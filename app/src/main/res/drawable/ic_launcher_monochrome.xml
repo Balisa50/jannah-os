@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed-icon layer (Android 13+): the same lamp in one colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M38.5,79 L38.5,53 C38.5,41.5 46,34 54,28.5 C62,34 69.5,41.5 69.5,53 L69.5,79 M33,79.5 L75,79.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,44.5 C58.4,52.2 63.2,57.4 63.2,63.6 C63.2,69.1 59.1,72.6 54,72.6 C48.9,72.6 44.8,69.1 44.8,63.6 C44.8,57.4 49.6,52.2 54,44.5 Z" />
+</vector>

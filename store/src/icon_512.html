@@ -1,0 +1,40 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; }
+body { font-family: 'Segoe UI', Roboto, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.frame { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+.light { background: #EFE6D6; color: #140D0A; }
+.dark { background: radial-gradient(120% 70% at 50% 0%, #2C1A13 0%, #140D0A 60%); color: #F4EDE2; }
+.copy { position: absolute; top: 120px; left: 96px; right: 96px; }
+.eyebrow { font-size: 26px; letter-spacing: 7px; font-weight: 600; color: #C2410C; }
+.dark .eyebrow { color: #F08A3C; }
+h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 82px; line-height: 1.08;
+      letter-spacing: -1px; margin-top: 30px; }
+.sub { font-size: 34px; line-height: 1.42; margin-top: 30px; color: #7A6656; max-width: 860px; }
+.dark .sub { color: #B7A797; }
+.phone { position: absolute; left: 120px; top: 640px; width: 840px; height: 1700px; border-radius: 84px;
+          background: #000; padding: 16px; box-shadow: 0 40px 120px rgba(20,13,10,.35); }
+.dark .phone { box-shadow: 0 40px 140px rgba(0,0,0,.6), 0 0 0 2px #3a2a22; }
+.screen { position: relative; width: 100%; height: 100%; border-radius: 70px; overflow: hidden; }
+.status { display: flex; justify-content: space-between; padding: 30px 56px 0; font-size: 26px; font-weight: 600; }
+.glyph { width: 100%; height: 100%; }
+.chip { display: inline-flex; align-items: center; gap: 10px; }
+
+html, body { width: 512px; height: 512px; }
+svg.full { display:block; width:512px; height:512px; }</style></head><body>
+<svg viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg" class="full">
+  <defs>
+    <radialGradient id="bgi" cx="54" cy="60" r="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3A1F14"/><stop offset="1" stop-color="#140D0A"/>
+    </radialGradient>
+    <linearGradient id="fli" x1="54" y1="44.5" x2="54" y2="72.6" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F08A3C"/><stop offset="1" stop-color="#C2410C"/>
+    </linearGradient>
+  </defs>
+  <rect width="108" height="108" fill="url(#bgi)"/>
+  <path d="M38.5,79 L38.5,53 C38.5,41.5 46,34 54,28.5 C62,34 69.5,41.5 69.5,53 L69.5,79"
+        fill="none" stroke="#F4EDE2" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M33,79.5 L75,79.5" stroke="#F4EDE2" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M54,44.5 C58.4,52.2 63.2,57.4 63.2,63.6 C63.2,69.1 59.1,72.6 54,72.6 C48.9,72.6 44.8,69.1 44.8,63.6 C44.8,57.4 49.6,52.2 54,44.5 Z" fill="url(#fli)"/>
+  <path d="M54,56.5 C56.1,60.2 58.1,62.3 58.1,65.2 C58.1,67.9 56.3,69.6 54,69.6 C51.7,69.6 49.9,67.9 49.9,65.2 C49.9,62.3 51.9,60.2 54,56.5 Z" fill="#FCE3BF"/>
+</svg></body></html>

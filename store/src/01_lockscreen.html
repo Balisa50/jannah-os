@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; }
+body { font-family: 'Segoe UI', Roboto, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.frame { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+.light { background: #EFE6D6; color: #140D0A; }
+.dark { background: radial-gradient(120% 70% at 50% 0%, #2C1A13 0%, #140D0A 60%); color: #F4EDE2; }
+.copy { position: absolute; top: 120px; left: 96px; right: 96px; }
+.eyebrow { font-size: 26px; letter-spacing: 7px; font-weight: 600; color: #C2410C; }
+.dark .eyebrow { color: #F08A3C; }
+h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 82px; line-height: 1.08;
+      letter-spacing: -1px; margin-top: 30px; }
+.sub { font-size: 34px; line-height: 1.42; margin-top: 30px; color: #7A6656; max-width: 860px; }
+.dark .sub { color: #B7A797; }
+.phone { position: absolute; left: 120px; top: 640px; width: 840px; height: 1700px; border-radius: 84px;
+          background: #000; padding: 16px; box-shadow: 0 40px 120px rgba(20,13,10,.35); }
+.dark .phone { box-shadow: 0 40px 140px rgba(0,0,0,.6), 0 0 0 2px #3a2a22; }
+.screen { position: relative; width: 100%; height: 100%; border-radius: 70px; overflow: hidden; }
+.status { display: flex; justify-content: space-between; padding: 30px 56px 0; font-size: 26px; font-weight: 600; }
+.glyph { width: 100%; height: 100%; }
+.chip { display: inline-flex; align-items: center; gap: 10px; }
+
+html, body { width: 1080px; height: 1920px; }
+
+    .wall { background: linear-gradient(170deg, #3B2418 0%, #1B120E 55%, #0E0907 100%); color: #fff; }
+    .clock { text-align: center; margin-top: 120px; }
+    .clock .t { font-size: 190px; font-weight: 300; letter-spacing: -4px; line-height: 1; }
+    .clock .d { font-size: 32px; opacity: .8; margin-top: 18px; }
+    .notif { margin: 0 34px; background: rgba(250,246,240,.94); color: #140D0A; border-radius: 44px; padding: 34px 38px; }
+    .notif + .notif { margin-top: 16px; }
+    .n-head { display: flex; align-items: center; gap: 14px; font-size: 24px; color: #7A6656; }
+    .n-icon { width: 44px; height: 44px; border-radius: 50%; background: #C2410C; color: #fff; padding: 9px; }
+    .n-title { font-size: 36px; font-weight: 700; margin-top: 18px; display: flex; justify-content: space-between; }
+    .n-body { font-size: 30px; margin-top: 8px; color: #3B3531; }
+    .count { color: #C2410C; font-variant-numeric: tabular-nums; font-weight: 700; }
+    .grey { opacity: .72; }
+    .grey .n-icon { background: #8a8a8a; }
+    .stack { margin-top: 150px; }
+    .hint { text-align: center; font-size: 24px; opacity: .55; margin-top: 60px; }
+    </style></head><body><div class="frame dark">
+    <div class="copy"><div class="eyebrow">SIRAJ</div><h1>Know it’s prayer time<br>without unlocking.</h1><div class="sub">One card per prayer on your lock screen, with a live countdown to iqamah. Never mistaken for a message.</div></div>
+    <div class="phone"><div class="screen wall">
+      <div class="status"><span>1:14</span><span>●●● 82%</span></div>
+      <div class="clock"><div class="t">1:14</div><div class="d">Wednesday, 2 December</div></div>
+      <div class="stack">
+        <div class="notif">
+          <div class="n-head"><div class="n-icon"><svg viewBox="0 0 24 24" class="glyph"><path fill="currentColor"
+ d="M13.5,2.6A9.5,9.5 0,1 0,21.4 14.5A7.6,7.6 0,1 1,13.5 2.6Z"/><path fill="currentColor"
+ d="M18.6,3.2l0.85,1.75 1.75,0.85 -1.75,0.85 -0.85,1.75 -0.85,-1.75 -1.75,-0.85 1.75,-0.85z"/></svg></div>SIRAJ · Prayer time · now</div>
+          <div class="n-title"><span>Dhuhr · Adhan</span><span class="count">⏱ 09:41</span></div>
+          <div class="n-body">It is time for Dhuhr. Iqamah at 1:24 PM.</div>
+        </div>
+        <div class="notif grey">
+          <div class="n-head"><div class="n-icon"></div>Messages · 12m</div>
+          <div class="n-body" style="margin-top:12px">2 new messages</div>
+        </div>
+      </div>
+      <div class="hint">Swipe up to unlock</div>
+    </div></div></div></body></html>
