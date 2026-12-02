@@ -39,14 +39,14 @@ object SummonResolver {
     private fun quranRef(ctx: Context, q: SummonQuery.QuranRef): SummonResult? {
         val surah = SurahCatalog.byNumber(q.surah) ?: return null
         val ayahs = (q.from..q.to).mapNotNull { n ->
-            QuranTextStore.getAyah(ctx, q.surah, n)?.let { NoteFormat.Ayah(n, it.arabic, it.english) }
+            QuranTextStore.getAyah(ctx, q.surah, n)?.let { NoteFormat.Ayah(n, QuranText.clean(it.arabic, q.surah, n), it.english) }
         }
         if (ayahs.isEmpty()) return null
         val range = if (q.from == q.to) "${q.from}" else "${q.from}-${q.to}"
         return SummonResult(
             reference = "${surah.name} ${surah.number}:$range",
             preview = ayahs.joinToString(" ") { it.english.trim() },
-            arabicPreview = ayahs.joinToString(" ") { "${it.arabic.trim().removePrefix("﻿")} ${NoteFormat.arabicNumber(it.number)}" },
+            arabicPreview = ayahs.joinToString(" ") { "${it.arabic} ${NoteFormat.arabicNumber(it.number)}" },
             insertion = NoteFormat.quran(surah, ayahs)
         )
     }

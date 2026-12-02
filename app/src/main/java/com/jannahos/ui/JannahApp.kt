@@ -105,10 +105,26 @@ fun JannahApp(startDestination: String = "siraj") {
             }
             composable("quran") {
                 QuranTabScreen(
-                    onNavigateToSurah = { surah -> nav.navigate("mushaf/${com.jannahos.QuranStore.firstPageOfSurah(surah)}/604") },
+                    onOpenSurah = { surah, ayah -> nav.navigate("read/$surah/$ayah") },
                     onNavigateToSearch = { nav.navigate("search") },
-                    onNavigateToPlan = { nav.navigate("plan") }
+                    onNavigateToPlan = { nav.navigate("plan") },
+                    onOpenMushaf = {
+                        val last = com.jannahos.QuranReaderPrefs.lastSurah(nav.context).coerceAtLeast(1)
+                        nav.navigate("mushaf/${com.jannahos.QuranStore.firstPageOfSurah(last)}/604")
+                    }
                 )
+            }
+            composable("read/{surah}/{ayah}") { entry ->
+                val surah = entry.arguments?.getString("surah")?.toIntOrNull() ?: 1
+                val ayah = entry.arguments?.getString("ayah")?.toIntOrNull() ?: 1
+                ErrorBoundary("Quran") {
+                    com.jannahos.ui.quran.QuranReaderScreen(
+                        surahNumber = surah,
+                        startAyah = ayah,
+                        onBack = { nav.popBackStack() },
+                        onOpenMushaf = { page -> nav.navigate("mushaf/$page/604") }
+                    )
+                }
             }
             composable("search") {
                 QuranSearchScreen(onBack = { nav.popBackStack() }, onNavigateToPage = { page -> nav.navigate("mushaf/$page/604") })
