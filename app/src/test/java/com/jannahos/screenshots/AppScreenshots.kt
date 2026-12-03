@@ -198,7 +198,11 @@ class AppScreenshots {
 
     @Test fun qibla() = shootActivity("30_qibla", QiblaActivity::class.java)
     @Test fun settings() = shootActivity("31_settings", SettingsActivity::class.java)
-    @Test fun prayerAlarm() = shootActivity("32_prayer_alarm", PrayerAlarmActivity::class.java) { putExtra("prayer", "Asr") }
+    @Test fun prayerAlarm() {
+        // Robolectric's keyguard rejects the null callback real phones accept; a locked keyguard avoids that path.
+        shadowOf(ctx.getSystemService(android.app.KeyguardManager::class.java)).setIsKeyguardLocked(true)
+        shootActivity("32_prayer_alarm", PrayerAlarmActivity::class.java) { putExtra("prayer", "Asr") }
+    }
     @Test fun tahajjud() = shootActivity("33_tahajjud_alarm", TahajjudAlarmActivity::class.java)
     @Test fun salahCommitment() = shootActivity("34_salah_commitment", SalahCommitmentActivity::class.java)
     @Test fun bedtime() = shootActivity("35_bedtime", BedtimeActivity::class.java)
