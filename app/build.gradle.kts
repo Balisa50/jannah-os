@@ -91,6 +91,12 @@ android {
         abortOnError = false
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -118,6 +124,26 @@ dependencies {
     implementation("androidx.exifinterface:exifinterface:1.3.7")
 
     testImplementation("junit:junit:4.13.2")
+
+    // Screenshot tests (JVM, no emulator): ./gradlew testDebugUnitTest -Pscreenshots
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.43.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.43.0")
+    testImplementation(platform("androidx.compose:compose-bom:2024.09.03"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// Screenshot tests render every screen; they run only when asked for, and then only they run.
+tasks.withType<Test>().configureEach {
+    if (project.hasProperty("screenshots")) {
+        systemProperty("roborazzi.test.record", "true")
+        systemProperty("siraj.screenshots.dir", rootProject.file("app/build/screenshots").absolutePath)
+        filter { includeTestsMatching("*AppScreenshots*") }
+        maxHeapSize = "3g"
+    } else {
+        filter { excludeTestsMatching("*AppScreenshots*") }
+    }
 }
 
 

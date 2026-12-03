@@ -1,0 +1,48 @@
+name: Screenshots
+
+# Renders every SIRAJ page to PNG on the JVM (Robolectric + Roborazzi, no emulator)
+# and uploads them as the "siraj-screenshots" artifact.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "siraj/**" ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - run: chmod +x ./gradlew
+
+      - name: Render every page
+        run: ./gradlew testDebugUnitTest -Pscreenshots --continue
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: siraj-screenshots
+          path: app/build/screenshots/*.png
+          if-no-files-found: warn
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: siraj-screenshot-report
+          path: app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore

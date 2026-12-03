@@ -102,16 +102,16 @@ internal fun currentPrayerKey(times: Map<String, Long>, now: Long): String =
 @Composable
 fun HomeScreen(onNavigate: (String) -> Unit) {
     val ctx = LocalContext.current
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(com.jannahos.SirajClock.now()) }
     var refresh by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         while (true) {
             delay(15_000)
-            now = System.currentTimeMillis()
+            now = com.jannahos.SirajClock.now()
         }
     }
     LifecycleResumeEffect(Unit) {
-        now = System.currentTimeMillis()
+        now = com.jannahos.SirajClock.now()
         refresh++
         onPauseOrDispose { }
     }

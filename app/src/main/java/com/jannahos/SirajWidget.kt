@@ -53,9 +53,9 @@ class SirajWidget : AppWidgetProvider() {
             scheduleTick(context)
         }
 
-        private fun build(context: Context): RemoteViews {
+        internal fun build(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_siraj)
-            val now = System.currentTimeMillis()
+            val now = SirajClock.now()
             val times = runCatching { SalahScheduler.todayTimes(context, Settings.lat(context), Settings.lon(context)) }
                 .getOrDefault(emptyMap())
 

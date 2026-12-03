@@ -1129,7 +1129,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
             val times = com.jannahos.SalahScheduler.todayTimes(
                 context, com.jannahos.Settings.lat(context), com.jannahos.Settings.lon(context)
             )
-            com.jannahos.ui.theme.PrayerTone.of(currentPrayerKey(times, System.currentTimeMillis()))
+            com.jannahos.ui.theme.PrayerTone.of(currentPrayerKey(times, com.jannahos.SirajClock.now()))
         }.getOrDefault(com.jannahos.ui.theme.PrayerTone.Isha)
     }
     val showComposer = typing || input.isNotEmpty()
