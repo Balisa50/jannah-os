@@ -101,7 +101,7 @@ fun PrayScreen(onBack: (() -> Unit)? = null) {
 
         if (times.isEmpty()) {
             SurfaceCard(onClick = { ctx.startActivity(Intent(ctx, SettingsActivity::class.java)) }) {
-                Text(if (hasLocation) "Times could not be calculated" else "Choose your city", fontFamily = FontFamily.Serif,
+                Text(if (hasLocation) "Times could not be calculated" else "Choose your city", fontFamily = com.jannahos.ui.theme.Barlow,
                     fontSize = 24.sp, color = JannahColors.Ink)
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -117,7 +117,7 @@ fun PrayScreen(onBack: (() -> Unit)? = null) {
                 Text(if (nextKey == null) "TOMORROW" else "NEXT", style = JannahType.eyebrow, color = JannahColors.Orange)
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(nextKey?.let { SalahTracker.label(it) } ?: "Fajr", fontFamily = FontFamily.Serif, fontSize = 44.sp, color = JannahColors.Cream)
+                    Text(nextKey?.let { SalahTracker.label(it) } ?: "Fajr", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 44.sp, color = JannahColors.Cream)
                     Spacer(Modifier.weight(1f))
                     nextAt?.let { Text(clock.format(Date(it)), style = JannahType.title, color = JannahColors.Faint) }
                 }
@@ -136,7 +136,7 @@ fun PrayScreen(onBack: (() -> Unit)? = null) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(
                             when { isNext -> JannahColors.Orange; past -> JannahColors.Border; else -> JannahColors.Faint }
                         ))
-                        Text(SalahTracker.label(key), fontFamily = FontFamily.Serif, fontSize = 21.sp,
+                        Text(SalahTracker.label(key), fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 21.sp,
                             fontWeight = if (isNext) FontWeight.SemiBold else FontWeight.Normal,
                             color = if (past) JannahColors.Faint else JannahColors.Ink,
                             modifier = Modifier.weight(1f).padding(start = 14.dp))

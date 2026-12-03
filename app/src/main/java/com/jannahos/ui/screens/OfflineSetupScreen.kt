@@ -78,7 +78,7 @@ fun OfflineSetupScreen(onReady: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(headline, fontFamily = FontFamily.Serif, fontSize = 34.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, textAlign = TextAlign.Center)
+        Text(headline, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 34.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, textAlign = TextAlign.Center)
         Spacer(Modifier.height(JannahSpacing.m))
         Text(sub, style = JannahType.bodySmall, color = JannahColors.Muted, textAlign = TextAlign.Center)
         Spacer(Modifier.height(JannahSpacing.xxl))

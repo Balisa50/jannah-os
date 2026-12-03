@@ -82,6 +82,10 @@ object PrayerProfile {
         IqamahRule.decode(prefs(c).getString("iqamah_$prayer", null))
             ?: defaultRule(prayer, Settings.getIqamahGap(c))
 
+    /** True only when the user entered their masjid's rule; the default is a guess, not shown as iqamah. */
+    fun hasIqamahRule(c: Context, prayer: String): Boolean =
+        IqamahRule.decode(prefs(c).getString("iqamah_$prayer", null)) != null
+
     fun setIqamahRule(c: Context, prayer: String, rule: IqamahRule) =
         prefs(c).edit().putString("iqamah_$prayer", rule.encode()).apply()
 

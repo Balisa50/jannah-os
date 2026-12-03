@@ -71,7 +71,7 @@ fun PermissionSetupScreen(onAllSet: () -> Unit, onBack: (() -> Unit)? = null) {
         Column(Modifier.fillMaxWidth().padding(horizontal = JannahSpacing.gutter).padding(top = 44.dp, bottom = JannahSpacing.l)) {
             Text("SIRAJ", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
             Spacer(Modifier.height(JannahSpacing.s))
-            Text(if (onBack == null) "Set up your essentials." else "Manage permissions.", fontFamily = FontFamily.Serif, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, lineHeight = 38.sp)
+            Text(if (onBack == null) "Set up your essentials." else "Manage permissions.", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, lineHeight = 38.sp)
             Spacer(Modifier.height(8.dp))
             Text(if (onBack == null) "Start with notifications. Everything else is optional and can be enabled later." else "Choose which SIRAJ capabilities can use Android permissions. You can leave this screen at any time.", style = JannahType.body, color = JannahColors.Body, lineHeight = 24.sp)
         }
@@ -172,7 +172,7 @@ private fun PermissionCard(title: String, description: String, isGranted: Boolea
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(JannahColors.Card).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, fontFamily = FontFamily.Serif, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
+                Text(title, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
                 Spacer(Modifier.height(4.dp))
                 Text(description, style = JannahType.caption, color = JannahColors.Muted, lineHeight = 18.sp)
             }

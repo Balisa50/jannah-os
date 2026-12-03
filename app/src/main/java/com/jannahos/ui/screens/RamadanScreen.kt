@@ -66,13 +66,13 @@ fun RamadanScreen(onBack: () -> Unit) {
             val maghrib = times["maghrib"]?.let { hhmm.format(Date(it)) } ?: "—"
             
             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Suhoor ends", fontFamily = FontFamily.Serif, fontSize = 18.sp, color = JannahColors.Ink)
-                Text(fajr, fontFamily = FontFamily.Serif, fontSize = 18.sp, fontWeight = FontWeight.Normal, color = JannahColors.OrangeDeep)
+                Text("Suhoor ends", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 18.sp, color = JannahColors.Ink)
+                Text(fajr, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 18.sp, fontWeight = FontWeight.Normal, color = JannahColors.OrangeDeep)
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(JannahColors.Divider))
             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Iftar begins", fontFamily = FontFamily.Serif, fontSize = 18.sp, color = JannahColors.Ink)
-                Text(maghrib, fontFamily = FontFamily.Serif, fontSize = 18.sp, fontWeight = FontWeight.Normal, color = JannahColors.OrangeDeep)
+                Text("Iftar begins", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 18.sp, color = JannahColors.Ink)
+                Text(maghrib, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 18.sp, fontWeight = FontWeight.Normal, color = JannahColors.OrangeDeep)
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(JannahColors.Divider))
 
@@ -85,7 +85,7 @@ fun RamadanScreen(onBack: () -> Unit) {
 
             Text(
                 "Nights 21 · 23 · 25 · 27 · 29",
-                fontFamily = FontFamily.Serif, fontSize = 18.sp, fontWeight = FontWeight.Normal, color = JannahColors.Ink
+                fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 18.sp, fontWeight = FontWeight.Normal, color = JannahColors.Ink
             )
 
             Spacer(Modifier.height(32.dp))
@@ -98,7 +98,7 @@ fun RamadanScreen(onBack: () -> Unit) {
             val missed = RamadanTrackerStore.getMissedFasts(ctx)
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(JannahColors.Card).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("$missed days", fontFamily = FontFamily.Serif, fontSize = 24.sp, fontWeight = FontWeight.Normal, color = JannahColors.Ink)
+                    Text("$missed days", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 24.sp, fontWeight = FontWeight.Normal, color = JannahColors.Ink)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.size(40.dp).clip(CircleShape).background(JannahColors.OrangeSoft).pressClickable { 

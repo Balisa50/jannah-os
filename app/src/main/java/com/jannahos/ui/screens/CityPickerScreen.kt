@@ -112,7 +112,7 @@ fun CityPickerScreen(onBack: () -> Unit, onPicked: (String, String) -> Unit) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(city.name, fontFamily = FontFamily.Serif, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = JannahColors.Ink)
+                            Text(city.name, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = JannahColors.Ink)
                         }
                         Text(city.country, style = JannahType.caption, color = JannahColors.Muted)
                     }
@@ -136,7 +136,7 @@ fun CityPickerScreen(onBack: () -> Unit, onPicked: (String, String) -> Unit) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(r.name, fontFamily = FontFamily.Serif, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = JannahColors.Ink)
+                            Text(r.name, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = JannahColors.Ink)
                             r.admin1?.let { if (it.isNotBlank()) Text(it, style = JannahType.caption, color = JannahColors.Muted) }
                         }
                         Text(r.country, style = JannahType.caption, color = JannahColors.Muted)

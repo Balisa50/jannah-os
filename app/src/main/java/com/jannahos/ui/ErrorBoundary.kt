@@ -52,7 +52,7 @@ fun ErrorBoundary(
             verticalArrangement = Arrangement.Center
         ) {
             Text("Something went wrong",
-                fontFamily = FontFamily.Serif,
+                fontFamily = com.jannahos.ui.theme.Barlow,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = JannahColors.Ink,

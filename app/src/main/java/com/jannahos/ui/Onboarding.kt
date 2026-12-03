@@ -109,18 +109,18 @@ fun OnboardingFlow(onDone: () -> Unit) {
 @Composable
 private fun Welcome() {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text("SIRAJ", fontFamily = FontFamily.Serif, fontSize = 56.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, letterSpacing = 2.sp)
+        Text("SIRAJ", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 56.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, letterSpacing = 2.sp)
         Spacer(Modifier.height(JannahSpacing.xs))
         Text("سِرَاج", fontSize = 22.sp, color = JannahColors.OrangeDeep)
         Spacer(Modifier.height(JannahSpacing.l))
-        Text("An intelligent companion\nfor the things that matter.", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontSize = 20.sp, color = JannahColors.OrangeDeep, textAlign = TextAlign.Center, lineHeight = 29.sp)
+        Text("An intelligent companion\nfor the things that matter.", fontFamily = com.jannahos.ui.theme.Barlow, fontStyle = FontStyle.Italic, fontSize = 20.sp, color = JannahColors.OrangeDeep, textAlign = TextAlign.Center, lineHeight = 29.sp)
     }
 }
 
 @Composable
 private fun Philosophy() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
-        Text("Ask. Understand. Act.", fontFamily = FontFamily.Serif, fontSize = 34.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, lineHeight = 40.sp)
+        Text("Ask. Understand. Act.", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 34.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, lineHeight = 40.sp)
         Spacer(Modifier.height(JannahSpacing.l))
         Text("SIRAJ brings conversation, personal context and useful tools into one place. You decide what leaves your device and which actions are allowed.", style = JannahType.body, color = JannahColors.Body, lineHeight = 24.sp)
         Spacer(Modifier.height(JannahSpacing.l))
@@ -138,7 +138,7 @@ private fun PhilosophyItem(title: String, desc: String) {
         Box(Modifier.padding(top = 6.dp).size(6.dp).clip(CircleShape).background(JannahColors.Orange))
         Spacer(Modifier.width(12.dp))
         Column {
-            Text(title, fontFamily = FontFamily.Serif, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
+            Text(title, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
             Text(desc, style = JannahType.caption, color = JannahColors.Muted)
         }
     }
@@ -147,7 +147,7 @@ private fun PhilosophyItem(title: String, desc: String) {
 @Composable
 private fun AskName(current: String, onChange: (String) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
-        Text("What should we call you?", fontFamily = FontFamily.Serif, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
+        Text("What should we call you?", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
         Spacer(Modifier.height(JannahSpacing.l))
         OutlinedTextField(value = current, onValueChange = onChange, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
     }
@@ -156,7 +156,7 @@ private fun AskName(current: String, onChange: (String) -> Unit) {
 @Composable
 private fun AskLocation(onPick: () -> Unit) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-        Text("Where are you?", fontFamily = FontFamily.Serif, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
+        Text("Where are you?", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
         Spacer(Modifier.height(JannahSpacing.s))
         Text("SIRAJ saves the city you choose for prayer-time calculations. It does not need continuous location access.", style = JannahType.body, color = JannahColors.Body, lineHeight = 24.sp)
         Spacer(Modifier.height(JannahSpacing.l))

@@ -801,7 +801,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                 showMemorySaveConfirmation = false
                 pendingMemoryContent = null
             },
-            title = { Text("Save private memory?", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold) },
+            title = { Text("Save private memory?", fontFamily = com.jannahos.ui.theme.Barlow, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
                     "${pendingMemoryContent}\n\nThis will be stored encrypted on this device only. It will not be added to AI provider prompts or the current partial backup.",
@@ -837,7 +837,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
     if (showMemoryClearConfirmation) {
         AlertDialog(
             onDismissRequest = { showMemoryClearConfirmation = false },
-            title = { Text("Clear private memory?", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold) },
+            title = { Text("Clear private memory?", fontFamily = com.jannahos.ui.theme.Barlow, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
                     "This permanently deletes your encrypted SIRAJ memory entries from this device. It does not change device settings, reminders or action history.",
@@ -873,7 +873,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                 pendingMemoryDeleteId = null
                 pendingMemoryDeleteContent = ""
             },
-            title = { Text("Forget this memory?", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold) },
+            title = { Text("Forget this memory?", fontFamily = com.jannahos.ui.theme.Barlow, fontWeight = FontWeight.Bold) },
             text = { Text(pendingMemoryDeleteContent, color = JannahColors.Body) },
             confirmButton = {
                 TextButton(onClick = {
@@ -907,7 +907,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
             title = {
                 Text(
                     "Clear action history?",
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = com.jannahos.ui.theme.Barlow,
                     fontWeight = FontWeight.Bold,
                     color = JannahColors.Ink
                 )
@@ -956,7 +956,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
             title = {
                 Text(
                     "Confirm action",
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = com.jannahos.ui.theme.Barlow,
                     fontWeight = FontWeight.Bold,
                     color = JannahColors.Ink
                 )
@@ -1082,7 +1082,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                 pendingActionPrompt = ""
                 pendingActionQueue = emptyList()
             },
-            title = { Text("Permission needed", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold) },
+            title = { Text("Permission needed", fontFamily = com.jannahos.ui.theme.Barlow, fontWeight = FontWeight.Bold) },
             text = { Text(pendingPermissionReason, color = JannahColors.Body) },
             confirmButton = {
                 TextButton(onClick = { openPermissionSettings(actionNeedingPermission) }) {
@@ -1132,7 +1132,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                 )
             }
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text("SIRAJ", fontFamily = FontFamily.Serif, fontSize = 22.sp, color = JannahColors.Ink)
+                Text("SIRAJ", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 22.sp, color = JannahColors.Ink)
                 Text(
                     if (isAiRequestRunning) "Thinking…" else "Speak, type or summon",
                     style = JannahType.caption,
@@ -1167,7 +1167,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                 item {
                     Column {
                         Spacer(Modifier.height(12.dp))
-                        Text("What do you need?", fontFamily = FontFamily.Serif, fontSize = 34.sp, lineHeight = 40.sp, color = JannahColors.Ink)
+                        Text("What do you need?", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 34.sp, lineHeight = 40.sp, color = JannahColors.Ink)
                         Spacer(Modifier.height(8.dp))
                         Text(messages.firstOrNull()?.text.orEmpty(), style = JannahType.bodySmall, color = JannahColors.Muted)
                         Spacer(Modifier.height(24.dp))

@@ -43,7 +43,7 @@ fun CrashReportScreen(trace: String, onDismiss: () -> Unit) {
         Spacer(Modifier.height(JannahSpacing.s))
 
         Text("We hit a problem",
-            fontFamily = FontFamily.Serif,
+            fontFamily = com.jannahos.ui.theme.Barlow,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             color = JannahColors.Ink)

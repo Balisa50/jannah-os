@@ -49,7 +49,7 @@ fun PageTitle(title: String, eyebrow: String? = null, subtitle: String? = null, 
             Text(eyebrow.uppercase(), style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
             Spacer(Modifier.height(6.dp))
         }
-        Text(title, fontFamily = FontFamily.Serif, fontSize = 36.sp, lineHeight = 42.sp, color = JannahColors.Ink)
+        Text(title, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 36.sp, lineHeight = 42.sp, color = JannahColors.Ink)
         if (subtitle != null) {
             Spacer(Modifier.height(6.dp))
             Text(subtitle, style = JannahType.bodySmall, color = JannahColors.Muted)

@@ -94,11 +94,11 @@ fun SanctuaryScreen(onExit: () -> Unit) {
             ) {
                 Text("SIRAJ · FOCUS", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
                 Spacer(Modifier.height(10.dp))
-                Text("Sanctuary", fontFamily = FontFamily.Serif, fontSize = 42.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
+                Text("Sanctuary", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 42.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
                 Spacer(Modifier.height(8.dp))
                 Text(
                     "Make room for what matters. If you grant permission, SIRAJ can enable Do Not Disturb during this session.",
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = com.jannahos.ui.theme.Barlow,
                     fontStyle = FontStyle.Italic,
                     fontSize = 17.sp,
                     color = JannahColors.OrangeDeep,
@@ -134,7 +134,7 @@ fun SanctuaryScreen(onExit: () -> Unit) {
                                 .pressClickable { selectedMinutes = mins },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("$mins", fontFamily = FontFamily.Serif, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = if (selectedMinutes == mins) JannahColors.OnOrange else JannahColors.Ink)
+                            Text("$mins", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = if (selectedMinutes == mins) JannahColors.OnOrange else JannahColors.Ink)
                         }
                     }
                 }
@@ -172,7 +172,7 @@ fun SanctuaryScreen(onExit: () -> Unit) {
                 
                 Text(
                     String.format(java.util.Locale.US, "%02d:%02d", mm, ss),
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = com.jannahos.ui.theme.Barlow,
                     fontSize = 72.sp,
                     fontWeight = FontWeight.Bold,
                     color = JannahColors.Ink,
@@ -183,7 +183,7 @@ fun SanctuaryScreen(onExit: () -> Unit) {
                 Text(
                     if (dndAllowed) "Your quiet window is active.\nBe present."
                     else "Your focus timer is active.\nNotifications are not silenced.",
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = com.jannahos.ui.theme.Barlow,
                     fontStyle = FontStyle.Italic,
                     fontSize = 20.sp,
                     color = JannahColors.Muted,

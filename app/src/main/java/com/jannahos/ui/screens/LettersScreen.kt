@@ -90,7 +90,7 @@ fun LettersScreen(onBack: () -> Unit) {
                     Modifier.fillMaxWidth().padding(vertical = JannahSpacing.xl),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("Nothing sealed yet.", fontFamily = FontFamily.Serif, fontSize = 24.sp, fontWeight = FontWeight.Normal, color = JannahColors.Ink)
+                    Text("Nothing sealed yet.", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 24.sp, fontWeight = FontWeight.Normal, color = JannahColors.Ink)
                     Spacer(Modifier.height(6.dp))
                     Text("Your first letter can wait a week, a month or a year.", style = JannahType.bodySmall, color = JannahColors.Muted)
                 }
@@ -120,7 +120,7 @@ fun LettersScreen(onBack: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(letter.title, fontFamily = FontFamily.Serif, fontSize = 19.sp, fontWeight = FontWeight.Normal, color = JannahColors.Ink)
+                            Text(letter.title, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 19.sp, fontWeight = FontWeight.Normal, color = JannahColors.Ink)
                             Spacer(Modifier.height(5.dp))
                             Text(status, style = JannahType.micro, color = if (isSealed) JannahColors.OrangeDeep else JannahColors.Muted)
                         }
@@ -144,7 +144,7 @@ fun LettersScreen(onBack: () -> Unit) {
     if (showCompose) {
         AlertDialog(
             onDismissRequest = { showCompose = false },
-            title = { Text("A letter to future you", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Normal) },
+            title = { Text("A letter to future you", fontFamily = com.jannahos.ui.theme.Barlow, fontWeight = FontWeight.Normal) },
             text = {
                 Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
                     OutlinedTextField(
@@ -210,7 +210,7 @@ fun LettersScreen(onBack: () -> Unit) {
         val locked = letter.opensAt > System.currentTimeMillis()
         AlertDialog(
             onDismissRequest = { selectedLetter = null },
-            title = { Text(letter.title, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Normal) },
+            title = { Text(letter.title, fontFamily = com.jannahos.ui.theme.Barlow, fontWeight = FontWeight.Normal) },
             text = {
                 if (locked) {
                     Text(

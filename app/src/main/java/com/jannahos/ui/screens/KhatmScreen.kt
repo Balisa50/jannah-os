@@ -51,7 +51,7 @@ fun KhatmScreen(onBack: () -> Unit, onOpenRange: (Int, Int) -> Unit) {
                 Column {
                     Text("ADAPTIVE PACING", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
                     Spacer(Modifier.height(8.dp))
-                    Text(pacing.message, fontFamily = FontFamily.Serif, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, lineHeight = 22.sp)
+                    Text(pacing.message, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, lineHeight = 22.sp)
                 }
             }
             
@@ -113,7 +113,7 @@ fun KhatmScreen(onBack: () -> Unit, onOpenRange: (Int, Int) -> Unit) {
                         Column(Modifier.weight(1f)) {
                             Text("Day $dayNumber", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
                             Spacer(Modifier.height(4.dp))
-                            Text("Pages $start to $end", fontFamily = FontFamily.Serif, fontSize = 18.sp, fontWeight = if (isLocked) FontWeight.Normal else FontWeight.Bold, color = if (isLocked) JannahColors.Muted else JannahColors.Ink)
+                            Text("Pages $start to $end", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 18.sp, fontWeight = if (isLocked) FontWeight.Normal else FontWeight.Bold, color = if (isLocked) JannahColors.Muted else JannahColors.Ink)
                             Spacer(Modifier.height(2.dp))
                             Text("${end - start + 1} pages", style = JannahType.caption, color = JannahColors.Muted)
                         }
@@ -140,7 +140,7 @@ fun KhatmScreen(onBack: () -> Unit, onOpenRange: (Int, Int) -> Unit) {
         AlertDialog(
             onDismissRequest = { pendingReset = null },
             containerColor = JannahColors.Surface,
-            title = { Text("Change pace?", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, color = JannahColors.Ink) },
+            title = { Text("Change pace?", fontFamily = com.jannahos.ui.theme.Barlow, fontWeight = FontWeight.Bold, color = JannahColors.Ink) },
             text = { Text("You have completed $completed of $target days. Changing pace will reset this progress. Continue?", style = JannahType.bodySmall, color = JannahColors.Body, lineHeight = 20.sp) },
             confirmButton = { TextButton(onClick = { KhatmStore.setTarget(ctx, newDays); KhatmStore.reset(ctx); pendingReset = null; refresh++ }) { Text("Change anyway", color = JannahColors.Orange, fontWeight = FontWeight.Bold) } },
             dismissButton = { TextButton(onClick = { pendingReset = null }) { Text("Cancel", color = JannahColors.Muted) } }

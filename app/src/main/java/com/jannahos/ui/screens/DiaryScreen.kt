@@ -128,7 +128,7 @@ fun DiaryScreen(onBack: () -> Unit) {
                                     showSlashMenu = false
                                 }
                             },
-                            textStyle = TextStyle(fontFamily = FontFamily.Serif, fontSize = 18.sp, color = JannahColors.Ink, lineHeight = 28.sp),
+                            textStyle = TextStyle(fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 18.sp, color = JannahColors.Ink, lineHeight = 28.sp),
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 200.dp).background(JannahColors.Card).padding(16.dp)
                         )

@@ -60,7 +60,7 @@ fun GuardianSetupScreen(onBack: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("App Blocker (Accessibility)", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = JannahColors.Ink)
+                    Text("App Blocker (Accessibility)", fontFamily = com.jannahos.ui.theme.Barlow, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = JannahColors.Ink)
                     Spacer(Modifier.height(4.dp))
                     Text("Intercepts distracting apps and redirects you to Jannah OS.", style = JannahType.caption, color = JannahColors.Muted)
                 }

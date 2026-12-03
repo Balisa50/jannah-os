@@ -119,7 +119,7 @@ fun QuranSearchScreen(onBack: () -> Unit, onNavigateToPage: (Int) -> Unit) {
             } else if (searched && quranHits.isEmpty() && hadithHits.isEmpty()) {
                 item {
                     Column(Modifier.fillMaxWidth().padding(horizontal = JannahSpacing.gutter, vertical = JannahSpacing.xl), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("No matches yet", fontFamily = FontFamily.Serif, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
+                        Text("No matches yet", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
                         Spacer(Modifier.height(6.dp))
                         Text("Try a shorter phrase or a different spelling.", style = JannahType.bodySmall, color = JannahColors.Muted, textAlign = TextAlign.Center)
                     }

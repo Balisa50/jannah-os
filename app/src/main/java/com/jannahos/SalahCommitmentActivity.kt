@@ -142,13 +142,13 @@ private fun LockScreen(prayer: String, onFinish: () -> Unit, onEmergencyBypass: 
         if (remaining > 0L) {
             Text("PRAYER LOCK", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
             Spacer(Modifier.height(16.dp))
-            Text("${SalahTracker.label(prayer)} time.", fontFamily = FontFamily.Serif, fontSize = 36.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, textAlign = TextAlign.Center)
+            Text("${SalahTracker.label(prayer)} time.", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 36.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, textAlign = TextAlign.Center)
             Spacer(Modifier.height(24.dp))
-            Text("Put the phone down. Go pray.", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontSize = 20.sp, color = JannahColors.Muted, textAlign = TextAlign.Center)
+            Text("Put the phone down. Go pray.", fontFamily = com.jannahos.ui.theme.Barlow, fontStyle = FontStyle.Italic, fontSize = 20.sp, color = JannahColors.Muted, textAlign = TextAlign.Center)
             Spacer(Modifier.height(48.dp))
             
             val s = (remaining + 999) / 1000
-            Text("%02d:%02d".format(s / 60, s % 60), fontFamily = FontFamily.Serif, fontSize = 64.sp, fontWeight = FontWeight.Bold, color = JannahColors.Orange, modifier = Modifier.pressClickable {
+            Text("%02d:%02d".format(s / 60, s % 60), fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 64.sp, fontWeight = FontWeight.Bold, color = JannahColors.Orange, modifier = Modifier.pressClickable {
                 tapCount++
                 if (tapCount >= 5) {
                     LockState.release(ctx)
@@ -162,9 +162,9 @@ private fun LockScreen(prayer: String, onFinish: () -> Unit, onEmergencyBypass: 
             Text("Emergency Pass", style = JannahType.caption, color = JannahColors.Danger, modifier = Modifier.pressClickable { showEmergencyDialog = true }.padding(8.dp))
             
         } else {
-            Text("Prayer time complete.", fontFamily = FontFamily.Serif, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, textAlign = TextAlign.Center)
+            Text("Prayer time complete.", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, textAlign = TextAlign.Center)
             Spacer(Modifier.height(16.dp))
-            Text("May Allah accept your prayer.", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = JannahColors.Orange, textAlign = TextAlign.Center)
+            Text("May Allah accept your prayer.", fontFamily = com.jannahos.ui.theme.Barlow, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = JannahColors.Orange, textAlign = TextAlign.Center)
             Spacer(Modifier.height(32.dp))
             Box(
                 Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(JannahSpacing.pillRadius)).background(JannahColors.Orange).pressClickable { onFinish() },
@@ -179,7 +179,7 @@ private fun LockScreen(prayer: String, onFinish: () -> Unit, onEmergencyBypass: 
         AlertDialog(
             onDismissRequest = { showEmergencyDialog = false },
             containerColor = JannahColors.Surface,
-            title = { Text("Emergency Bypass?", fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, color = JannahColors.Ink) },
+            title = { Text("Emergency Bypass?", fontFamily = com.jannahos.ui.theme.Barlow, fontWeight = FontWeight.Bold, color = JannahColors.Ink) },
             text = { Text("This will unlock the phone. It will also deduct 5 points from your Focus Score. Use only for genuine emergencies.", style = JannahType.bodySmall, color = JannahColors.Body, lineHeight = 20.sp) },
             confirmButton = {
                 TextButton(onClick = { showEmergencyDialog = false; onEmergencyBypass() }) { Text("Unlock", color = JannahColors.Danger, fontWeight = FontWeight.Bold) }

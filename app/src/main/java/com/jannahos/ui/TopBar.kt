@@ -50,7 +50,7 @@ fun TopBar(
         
         Text(
             title,
-            fontFamily = FontFamily.Serif,
+            fontFamily = com.jannahos.ui.theme.Barlow,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             color = JannahColors.Ink

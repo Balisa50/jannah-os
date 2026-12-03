@@ -87,12 +87,12 @@ fun BedtimeLockContent(onDone: () -> Unit) {
         if (remaining > 0L) {
             Text("BEDTIME LOCK", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
             Spacer(Modifier.height(16.dp))
-            Text("Surah Al-Mulk", fontFamily = FontFamily.Serif, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
+            Text("Surah Al-Mulk", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
             Spacer(Modifier.height(8.dp))
-            Text("The Prophet ﷺ said: \"Whoever recites Surah Al-Mulk before sleeping is protected from the punishment of the grave.\"", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontSize = 16.sp, color = JannahColors.Muted, textAlign = TextAlign.Center, lineHeight = 24.sp)
+            Text("The Prophet ﷺ said: \"Whoever recites Surah Al-Mulk before sleeping is protected from the punishment of the grave.\"", fontFamily = com.jannahos.ui.theme.Barlow, fontStyle = FontStyle.Italic, fontSize = 16.sp, color = JannahColors.Muted, textAlign = TextAlign.Center, lineHeight = 24.sp)
             Spacer(Modifier.height(32.dp))
             val s = (remaining + 999) / 1000
-            Text("%02d:%02d".format(s / 60, s % 60), fontFamily = FontFamily.Serif, fontSize = 64.sp, fontWeight = FontWeight.Bold, color = JannahColors.Orange, modifier = Modifier.pressClickable {
+            Text("%02d:%02d".format(s / 60, s % 60), fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 64.sp, fontWeight = FontWeight.Bold, color = JannahColors.Orange, modifier = Modifier.pressClickable {
                 tapCount++
                 if (tapCount >= 5) {
                     BedtimeStore.release(ctx)
@@ -100,9 +100,9 @@ fun BedtimeLockContent(onDone: () -> Unit) {
                 }
             })
         } else {
-            Text("Bedtime complete.", fontFamily = FontFamily.Serif, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, textAlign = TextAlign.Center)
+            Text("Bedtime complete.", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, textAlign = TextAlign.Center)
             Spacer(Modifier.height(16.dp))
-            Text("May Allah protect you through the night.", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = JannahColors.Orange, textAlign = TextAlign.Center)
+            Text("May Allah protect you through the night.", fontFamily = com.jannahos.ui.theme.Barlow, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = JannahColors.Orange, textAlign = TextAlign.Center)
             Spacer(Modifier.height(32.dp))
             Box(
                 Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(JannahSpacing.pillRadius)).background(JannahColors.Orange).pressClickable { onDone() },

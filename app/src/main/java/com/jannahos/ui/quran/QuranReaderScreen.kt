@@ -58,7 +58,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private const val PARAGRAPH = 8
-private val Paper = androidx.compose.ui.graphics.Color(0xFFFFFCF5)
+private val Paper = com.jannahos.ui.theme.JannahColors.Cream
 
 /**
  * Text Quran reader on the bundled Tanzil Uthmani text, set in Amiri Quran.
@@ -188,7 +188,7 @@ private fun ReaderBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         BarButton("←", onBack)
-        Text(title, fontFamily = FontFamily.Serif, fontSize = 19.sp, color = JannahColors.Ink, modifier = Modifier.weight(1f).padding(start = 4.dp))
+        Text(title, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 19.sp, color = JannahColors.Ink, modifier = Modifier.weight(1f).padding(start = 4.dp))
         BarButton("A−", onSmaller)
         BarButton("A+", onLarger)
         BarButton(if (withTranslation) "Arabic" else "Translation", onToggle)

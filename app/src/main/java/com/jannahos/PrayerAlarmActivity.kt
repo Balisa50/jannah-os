@@ -64,9 +64,9 @@ class PrayerAlarmActivity : ComponentActivity() {
                 ) {
                     Text("PRAYER ALARM", style = JannahType.eyebrow, color = JannahColors.Orange)
                     Spacer(Modifier.height(16.dp))
-                    Text("$prayer is Now", fontFamily = FontFamily.Serif, fontSize = 48.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF3EFE6))
+                    Text("$prayer is Now", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 48.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF3EFE6))
                     Spacer(Modifier.height(24.dp))
-                    Text("“Verily, the prayer is enjoined on the believers at fixed hours.”", fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = Color.White.copy(alpha = 0.7f), textAlign = TextAlign.Center)
+                    Text("“Verily, the prayer is enjoined on the believers at fixed hours.”", fontFamily = com.jannahos.ui.theme.Barlow, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = Color.White.copy(alpha = 0.7f), textAlign = TextAlign.Center)
                     Spacer(Modifier.height(8.dp))
                     Text("Qur'an 4:103", style = JannahType.caption, color = Color.White.copy(alpha = 0.4f))
                     Spacer(Modifier.height(64.dp))

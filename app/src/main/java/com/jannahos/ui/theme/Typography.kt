@@ -1,77 +1,100 @@
 package com.jannahos.ui.theme
 
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
+import com.jannahos.R
+
+/** Barlow (SIL OFL 1.1, licenses/Barlow-OFL.txt): one family for every Latin string. */
+val Barlow = FontFamily(
+    Font(R.font.barlow_light, FontWeight.Light),
+    Font(R.font.barlow_light, FontWeight.ExtraLight),
+    Font(R.font.barlow_light, FontWeight.Thin),
+    Font(R.font.barlow_regular, FontWeight.Normal),
+    Font(R.font.barlow_medium, FontWeight.Medium),
+    Font(R.font.barlow_semibold, FontWeight.SemiBold),
+    Font(R.font.barlow_semibold, FontWeight.Bold),
+    Font(R.font.barlow_semibold, FontWeight.ExtraBold),
+    Font(R.font.barlow_semibold, FontWeight.Black)
+)
 
 object JannahType {
 
-    // Serif display, matching UniDash's editorial feel.
+    /** The one big number on a screen: light, tight, tabular. */
+    val hero = TextStyle(
+        fontFamily = Barlow,
+        fontSize = 104.sp,
+        fontWeight = FontWeight.Light,
+        letterSpacing = (-4).sp,
+        lineHeight = 104.sp,
+        fontFeatureSettings = "tnum"
+    )
+
     val display = TextStyle(
-        fontFamily = FontFamily.Serif,
+        fontFamily = Barlow,
         fontSize = 44.sp,
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.Medium,
         letterSpacing = (-0.8).sp,
         lineHeight = 50.sp
     )
 
     val title = TextStyle(
-        fontFamily = FontFamily.Serif,
+        fontFamily = Barlow,
         fontSize = 28.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = (-0.3).sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = (-0.2).sp,
         lineHeight = 34.sp
     )
 
-    // Italic serif, for emphasised words, matches UniDash's accent phrasing.
     val titleItalic = TextStyle(
-        fontFamily = FontFamily.Serif,
+        fontFamily = Barlow,
         fontSize = 28.sp,
-        fontWeight = FontWeight.Bold,
-        fontStyle = FontStyle.Italic,
-        letterSpacing = (-0.3).sp,
+        fontWeight = FontWeight.Medium,
+        fontStyle = FontStyle.Normal,
+        letterSpacing = (-0.2).sp,
         lineHeight = 34.sp
     )
 
     val eyebrow = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 2.2.sp
+        fontFamily = Barlow,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 3.sp
     )
 
     val body = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 15.sp,
+        fontFamily = Barlow,
+        fontSize = 16.sp,
         fontWeight = FontWeight.Normal,
         lineHeight = 23.sp
     )
     val bodySmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 13.sp,
+        fontFamily = Barlow,
+        fontSize = 14.sp,
         fontWeight = FontWeight.Normal,
         lineHeight = 19.sp
     )
     val caption = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 12.sp,
+        fontFamily = Barlow,
+        fontSize = 13.sp,
         fontWeight = FontWeight.Normal,
-        lineHeight = 16.sp
+        lineHeight = 17.sp
     )
     val micro = TextStyle(
-        fontFamily = FontFamily.SansSerif,
-        fontSize = 10.sp,
-        fontWeight = FontWeight.SemiBold,
+        fontFamily = Barlow,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Medium,
         letterSpacing = 0.6.sp
     )
     val button = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = Barlow,
         fontSize = 15.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 0.2.sp
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.3.sp
     )
 
     val arabic = TextStyle(

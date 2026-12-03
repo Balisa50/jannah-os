@@ -172,7 +172,7 @@ private fun NotesList(
             if (shown.isEmpty()) {
                 Column(Modifier.padding(28.dp)) {
                     Text(if (query.isBlank()) "Your library starts here." else "Nothing matches.",
-                        fontFamily = FontFamily.Serif, fontSize = 24.sp, color = JannahColors.Ink)
+                        fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 24.sp, color = JannahColors.Ink)
                     Spacer(Modifier.height(10.dp))
                     Text("Write, then summon sources without leaving the page:", style = JannahType.bodySmall, color = JannahColors.Muted)
                     Spacer(Modifier.height(12.dp))
@@ -425,7 +425,7 @@ private fun TopRow(left: String?, onLeft: () -> Unit, title: String, actions: Li
         } else {
             Spacer(Modifier.width(12.dp))
         }
-        Text(title, fontFamily = FontFamily.Serif, fontSize = 26.sp, color = JannahColors.Ink, modifier = Modifier.weight(1f).padding(start = 4.dp))
+        Text(title, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 26.sp, color = JannahColors.Ink, modifier = Modifier.weight(1f).padding(start = 4.dp))
         actions.forEach { (label, action) ->
             Text(label, style = JannahType.button, color = JannahColors.OrangeDeep,
                 modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = action).padding(horizontal = 12.dp, vertical = 8.dp))

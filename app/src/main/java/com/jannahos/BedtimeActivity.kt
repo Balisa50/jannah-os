@@ -56,7 +56,7 @@ class BedtimeActivity : ComponentActivity() {
                 Spacer(Modifier.height(JannahSpacing.s))
                 
                 Text(fmt.format(hourMinToDate(hour, minute)),
-                    fontFamily = FontFamily.Serif, fontSize = 56.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
+                    fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 56.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
 
                 Spacer(Modifier.height(JannahSpacing.m))
 
@@ -91,7 +91,7 @@ class BedtimeActivity : ComponentActivity() {
 
                 Text("A REMINDER", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
                 Spacer(Modifier.height(JannahSpacing.s))
-                Text("Surah Al-Mulk before sleep", fontFamily = FontFamily.Serif, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
+                Text("Surah Al-Mulk before sleep", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
                 Spacer(Modifier.height(JannahSpacing.s))
                 Text(
                     "\"Whoever recites Surah Al-Mulk before sleeping is protected from the punishment of the grave.\" (Jami' at-Tirmidhi 2891)",

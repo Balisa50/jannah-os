@@ -69,7 +69,7 @@ fun YouScreen(onNavigate: (String) -> Unit = {}) {
         ) {
             Column(Modifier.weight(1f)) {
                 Text("YOUR SPACE", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
-                Text(if (name.isBlank()) "You" else name, fontFamily = FontFamily.Serif, fontSize = 36.sp, color = JannahColors.Ink)
+                Text(if (name.isBlank()) "You" else name, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 36.sp, color = JannahColors.Ink)
             }
             Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(JannahColors.Ink)) {
                 Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.fillMaxSize())

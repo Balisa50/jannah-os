@@ -48,7 +48,7 @@ fun JannahSplashScreen(onTimeout: () -> Unit) {
             Spacer(Modifier.height(24.dp))
             Text(
                 "Jannah",
-                fontFamily = FontFamily.Serif,
+                fontFamily = com.jannahos.ui.theme.Barlow,
                 fontSize = 32.sp,
                 color = JannahColors.OrangeDeep
             )

@@ -130,7 +130,7 @@ private fun GateScreen(
                     color = Paper,
                     fontSize = 30.sp,
                     lineHeight = 38.sp,
-                    fontFamily = FontFamily.Serif
+                    fontFamily = com.jannahos.ui.theme.Barlow
                 )
             }
             Text(

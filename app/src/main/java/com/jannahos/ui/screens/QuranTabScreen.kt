@@ -63,7 +63,7 @@ fun QuranTabScreen(
         item {
             Column(Modifier.padding(horizontal = 24.dp).padding(top = 28.dp, bottom = 8.dp)) {
                 Text("القرآن الكريم", style = QuranTypography.arabic(30.sp).copy(textAlign = TextAlign.Start, color = JannahColors.OrangeDeep))
-                Text("Quran", fontFamily = FontFamily.Serif, fontSize = 40.sp, color = JannahColors.Ink)
+                Text("Quran", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 40.sp, color = JannahColors.Ink)
             }
         }
 
@@ -79,7 +79,7 @@ fun QuranTabScreen(
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(continueSurah.name, fontFamily = FontFamily.Serif, fontSize = 26.sp, color = JannahColors.Cream)
+                            Text(continueSurah.name, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 26.sp, color = JannahColors.Cream)
                             Text("Ayah ${lastAyah.coerceAtLeast(1)} of ${continueSurah.ayahCount}", style = JannahType.caption, color = JannahColors.Faint)
                         }
                         Text(continueSurah.arabicName, style = QuranTypography.arabic(28.sp).copy(color = JannahColors.Cream, textAlign = TextAlign.End))

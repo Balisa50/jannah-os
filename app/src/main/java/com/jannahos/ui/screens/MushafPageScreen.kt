@@ -69,7 +69,7 @@ fun MushafPageScreen(startPage: Int, endPage: Int = 604, isKhatm: Boolean = fals
                         Text("←", fontSize = 16.sp, color = JannahColors.OrangeDeep, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.width(12.dp))
-                    Text("Quran", fontFamily = FontFamily.Serif, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
+                    Text("Quran", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
                     
                     Spacer(Modifier.weight(1f))
                     
@@ -106,7 +106,7 @@ fun MushafPageScreen(startPage: Int, endPage: Int = 604, isKhatm: Boolean = fals
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Center
                             ) {
-                                Text("Page unavailable", fontFamily = FontFamily.Serif, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
+                                Text("Page unavailable", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
                                 Spacer(Modifier.height(8.dp))
                                 Text("Page $realPageNum could not be loaded from the offline Quran pages.", style = JannahType.bodySmall, color = JannahColors.Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             }
@@ -145,7 +145,7 @@ fun MushafPageScreen(startPage: Int, endPage: Int = 604, isKhatm: Boolean = fals
                             .windowInsetsPadding(WindowInsets.navigationBars),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("Today's portion is complete.", fontFamily = FontFamily.Serif, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
+                        Text("Today's portion is complete.", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
                         Spacer(Modifier.height(8.dp))
                         Text("You have reached the end of today's reading. You can stop here.", style = JannahType.body, color = JannahColors.Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         

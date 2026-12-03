@@ -47,13 +47,13 @@ class TahajjudAlarmActivity : ComponentActivity() {
                 Text("THE NIGHT PRAYER", style = JannahType.eyebrow, color = accentColor.copy(alpha = 0.8f))
                 Spacer(Modifier.height(16.dp))
                 
-                Text("Tahajjud", fontFamily = FontFamily.Serif, fontSize = 48.sp, fontWeight = FontWeight.Bold, color = textColor)
+                Text("Tahajjud", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 48.sp, fontWeight = FontWeight.Bold, color = textColor)
                 
                 Spacer(Modifier.height(32.dp))
                 
                 Text(
                     "“Our Lord descends to the lowest heaven in the last third of the night and says: Who is calling upon Me that I may answer him?”",
-                    fontFamily = FontFamily.Serif, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = textColor.copy(alpha = 0.7f), textAlign = TextAlign.Center, lineHeight = 28.sp
+                    fontFamily = com.jannahos.ui.theme.Barlow, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = textColor.copy(alpha = 0.7f), textAlign = TextAlign.Center, lineHeight = 28.sp
                 )
                 Spacer(Modifier.height(8.dp))
                 Text("Sahih al-Bukhari 1145", style = JannahType.micro, color = textColor.copy(alpha = 0.4f))
@@ -63,7 +63,7 @@ class TahajjudAlarmActivity : ComponentActivity() {
                 // 5-tap escape hatch on the prompt
                 Text(
                     "Pray 2 Rakats.",
-                    fontFamily = FontFamily.Serif, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = accentColor,
+                    fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = accentColor,
                     modifier = Modifier.pressClickable {
                         tapCount++
                         if (tapCount >= 5) {

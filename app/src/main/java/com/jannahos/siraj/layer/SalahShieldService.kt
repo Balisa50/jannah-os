@@ -116,6 +116,11 @@ object ShieldLedger {
             .eachCount()
     }
 
+    /** How many notifications are being held for windows still open. Reads only. */
+    fun pending(context: Context, now: Long): Int =
+        prefs(context).getStringSet("entries", emptySet()).orEmpty()
+            .count { (it.substringBefore('\u0001').toLongOrNull() ?: 0L) > now }
+
     fun clear(context: Context) = prefs(context).edit().clear().apply()
 }
 

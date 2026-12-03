@@ -154,7 +154,7 @@ fun QiblaScreen(onBack: () -> Unit) {
         ) {
             Text(
                 if (hasCompass) Qibla.hint(turn) else "Face ${qibla.roundToInt()}° from north",
-                fontFamily = FontFamily.Serif, fontSize = 28.sp, textAlign = TextAlign.Center,
+                fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 28.sp, textAlign = TextAlign.Center,
                 color = if (aligned) JannahColors.Orange else JannahColors.Ink
             )
             Spacer(Modifier.height(28.dp))

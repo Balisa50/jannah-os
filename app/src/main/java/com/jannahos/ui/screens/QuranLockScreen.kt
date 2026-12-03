@@ -83,7 +83,7 @@ private fun SurahPickerScreen(onPicked: (Int) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("${surah.first}", color = JannahColors.OrangeDeep, fontSize = 14.sp, modifier = Modifier.width(32.dp))
-                    Text(surah.second, fontFamily = FontFamily.Serif, fontSize = 18.sp, color = JannahColors.Ink)
+                    Text(surah.second, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 18.sp, color = JannahColors.Ink)
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(JannahColors.Border))
             }
@@ -161,7 +161,7 @@ private fun ReadingLockSession(surah: Int, onRelease: () -> Unit) {
                     Spacer(Modifier.width(8.dp))
                 }
                 
-                Text(timeText, fontFamily = FontFamily.Serif, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = JannahColors.OnOrange, modifier = Modifier.pressClickable {
+                Text(timeText, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = JannahColors.OnOrange, modifier = Modifier.pressClickable {
                     tapCount++
                     if (tapCount >= 5) {
                         LockState.release(ctx)
