@@ -45,6 +45,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.layout.Layout
+import androidx.compose.foundation.layout.offset
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.jannahos.HijriDate
 import com.jannahos.QiblaActivity
@@ -180,7 +185,9 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             Text(
                 PrayerTone.arabicName[tone] ?: "",
                 fontFamily = AmiriQuran, fontSize = 72.sp, lineHeight = 84.sp, color = Color.White,
-                textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth()
+                textAlign = TextAlign.End,
+                // Amiri leaves ~0.06em of side bearing after the last letter; pull it onto the gutter.
+                modifier = Modifier.fillMaxWidth().offset(x = emToDp(72.sp, 0.06f))
             )
             val englishLine = buildString {
                 append(SalahTracker.label(currentKey))
@@ -193,7 +200,8 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             Text(
                 englishLine.uppercase(), style = JannahType.eyebrow.copy(fontSize = 14.sp, letterSpacing = 5.sp),
                 color = Color.White.copy(alpha = 0.85f), textAlign = TextAlign.End,
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                // Letter-spacing trails the last letter; shift so the final glyph meets the gutter.
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).offset(x = emToDp(14.sp, 0.24f))
             )
 
             Spacer(Modifier.weight(0.7f))
@@ -209,7 +217,8 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 hero = "–"; sub = ""
             }
             Text(hero, style = JannahType.hero, color = Color.White,
-                modifier = Modifier.semantics { contentDescription = if (showIqamah) "Iqamah at $hero" else "$sub" })
+                // Barlow Light's left bearing at 104sp sits ~4dp inside the gutter; align optically.
+                modifier = Modifier.offset(x = emToDp(JannahType.hero.fontSize, -0.04f)).semantics { contentDescription = if (showIqamah) "Iqamah at $hero" else "$sub" })
             if (sub.isNotBlank()) Text(sub, style = JannahType.body.copy(fontSize = 18.sp), color = Color.White.copy(alpha = 0.85f))
 
             if (shieldOn && (window != null || held > 0)) {
@@ -247,26 +256,52 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
     }
 }
 
-/** The five prayers on one line; the one we are in glows. */
+/** Converts a fraction of a font size into dp, for optical alignment that scales with text size. */
+@Composable
+private fun emToDp(fontSize: TextUnit, fraction: Float): Dp = with(LocalDensity.current) { (fontSize * fraction).toDp() }
+
+/**
+ * The five prayers on one line; the one we are in glows. The first and last dots sit on
+ * the page gutters, like the first and last buttons below, and the line runs dot to dot.
+ * Labels centre under their dot but never cross the gutters.
+ */
 @Composable
 private fun DayLine(times: Map<String, Long>, currentKey: String, now: Long) {
-    Box(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 0.dp).padding(top = 7.dp).height(1.5.dp)
-            .background(Color.White.copy(alpha = 0.25f)))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    val dot = 16.dp
+    Layout(
+        modifier = Modifier.fillMaxWidth(),
+        content = {
+            Box(Modifier.background(Color.White.copy(alpha = 0.25f)))
             prayerOrder.forEach { key ->
                 val isNow = key == currentKey
                 val past = (times[key] ?: Long.MAX_VALUE) <= now
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {
-                        if (isNow) Box(Modifier.size(16.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)))
-                        Box(Modifier.size(if (isNow) 10.dp else 8.dp).clip(CircleShape)
-                            .background(if (isNow) Color.White else Color.White.copy(alpha = if (past) 0.55f else 0.4f)))
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(SalahTracker.label(key), style = JannahType.micro.copy(fontWeight = if (isNow) FontWeight.SemiBold else FontWeight.Normal),
-                        color = Color.White.copy(alpha = if (isNow) 1f else 0.7f))
+                Box(Modifier.size(dot), contentAlignment = Alignment.Center) {
+                    if (isNow) Box(Modifier.size(dot).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)))
+                    Box(Modifier.size(if (isNow) 10.dp else 8.dp).clip(CircleShape)
+                        .background(if (isNow) Color.White else Color.White.copy(alpha = if (past) 0.55f else 0.4f)))
                 }
+            }
+            prayerOrder.forEach { key ->
+                val isNow = key == currentKey
+                Text(SalahTracker.label(key), style = JannahType.micro.copy(fontWeight = if (isNow) FontWeight.SemiBold else FontWeight.Normal),
+                    color = Color.White.copy(alpha = if (isNow) 1f else 0.7f))
+            }
+        }
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val dotPx = dot.roundToPx()
+        val gap = 8.dp.roundToPx()
+        val span = (width - dotPx).coerceAtLeast(0)
+        val line = measurables[0].measure(Constraints.fixed(span, 1.5.dp.roundToPx().coerceAtLeast(1)))
+        val dots = measurables.subList(1, 6).map { it.measure(Constraints()) }
+        val labels = measurables.subList(6, 11).map { it.measure(Constraints()) }
+        val labelHeight = labels.maxOf { it.height }
+        fun centerX(i: Int) = dotPx / 2 + span * i / 4
+        layout(width, dotPx + gap + labelHeight) {
+            line.place(dotPx / 2, (dotPx - line.height) / 2)
+            dots.forEachIndexed { i, p -> p.place(centerX(i) - p.width / 2, 0) }
+            labels.forEachIndexed { i, p ->
+                p.place((centerX(i) - p.width / 2).coerceIn(0, (width - p.width).coerceAtLeast(0)), dotPx + gap)
             }
         }
     }
