@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SIRAJ widget canvas: asr. Mirrors PrayerTone.asr in ui/theme/PrayerPalette.kt -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <corners android:radius="28dp" />
+    <gradient
+        android:type="radial"
+        android:centerX="0.8"
+        android:centerY="0"
+        android:gradientRadius="130%"
+        android:startColor="#F2A24A"
+        android:centerColor="#C2410C"
+        android:endColor="#5B1D0A" />
+</shape>

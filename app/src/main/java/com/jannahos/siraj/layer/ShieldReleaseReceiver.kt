@@ -116,6 +116,7 @@ object PrayNow {
         if (LayerSettings.prayNowUsesDnd(context)) DndHelper.enableDnd(context)
         ShieldReleaseReceiver.scheduleAt(context, until)
         postCard(context, until)
+        com.jannahos.SirajWidget.refreshAll(context)
     }
 
     /** Ended by the user. */
@@ -134,6 +135,7 @@ object PrayNow {
         if (!LockState.isEnforcing()) DndHelper.disableDnd(context)
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.cancel(ShieldReleaseReceiver.PRAY_NOW_ID)
+        com.jannahos.SirajWidget.refreshAll(context)
     }
 
     private fun postCard(context: Context, until: Long) {

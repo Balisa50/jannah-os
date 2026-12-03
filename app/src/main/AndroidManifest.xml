@@ -153,6 +153,14 @@
 
         <receiver android:name=".siraj.layer.ShieldReleaseReceiver" android:exported="false" />
 
+        <!-- Home-screen widget: current prayer, countdown, Pray now / Note / Qibla -->
+        <receiver android:name=".SirajWidget" android:exported="true" android:label="SIRAJ">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_siraj_info" />
+        </receiver>
+
         <service
             android:name=".siraj.layer.PrayNowTileService"
             android:label="Pray now"

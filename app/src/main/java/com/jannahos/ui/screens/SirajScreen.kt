@@ -16,6 +16,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -102,6 +107,8 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
     var isAiRequestRunning by remember { mutableStateOf(false) }
     var activeAiResponseIndex by remember { mutableIntStateOf(-1) }
     var input by remember { mutableStateOf("") }
+    var typing by remember { mutableStateOf(false) }
+    var replyBySpeech by remember { mutableStateOf(false) }
     var pendingDeviceAction by remember { mutableStateOf<SirajDeviceAction?>(null) }
     var pendingActionPlan by remember { mutableStateOf<SirajActionPlan?>(null) }
     var pendingActionPrompt by remember { mutableStateOf("") }
@@ -751,7 +758,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
     // Opened by holding the power/home button (SIRAJ as digital assistant).
     val voiceRequest = com.jannahos.siraj.layer.VoiceLaunch.pending
     LaunchedEffect(voiceRequest) {
-        if (com.jannahos.siraj.layer.VoiceLaunch.consume()) startVoiceInput()
+        if (com.jannahos.siraj.layer.VoiceLaunch.consume()) { replyBySpeech = true; startVoiceInput() }
     }
 
     if (showImageTextConsent && pendingImageText != null) {
@@ -1106,79 +1113,100 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
     val onlyIntro = messages.size <= 1
     val hasReplies = messages.drop(1).any { !it.fromUser }
 
-    Column(
+    // Voice-first: a request that was spoken gets its answer spoken back,
+    // as long as an offline voice exists (SIRAJ never switches to a network voice).
+    val lastReply = messages.lastOrNull()?.takeIf { !it.fromUser }?.text
+    LaunchedEffect(lastReply, replyBySpeech) {
+        if (replyBySpeech && lastReply != null && lastReply != "Thinking…" && ttsReady) {
+            replyBySpeech = false
+            val hasOfflineVoice = textToSpeech.voices.orEmpty().any { !it.isNetworkConnectionRequired }
+            if (hasOfflineVoice) speakLatestResponse()
+        }
+    }
+
+    val tone = remember {
+        runCatching {
+            val times = com.jannahos.SalahScheduler.todayTimes(
+                context, com.jannahos.Settings.lat(context), com.jannahos.Settings.lon(context)
+            )
+            com.jannahos.ui.theme.PrayerTone.of(currentPrayerKey(times, System.currentTimeMillis()))
+        }.getOrDefault(com.jannahos.ui.theme.PrayerTone.Isha)
+    }
+    val showComposer = typing || input.isNotEmpty()
+    val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(typing) { if (typing) runCatching { focusRequester.requestFocus() } }
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(JannahColors.Cream)
     ) {
-        // Header
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(top = 20.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(JannahColors.Ink)
-            ) {
-                androidx.compose.foundation.Image(
-                    androidx.compose.ui.res.painterResource(com.jannahos.R.drawable.ic_launcher_foreground),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize()
+        // A soft glow of the current prayer's colour at the top of the screen.
+        Box(
+            Modifier.fillMaxWidth().height(360.dp).background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(tone.mid.copy(alpha = 0.55f), tone.base.copy(alpha = 0.25f), JannahColors.Cream)
                 )
-            }
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text("SIRAJ", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 22.sp, color = JannahColors.Ink)
-                Text(
-                    if (isAiRequestRunning) "Thinking…" else "Speak, type or summon",
-                    style = JannahType.caption,
-                    color = if (isAiRequestRunning) JannahColors.Orange else JannahColors.Muted
-                )
-            }
-            if (ttsReady && hasReplies) {
-                Text(
-                    if (textToSpeech.isSpeaking) "Stop" else "Listen",
-                    style = JannahType.caption.copy(fontWeight = FontWeight.SemiBold),
-                    color = JannahColors.OrangeDeep,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .border(1.dp, JannahColors.Border, RoundedCornerShape(50))
-                        .clickable {
-                            if (textToSpeech.isSpeaking) textToSpeech.stop() else speakLatestResponse()
-                        }
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                )
-            }
-        }
+            )
+        )
 
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
-        ) {
+        Column(Modifier.fillMaxSize()) {
+            // Header
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(top = 20.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("SIRAJ", style = JannahType.eyebrow.copy(fontSize = 14.sp, letterSpacing = 5.sp), color = JannahColors.Ink)
+                    Text(
+                        if (isAiRequestRunning) "Thinking…" else "Speak. It answers with sources.",
+                        style = JannahType.caption,
+                        color = if (isAiRequestRunning) tone.accent else JannahColors.Muted
+                    )
+                }
+                if (ttsReady && hasReplies) {
+                    Text(
+                        if (textToSpeech.isSpeaking) "Stop" else "Listen",
+                        style = JannahType.caption.copy(fontWeight = FontWeight.SemiBold),
+                        color = JannahColors.Ink,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .border(1.dp, JannahColors.Ink.copy(alpha = 0.3f), RoundedCornerShape(50))
+                            .clickable {
+                                if (textToSpeech.isSpeaking) textToSpeech.stop() else speakLatestResponse()
+                            }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    )
+                }
+            }
+
             if (onlyIntro) {
-                item {
-                    Column {
-                        Spacer(Modifier.height(12.dp))
-                        Text("What do you need?", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 34.sp, lineHeight = 40.sp, color = JannahColors.Ink)
-                        Spacer(Modifier.height(8.dp))
-                        Text(messages.firstOrNull()?.text.orEmpty(), style = JannahType.bodySmall, color = JannahColors.Muted)
-                        Spacer(Modifier.height(24.dp))
-                        Text("TRY", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().padding(horizontal = 28.dp)
+                        .verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Spacer(Modifier.height(36.dp))
+                    MicOrb(tone = tone, size = 156.dp, onClick = { replyBySpeech = true; startVoiceInput() })
+                    Spacer(Modifier.height(22.dp))
+                    Text("Tap and speak", style = JannahType.title, color = JannahColors.Ink)
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Or hold the home button from any app.",
+                        style = JannahType.bodySmall, color = JannahColors.Muted
+                    )
+                    Spacer(Modifier.height(34.dp))
+                    Column(Modifier.fillMaxWidth()) {
+                        Text("SAY", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
                         Spacer(Modifier.height(4.dp))
-                        PromptRow("I'm going to pray", "Hold notifications for 25 minutes") { submit("I'm going to pray") }
-                        PromptRow("Remind me after Isha to…", "Reminders tied to prayer, not the clock") { input = "remind me after isha to " }
-                        PromptRow("Enable salah shield", "Notifications wait during every prayer") { submit("enable salah shield") }
-                        PromptRow("Open Surah Al-Kahf", "Or any surah, or 2:255") { submit("Open Surah Al-Kahf") }
-                        PromptRow("Find Qibla", "Direction to the Kaaba") { submit("Find Qibla") }
-                        Spacer(Modifier.height(16.dp))
+                        PromptRow("“I'm going to pray”", "Notifications wait for 25 minutes") { submit("I'm going to pray") }
+                        PromptRow("“Remind me after Isha to call my mother”", "Reminders tied to prayer, not the clock") { typing = true; input = "remind me after isha to " }
+                        PromptRow("“Open Al-Kahf” or “2:255”", "Any surah, any ayah") { submit("Open Surah Al-Kahf") }
+                        PromptRow("“Find Qibla”", "Direction to the Kaaba") { submit("Find Qibla") }
+                        Spacer(Modifier.height(14.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Suggestion("Read text from an image") {
                                 imagePickerLauncher.launch(
@@ -1187,105 +1215,179 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                             }
                             Suggestion("Read a PDF") { documentPickerLauncher.launch(arrayOf("application/pdf")) }
                         }
+                        Spacer(Modifier.height(16.dp))
+                        Text(messages.firstOrNull()?.text.orEmpty(), style = JannahType.caption, color = JannahColors.Faint)
+                        Spacer(Modifier.height(16.dp))
                     }
                 }
             } else {
-                itemsIndexed(messages) { _, message ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = if (message.fromUser) Arrangement.End else Arrangement.Start
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+                ) {
+                    itemsIndexed(messages) { index, message ->
+                        if (index == 0) return@itemsIndexed
+                        if (message.fromUser) {
+                            Text(
+                                message.text,
+                                style = JannahType.title.copy(fontSize = 22.sp, lineHeight = 28.sp),
+                                color = JannahColors.Ink,
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                            )
+                        } else {
+                            Row(Modifier.fillMaxWidth()) {
+                                Box(
+                                    Modifier
+                                        .padding(top = 4.dp, end = 14.dp)
+                                        .width(2.dp)
+                                        .height(18.dp)
+                                        .background(tone.accent)
+                                )
+                                Text(
+                                    message.text,
+                                    style = JannahType.body,
+                                    color = JannahColors.Body,
+                                    lineHeight = 25.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Composer: typing is the fallback, the mic is the default.
+            if (showComposer) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(JannahColors.Surface)
+                        .border(1.dp, JannahColors.Border, RoundedCornerShape(28.dp))
+                        .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.weight(1f).padding(vertical = 10.dp)) {
+                        if (input.isEmpty()) {
+                            Text("Type to SIRAJ", style = JannahType.body, color = JannahColors.Faint)
+                        }
+                        androidx.compose.foundation.text.BasicTextField(
+                            value = input,
+                            onValueChange = { input = it },
+                            maxLines = 4,
+                            textStyle = JannahType.body.copy(color = JannahColors.Ink),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(JannahColors.Orange),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                            keyboardActions = KeyboardActions(onSend = { replyBySpeech = false; submit(input) }),
+                            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
+                        )
+                    }
+                    val canSend = input.isNotBlank()
+                    Box(
+                        Modifier
+                            .size(46.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (canSend) JannahColors.Ink else JannahColors.SurfaceAlt)
+                            .clickable {
+                                if (canSend) { replyBySpeech = false; submit(input) } else typing = false
+                            },
+                        contentAlignment = Alignment.Center
                     ) {
-                        if (!message.fromUser) {
-                            Box(
-                                Modifier
-                                    .padding(top = 10.dp, end = 10.dp)
-                                    .size(8.dp)
+                        if (canSend) {
+                            androidx.compose.material3.Icon(
+                                androidx.compose.ui.res.painterResource(com.jannahos.R.drawable.ic_send),
+                                contentDescription = "Send",
+                                tint = JannahColors.Cream,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        } else {
+                            Text("✕", color = JannahColors.Muted, fontSize = 16.sp,
+                                modifier = Modifier.semantics { contentDescription = "Close keyboard" })
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.weight(1f)) {
+                        Text(
+                            "Type",
+                            style = JannahType.button,
+                            color = JannahColors.Muted,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .clickable { typing = true }
+                                .padding(horizontal = 4.dp, vertical = 12.dp)
+                        )
+                    }
+                    if (!onlyIntro) {
+                        MicOrb(tone = tone, size = 72.dp, onClick = { replyBySpeech = true; startVoiceInput() })
+                    }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                        if (isAiRequestRunning) {
+                            Text(
+                                "Cancel",
+                                style = JannahType.button,
+                                color = JannahColors.Ink,
+                                modifier = Modifier
                                     .clip(RoundedCornerShape(50))
-                                    .background(JannahColors.Orange)
+                                    .clickable {
+                                        val index = activeAiResponseIndex
+                                        if (index in messages.indices && messages[index].text == "Thinking…") {
+                                            messages[index] = SirajMessage("Request cancelled.", false)
+                                        }
+                                        aiRequestJob?.cancel()
+                                    }
+                                    .padding(horizontal = 4.dp, vertical = 12.dp)
                             )
                         }
-                        Text(
-                            message.text,
-                            modifier = Modifier
-                                .widthIn(max = 320.dp)
-                                .then(
-                                    if (message.fromUser) {
-                                        Modifier
-                                            .clip(RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp))
-                                            .background(JannahColors.Ink)
-                                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                                    } else {
-                                        Modifier.padding(top = 2.dp, bottom = 2.dp)
-                                    }
-                                ),
-                            style = JannahType.body,
-                            color = if (message.fromUser) JannahColors.Cream else JannahColors.Body,
-                            lineHeight = 25.sp
-                        )
                     }
                 }
             }
         }
+    }
+}
 
-        // Composer
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(JannahColors.Surface)
-                .border(1.dp, JannahColors.Border, RoundedCornerShape(28.dp))
-                .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
+/** The mic: a solid light disc with soft rings in the colour of the current prayer. */
+@Composable
+private fun MicOrb(tone: com.jannahos.ui.theme.PrayerTone, size: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
+    val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "orb")
+    val ring by pulse.animateFloat(
+        initialValue = 0.86f, targetValue = 1f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(1800),
+            androidx.compose.animation.core.RepeatMode.Reverse
+        ),
+        label = "ring"
+    )
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(size * ring).clip(RoundedCornerShape(50))
+                .background(tone.glow.copy(alpha = 0.18f))
+        )
+        Box(
+            Modifier.size(size * 0.78f).clip(RoundedCornerShape(50))
+                .background(tone.glow.copy(alpha = 0.28f))
+        )
+        Box(
+            Modifier.size(size * 0.58f).clip(RoundedCornerShape(50))
+                .background(JannahColors.Ink)
+                .clickable(onClick = onClick)
+                .semantics { contentDescription = "Speak to SIRAJ" },
+            contentAlignment = Alignment.Center
         ) {
-            Box(Modifier.weight(1f).padding(vertical = 10.dp)) {
-                if (input.isEmpty()) {
-                    Text("Ask SIRAJ, or say “pray now”", style = JannahType.body, color = JannahColors.Faint)
-                }
-                androidx.compose.foundation.text.BasicTextField(
-                    value = input,
-                    onValueChange = { input = it },
-                    maxLines = 4,
-                    textStyle = JannahType.body.copy(color = JannahColors.Ink),
-                    cursorBrush = androidx.compose.ui.graphics.SolidColor(JannahColors.Orange),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { submit(input) }),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            if (isAiRequestRunning) {
-                Text(
-                    "Cancel",
-                    style = JannahType.caption.copy(fontWeight = FontWeight.SemiBold),
-                    color = JannahColors.Ink,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable {
-                            val index = activeAiResponseIndex
-                            if (index in messages.indices && messages[index].text == "Thinking…") {
-                                messages[index] = SirajMessage("Request cancelled.", false)
-                            }
-                            aiRequestJob?.cancel()
-                        }
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                )
-            }
-            val canSend = input.isNotBlank()
-            Box(
-                Modifier
-                    .size(46.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(if (canSend) JannahColors.Ink else JannahColors.Orange)
-                    .clickable { if (canSend) submit(input) else startVoiceInput() },
-                contentAlignment = Alignment.Center
-            ) {
-                androidx.compose.material3.Icon(
-                    androidx.compose.ui.res.painterResource(if (canSend) com.jannahos.R.drawable.ic_send else com.jannahos.R.drawable.ic_mic),
-                    contentDescription = if (canSend) "Send" else "Speak",
-                    tint = JannahColors.Cream,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+            androidx.compose.material3.Icon(
+                androidx.compose.ui.res.painterResource(com.jannahos.R.drawable.ic_mic),
+                contentDescription = null,
+                tint = tone.base,
+                modifier = Modifier.size(size * 0.22f)
+            )
         }
     }
 }
