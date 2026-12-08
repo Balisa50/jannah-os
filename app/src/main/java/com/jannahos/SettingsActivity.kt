@@ -76,17 +76,7 @@ private fun SettingsScreen(onBack: () -> Unit) {
     var showCalculationMethods by remember { mutableStateOf(false) }
 
     if (showCalculationMethods) {
-        val methods = listOf(
-            "MWL" to "Muslim World League",
-            "EGYPT" to "Egyptian General Authority",
-            "KARACHI" to "University of Islamic Sciences, Karachi",
-            "UMM_AL_QURA" to "Umm al-Qura (Makkah)",
-            "NORTH_AMERICA" to "ISNA / North America",
-            "SINGAPORE" to "Singapore",
-            "DUBAI" to "Dubai",
-            "KUWAIT" to "Kuwait",
-            "QATAR" to "Qatar",
-        )
+        val methods = PrayerCalculationMethods.all.map { it.id to "${it.label} · ${it.authority}" }
         AlertDialog(
             onDismissRequest = { showCalculationMethods = false },
             title = { Text("Prayer calculation method") },
@@ -216,15 +206,4 @@ private fun Divider() {
 }
 
 
-private fun calculationMethodLabel(value: String): String = when (value) {
-    "MWL" -> "Muslim World League"
-    "EGYPT" -> "Egyptian General Authority"
-    "KARACHI" -> "Karachi"
-    "UMM_AL_QURA" -> "Umm al-Qura"
-    "NORTH_AMERICA" -> "ISNA / North America"
-    "SINGAPORE" -> "Singapore"
-    "DUBAI" -> "Dubai"
-    "KUWAIT" -> "Kuwait"
-    "QATAR" -> "Qatar"
-    else -> "Muslim World League"
-}
+private fun calculationMethodLabel(value: String): String = PrayerCalculationMethods.label(value)

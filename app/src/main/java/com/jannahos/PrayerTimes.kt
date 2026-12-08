@@ -15,7 +15,7 @@ object PrayerCalculator {
 
         val coords = Coordinates(lat, lon)
         val method = App.instance?.let { Settings.method(it) }
-        val params = PrayerCalculationMethods.fromPreference(method).parameters
+        val params = PrayerCalculationMethods.parameters(method, lat)
         val date = DateComponents.from(at)
         return PrayerTimes(coords, date, params)
     }
