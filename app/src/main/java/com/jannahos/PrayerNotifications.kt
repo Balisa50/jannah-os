@@ -88,7 +88,12 @@ object PrayerNotifications {
                 .setContentTitle(content.title)
                 .setContentText(content.body)
                 .setSubText(content.subText)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(content.body))
+                // Custom layouts make the countdown large enough to read at a glance;
+                // the standard style shows it only in the tiny header line.
+                .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+                .setCustomContentView(cardViews(context, R.layout.notif_prayer_small, content))
+                .setCustomHeadsUpContentView(cardViews(context, R.layout.notif_prayer_small, content))
+                .setCustomBigContentView(cardViews(context, R.layout.notif_prayer_big, content))
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setCategory(
                     if (stage == Stage.SOON) NotificationCompat.CATEGORY_REMINDER
@@ -122,6 +127,25 @@ object PrayerNotifications {
 
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         runCatching { nm.notify(id, notification) }
+    }
+
+    /** One card layout filled with the stage's text and a live, system-drawn countdown. */
+    private fun cardViews(context: Context, layout: Int, content: Content): android.widget.RemoteViews {
+        val now = System.currentTimeMillis()
+        val rv = android.widget.RemoteViews(context.packageName, layout)
+        rv.setTextViewText(R.id.prayer_title, content.title)
+        rv.setTextViewText(R.id.prayer_body, content.body)
+        if (content.countdownTo > now) {
+            val base = android.os.SystemClock.elapsedRealtime() + (content.countdownTo - now)
+            rv.setChronometer(R.id.prayer_count, base, null, true)
+            rv.setChronometerCountDown(R.id.prayer_count, true)
+            rv.setViewVisibility(R.id.prayer_count, android.view.View.VISIBLE)
+            rv.setViewVisibility(R.id.prayer_now, android.view.View.GONE)
+        } else {
+            rv.setViewVisibility(R.id.prayer_count, android.view.View.GONE)
+            rv.setViewVisibility(R.id.prayer_now, android.view.View.VISIBLE)
+        }
+        return rv
     }
 
     data class Content(

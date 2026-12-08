@@ -88,6 +88,16 @@ jobs:
             echo "Release bundle is unsigned."
           fi
 
+      - name: Report Play download size (per device)
+        continue-on-error: true
+        shell: bash
+        run: |
+          AAB="$(find app/build/outputs/bundle/release -maxdepth 1 -name '*.aab' -print -quit)"
+          curl -sSfL -o bundletool.jar https://github.com/google/bundletool/releases/download/1.17.2/bundletool-all-1.17.2.jar
+          java -jar bundletool.jar build-apks --bundle="$AAB" --output=siraj.apks --overwrite
+          echo "Download size by CPU type (bytes, MIN/MAX):"
+          java -jar bundletool.jar get-size total --apks=siraj.apks --dimensions=ABI
+
       - name: Upload release Android App Bundle
         uses: actions/upload-artifact@v4
         with:
