@@ -22,18 +22,15 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.jannahos.BedtimeActivity
-import com.jannahos.BedtimeLockActivity
 import com.jannahos.CityStore
 import com.jannahos.PrayerAlarmActivity
 import com.jannahos.QiblaActivity
-import com.jannahos.SalahCommitmentActivity
 import com.jannahos.SalahScheduler
 import com.jannahos.Settings
 import com.jannahos.SettingsActivity
 import com.jannahos.SirajClock
 import com.jannahos.SirajWidget
 import com.jannahos.TahajjudAlarmActivity
-import com.jannahos.siraj.layer.IntentionGateActivity
 import com.jannahos.siraj.notes.SummonTextActivity
 import com.jannahos.ui.JannahApp
 import com.jannahos.ui.JannahSplashScreen
@@ -41,7 +38,6 @@ import com.jannahos.ui.OnboardingFlow
 import com.jannahos.ui.quran.QuranReaderScreen
 import com.jannahos.ui.screens.CityPickerScreen
 import com.jannahos.ui.screens.CrashReportScreen
-import com.jannahos.ui.screens.GuardianSetupScreen
 import com.jannahos.ui.screens.MushafPageScreen
 import com.jannahos.ui.screens.OfflineSetupScreen
 import com.jannahos.ui.screens.PermissionSetupScreen
@@ -175,7 +171,6 @@ class AppScreenshots {
     @Test fun quranSearch() = shoot("07_quran_search") { JannahApp("search") }
     @Test fun khatmPlan() = shoot("07_quran_plan") { JannahApp("plan") }
     @Test fun mushaf() = shoot("07_quran_mushaf") { MushafPageScreen(startPage = 293, onBack = {}) }
-    @Test fun quranLock() = shoot("07_quran_lock") { JannahApp("quran_lock") }
     @Test fun pray() { atPrayer("asr"); shoot("08_prayer_times") { JannahApp("pray") } }
     @Test fun layer() = shoot("09_layer") { JannahApp("layer") }
     @Test fun aiSettings() = shoot("10_siraj_ai_settings") { JannahApp("siraj_ai") }
@@ -188,7 +183,6 @@ class AppScreenshots {
     @Test fun backup() = shoot("17_backup") { JannahApp("backup") }
     @Test fun about() = shoot("18_about") { JannahApp("about") }
     @Test fun cityPicker() = shoot("19_city_picker") { CityPickerScreen(onBack = {}, onPicked = { _, _ -> }) }
-    @Test fun guardian() = shoot("20_guardian_setup") { GuardianSetupScreen(onBack = {}) }
     @Test fun offline() = shoot("21_offline_setup") { OfflineSetupScreen(onReady = {}) }
     @Test fun crash() = shoot("22_crash_report") {
         CrashReportScreen(trace = "java.lang.IllegalStateException: example\n\tat com.jannahos.Example.run(Example.kt:12)", onDismiss = {})
@@ -204,15 +198,7 @@ class AppScreenshots {
         shootActivity("32_prayer_alarm", PrayerAlarmActivity::class.java) { putExtra("prayer", "Asr") }
     }
     @Test fun tahajjud() = shootActivity("33_tahajjud_alarm", TahajjudAlarmActivity::class.java)
-    @Test fun salahCommitment() = shootActivity("34_salah_commitment", SalahCommitmentActivity::class.java)
     @Test fun bedtime() = shootActivity("35_bedtime", BedtimeActivity::class.java)
-    @Test fun bedtimeLock() = shootActivity("36_bedtime_lock", BedtimeLockActivity::class.java)
-    @Test fun intentionGate() = shootActivity("37_intention_gate", IntentionGateActivity::class.java) {
-        putExtra(IntentionGateActivity.EXTRA_PACKAGE, "com.example.social")
-        putExtra(IntentionGateActivity.EXTRA_WINDOW_KIND, "SALAH")
-        putExtra(IntentionGateActivity.EXTRA_WINDOW_LABEL, "Asr")
-        putExtra(IntentionGateActivity.EXTRA_WINDOW_END, System.currentTimeMillis() + 20 * 60_000L)
-    }
     @Test fun summon() = shootActivity("38_summon_2_255", SummonTextActivity::class.java) {
         putExtra(Intent.EXTRA_PROCESS_TEXT, "2:255")
     }

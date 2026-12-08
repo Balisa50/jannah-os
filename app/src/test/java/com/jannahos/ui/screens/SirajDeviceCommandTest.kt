@@ -8,14 +8,14 @@ import org.junit.Test
 
 class SirajDeviceCommandTest {
     @Test
-    fun parsesExactPrayerLockCommands() {
-        val parsed = parseDeviceAction("enable prayer lock")
-        assertEquals(SirajDeviceAction.SetPrayerLock(true), parsed?.first)
+    fun parsesExactShieldCommands() {
+        val parsed = parseDeviceAction("enable salah shield")
+        assertEquals(SirajDeviceAction.SetSalahShield(true), parsed?.first)
     }
 
     @Test
-    fun doesNotTreatAmbiguousPrayerLockTextAsACommand() {
-        assertNull(parseDeviceAction("maybe enable prayer lock later"))
+    fun doesNotTreatAmbiguousShieldTextAsACommand() {
+        assertNull(parseDeviceAction("maybe enable salah shield later"))
     }
 
     @Test

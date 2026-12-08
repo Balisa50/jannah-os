@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
 import com.jannahos.ui.TopBar
-import com.jannahos.FaceDownService
 import com.jannahos.ui.screens.CityPickerScreen
 import com.jannahos.ui.screens.PermissionSetupScreen
 import com.jannahos.ui.theme.JannahColors
@@ -67,11 +66,8 @@ private fun SettingsScreen(onBack: () -> Unit) {
         return
     }
 
-    var prayerLockOn by remember { mutableStateOf(PrayerLock.enabled(ctx)) }
-    var quranLockOn by remember { mutableStateOf(QuranReadingLock.enabled(ctx)) }
     var bedtimeLockOn by remember { mutableStateOf(Settings.isBedtimeLockEnabled(ctx)) }
     var silentTahajjud by remember { mutableStateOf(Settings.isTahajjudSilent(ctx)) }
-    var faceDownOn by remember { mutableStateOf(Settings.isFaceDownEnabled(ctx)) }
     var calculationMethod by remember { mutableStateOf(Settings.method(ctx)) }
     var showCalculationMethods by remember { mutableStateOf(false) }
 
@@ -135,32 +131,11 @@ private fun SettingsScreen(onBack: () -> Unit) {
             ctx.sendBroadcast(intent)
         }
 
-        com.jannahos.ui.kit.SectionLabel("Locks")
-        ListRow("Prayer Lock", "Hard lock on apps during fard prayers", prayerLockOn) {
-            prayerLockOn = !prayerLockOn
-            PrayerLock.setEnabled(ctx, prayerLockOn)
-        }
-        ListRow("Quran reading lock", "A daily reading moment before midnight", quranLockOn) {
-            quranLockOn = !quranLockOn
-            QuranReadingLock.setEnabled(ctx, quranLockOn)
-        }
-        ListRow("Bedtime lock", "Surah al-Mulk before sleep", bedtimeLockOn) {
+        com.jannahos.ui.kit.SectionLabel("Night")
+        ListRow("Bedtime reminder", "A quiet nudge to read Surah al-Mulk", bedtimeLockOn) {
             bedtimeLockOn = !bedtimeLockOn
             Settings.setBedtimeLockEnabled(ctx, bedtimeLockOn)
-        }
-        ListRow("Face-down sleep trigger", "Turning the phone over starts the bedtime lock", faceDownOn) {
-            faceDownOn = !faceDownOn
-            Settings.setFaceDownEnabled(ctx, faceDownOn)
-            if (faceDownOn) {
-                val intent = android.content.Intent(ctx, FaceDownService::class.java)
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                    ctx.startForegroundService(intent)
-                } else {
-                    ctx.startService(intent)
-                }
-            } else {
-                ctx.stopService(android.content.Intent(ctx, FaceDownService::class.java))
-            }
+            if (bedtimeLockOn) BedtimeScheduler.schedule(ctx) else BedtimeScheduler.cancel(ctx)
         }
         ListRow("Silent Tahajjud", "Vibrate only, no sound", silentTahajjud, showDivider = false) {
             silentTahajjud = !silentTahajjud

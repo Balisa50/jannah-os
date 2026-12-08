@@ -105,27 +105,6 @@ class LayerLogicTest {
         assertEquals("", ShieldSummary.line(emptyList()))
     }
 
-    // ── Intention Gate ───────────────────────────────────────────────────
-
-    @Test
-    fun gateOnlyInsideWindowForChosenAppsWithoutPass() {
-        val w = ProtectedWindow(ProtectedWindow.Kind.SALAH, "Asr", 0L, 100L)
-        val apps = setOf("com.zhiliaoapp.musically")
-        assertTrue(IntentionGate.shouldGate(true, "com.zhiliaoapp.musically", apps, w, null, 50L))
-        assertFalse(IntentionGate.shouldGate(false, "com.zhiliaoapp.musically", apps, w, null, 50L))
-        assertFalse(IntentionGate.shouldGate(true, "com.other", apps, w, null, 50L))
-        assertFalse(IntentionGate.shouldGate(true, "com.zhiliaoapp.musically", apps, null, null, 50L))
-        assertFalse(IntentionGate.shouldGate(true, "com.zhiliaoapp.musically", apps, w, 60L, 50L))
-    }
-
-    @Test
-    fun gateContextLineSpeaksPlainly() {
-        assertEquals("It is Asr time. This window closes in 12 min.",
-            IntentionGate.contextLine("SALAH", "Asr", 12 * min, 0L))
-        assertEquals("It is late. Fajr is in 5h 30m.",
-            IntentionGate.contextLine("NIGHT", "Night", 330 * min, 0L))
-    }
-
     // ── Prayer anchors ───────────────────────────────────────────────────
 
     @Test

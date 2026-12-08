@@ -26,14 +26,6 @@ enum class SpecialAccess(
     val doesNot: String,
     val settingsAction: String
 ) {
-    ACCESSIBILITY(
-        title = "SIRAJ uses the Accessibility Service",
-        uses = "SIRAJ uses Android's Accessibility Service API to see which app is opened (its package name only). " +
-            "It uses this only to show the Prayer Lock and your Intention Gate during the prayer and night windows you choose.",
-        doesNot = "SIRAJ does not read what is on your screen, does not record which apps you use, and does not send " +
-            "or share this information with anyone. It never leaves your phone.",
-        settingsAction = Settings.ACTION_ACCESSIBILITY_SETTINGS
-    ),
     NOTIFICATIONS(
         title = "SIRAJ uses notification access",
         uses = "Salah Shield uses notification access to hold non-urgent notifications during prayer and give them back " +

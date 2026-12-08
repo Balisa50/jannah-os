@@ -26,9 +26,6 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getBooleanExtra("open_quran_lock", false)) {
-            requestedStartDestination = "quran_lock"
-        }
         handleVoiceRequest(intent)
         handleRouteRequest(intent)
     }
@@ -58,10 +55,6 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
-        LockState.restore(this)
-        if (intent.getBooleanExtra("open_quran_lock", false)) {
-            requestedStartDestination = "quran_lock"
-        }
         
         handleVoiceRequest(intent)
         handleRouteRequest(intent)

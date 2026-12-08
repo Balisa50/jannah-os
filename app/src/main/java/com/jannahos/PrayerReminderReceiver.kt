@@ -39,14 +39,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             }
 
             "adhan" -> {
-                if (PrayerLock.enabled(context)) {
-                    // The commitment lock is explicitly opt-in. Route through the
-                    // dedicated receiver so the persisted timer and service start
-                    // remain in one place.
-                    context.sendBroadcast(
-                        Intent(context, SalahReceiver::class.java).putExtra("prayer", prayer)
-                    )
-                } else {
+                run {
                     vibrate(context, 10_000)
                     PrayerNotifications.post(
                         context, prayer, PrayerNotifications.Stage.ADHAN, adhanAt, iqamahAt, openApp

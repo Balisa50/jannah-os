@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.jannahos.FocusAccessibilityService
 import com.jannahos.ui.TopBar
 import com.jannahos.ui.pressClickable
 import com.jannahos.ui.theme.JannahColors
@@ -40,7 +39,6 @@ fun PermissionSetupScreen(onAllSet: () -> Unit, onBack: (() -> Unit)? = null) {
     val ctx = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    var accessibilityOn by remember { mutableStateOf(isAccessibilityEnabled(ctx)) }
     var batteryOn by remember { mutableStateOf(isBatteryOptimizationDisabled(ctx)) }
     var alarmsOn by remember { mutableStateOf(canScheduleExactAlarms(ctx)) }
     var dndOn by remember { mutableStateOf(isDndAllowed(ctx)) }
@@ -55,7 +53,6 @@ fun PermissionSetupScreen(onAllSet: () -> Unit, onBack: (() -> Unit)? = null) {
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                accessibilityOn = isAccessibilityEnabled(ctx)
                 batteryOn = isBatteryOptimizationDisabled(ctx)
                 alarmsOn = canScheduleExactAlarms(ctx)
                 dndOn = isDndAllowed(ctx)
@@ -91,18 +88,6 @@ fun PermissionSetupScreen(onAllSet: () -> Unit, onBack: (() -> Unit)? = null) {
             } else {
                 notificationsOn = true
             }
-        }
-
-        Spacer(Modifier.height(JannahSpacing.m))
-
-        // 2. Accessibility
-        PermissionCard(
-            title = "App Protection",
-            description = "Optional: blocks distracting apps during prayer and Quran time.",
-            isGranted = accessibilityOn,
-            actionText = if (accessibilityOn) "Enabled" else "Enable"
-        ) {
-            ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
         Spacer(Modifier.height(JannahSpacing.m))
@@ -186,12 +171,6 @@ private fun PermissionCard(title: String, description: String, isGranted: Boolea
             }
         }
     }
-}
-
-private fun isAccessibilityEnabled(context: Context): Boolean {
-    val service = "${context.packageName}/${FocusAccessibilityService::class.java.canonicalName}"
-    val enabledServices = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-    return enabledServices.contains(service)
 }
 
 private fun isBatteryOptimizationDisabled(context: Context): Boolean {

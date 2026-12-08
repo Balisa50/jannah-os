@@ -3,19 +3,13 @@ package com.jannahos.siraj.actions
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationManager
-import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
-import com.jannahos.BedtimeScheduler
 import com.jannahos.DndHelper
-import com.jannahos.FocusAccessibilityService
-import com.jannahos.PrayerLock
-import com.jannahos.QuranReadingLock
 import com.jannahos.siraj.layer.LayerSettings
 import com.jannahos.siraj.layer.PrayNow
-import com.jannahos.Settings as AppSettings
 
 sealed interface ActionExecutionResult {
     data object Completed : ActionExecutionResult
@@ -54,13 +48,6 @@ object AndroidDeviceActionExecutor {
         return runCatching {
             when (action) {
                 is SirajDeviceAction.ScheduleReminder -> scheduleReminder(appContext, action)
-                is SirajDeviceAction.SetPrayerLock -> PrayerLock.setEnabled(appContext, action.enabled)
-                is SirajDeviceAction.SetQuranLock -> QuranReadingLock.setEnabled(appContext, action.enabled)
-                is SirajDeviceAction.SetBedtimeLock -> {
-                    AppSettings.setBedtimeLockEnabled(appContext, action.enabled)
-                    if (action.enabled) BedtimeScheduler.schedule(appContext)
-                    else BedtimeScheduler.cancel(appContext)
-                }
                 is SirajDeviceAction.SetDoNotDisturb -> {
                     if (action.enabled) DndHelper.enableDnd(appContext)
                     else DndHelper.disableDnd(appContext)
@@ -89,25 +76,12 @@ object AndroidDeviceActionExecutor {
         val exactAlarmsAllowed = Build.VERSION.SDK_INT < 31 ||
             (alarmManager?.canScheduleExactAlarms() == true)
 
-        val enabledServices = Settings.Secure.getString(
-            context.contentResolver,
-            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        ).orEmpty()
-        val expectedService = ComponentName(
-            context,
-            FocusAccessibilityService::class.java
-        ).flattenToString()
-        val accessibilityEnabled = enabledServices
-            .split(':')
-            .any { it.equals(expectedService, ignoreCase = true) }
-
         val notificationManager = context.getSystemService(NotificationManager::class.java)
         val dndAllowed = notificationManager?.isNotificationPolicyAccessGranted == true
 
         return DeviceCapabilities(
             notificationsAllowed = notificationsAllowed,
             exactAlarmsAllowed = exactAlarmsAllowed,
-            accessibilityServiceEnabled = accessibilityEnabled,
             notificationPolicyAccess = dndAllowed,
             notificationListenerEnabled = LayerSettings.notificationListenerGranted(context)
         )

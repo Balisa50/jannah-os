@@ -53,7 +53,6 @@ fun YouScreen(onNavigate: (String) -> Unit = {}) {
     }
     val name = remember(refresh) { runCatching { Settings.displayName(ctx) }.getOrDefault("") }
     val shield = remember(refresh) { LayerSettings.shieldEnabled(ctx) }
-    val gate = remember(refresh) { LayerSettings.gateEnabled(ctx) }
     val praying = remember(refresh) { PrayNow.isActive(ctx) }
     val aiConnected = remember(refresh) { runCatching { SirajProviderSettings.load(ctx) != null }.getOrDefault(false) }
     val version = remember {
@@ -78,8 +77,7 @@ fun YouScreen(onNavigate: (String) -> Unit = {}) {
 
         SectionLabel("The layer")
         NavRow("Pray now", "Hold notifications while you pray", if (praying) "Active" else null, JannahColors.Orange) { onNavigate("layer") }
-        NavRow("Salah Shield", "Notifications wait during each prayer", onOff(shield), color(shield)) { onNavigate("layer") }
-        NavRow("Intention Gate", "A pause before distracting apps", onOff(gate), color(gate), showDivider = false) { onNavigate("layer") }
+        NavRow("Salah Shield", "Notifications wait during each prayer", onOff(shield), color(shield), showDivider = false) { onNavigate("layer") }
 
         SectionLabel("Practice")
         NavRow("Morning & evening adhkar") { onNavigate("adhkar") }

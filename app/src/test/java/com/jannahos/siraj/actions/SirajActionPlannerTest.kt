@@ -9,27 +9,26 @@ class SirajActionPlannerTest {
     private val ready = DeviceCapabilities(
         notificationsAllowed = true,
         exactAlarmsAllowed = true,
-        accessibilityServiceEnabled = true,
         notificationPolicyAccess = true
     )
 
     @Test fun planNeverExecutesAndWaitsForConfirmation() {
         val plan = SirajActionPlanner.prepare(
-            SirajDeviceAction.SetBedtimeLock(true), "Enable bedtime lock?", ready, now
+            SirajDeviceAction.ScheduleReminder("Fajr", now + 60_000), "Remind me?", ready, now
         )
         assertEquals(SirajActionPlan.State.AWAITING_CONFIRMATION, plan.state)
     }
 
     @Test fun permissionRevokedWhileDialogOpenBlocksApproval() {
         val plan = SirajActionPlanner.prepare(
-            SirajDeviceAction.SetBedtimeLock(true), "Enable bedtime lock?", ready, now
+            SirajDeviceAction.ScheduleReminder("Fajr", now + 60_000), "Remind me?", ready, now
         )
         val approval = SirajActionPlanner.approve(
             plan, true, ready.copy(notificationsAllowed = false), now
         )
         assertTrue(approval is ActionApproval.Blocked)
         assertEquals(
-            "Notification permission is required to open the bedtime lock when its alarm fires.",
+            "Notification permission is required.",
             (approval as ActionApproval.Blocked).reason
         )
     }

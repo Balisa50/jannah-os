@@ -12,7 +12,6 @@ import android.graphics.Color
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.jannahos.DndHelper
-import com.jannahos.LockState
 import com.jannahos.MainActivity
 import com.jannahos.NotificationAccess
 import com.jannahos.R
@@ -131,8 +130,7 @@ object PrayNow {
     /** Ended by time: restore state without a second summary. */
     fun finishQuietly(context: Context) {
         LayerSettings.setManualUntil(context, 0L)
-        // Never undo DND while the opt-in Prayer Lock is still holding the phone.
-        if (!LockState.isEnforcing()) DndHelper.disableDnd(context)
+        DndHelper.disableDnd(context)
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.cancel(ShieldReleaseReceiver.PRAY_NOW_ID)
         com.jannahos.SirajWidget.refreshAll(context)

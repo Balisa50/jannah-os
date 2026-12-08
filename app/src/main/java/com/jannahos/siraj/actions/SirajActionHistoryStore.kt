@@ -136,9 +136,6 @@ class SirajActionHistoryStore(context: Context) : SQLiteOpenHelper(
     ) {
         val actionType = when (action) {
             is SirajDeviceAction.ScheduleReminder -> "reminder"
-            is SirajDeviceAction.SetPrayerLock -> "prayer_lock"
-            is SirajDeviceAction.SetQuranLock -> "quran_lock"
-            is SirajDeviceAction.SetBedtimeLock -> "bedtime_lock"
             is SirajDeviceAction.SetDoNotDisturb -> "do_not_disturb"
             is SirajDeviceAction.SetSalahShield -> "salah_shield"
             is SirajDeviceAction.StartPrayNow -> "pray_now"

@@ -9,20 +9,20 @@ import org.junit.Test
 class SirajDeviceActionSequenceTest {
     @Test fun parsesSupportedStepsInOrder() {
         val sequence = parseDeviceActionSequence(
-            "enable prayer lock then enable bedtime lock"
+            "enable salah shield then turn on do not disturb"
         )
         assertEquals(2, sequence?.size)
-        assertEquals(SirajDeviceAction.SetPrayerLock(true), sequence?.get(0)?.first)
-        assertEquals(SirajDeviceAction.SetBedtimeLock(true), sequence?.get(1)?.first)
+        assertEquals(SirajDeviceAction.SetSalahShield(true), sequence?.get(0)?.first)
+        assertEquals(SirajDeviceAction.SetDoNotDisturb(true), sequence?.get(1)?.first)
     }
 
     @Test fun rejectsSequenceIfAnyStepIsUnsupported() {
         assertNull(
-            parseDeviceActionSequence("enable prayer lock then launch arbitrary shell command")
+            parseDeviceActionSequence("enable salah shield then launch arbitrary shell command")
         )
     }
 
     @Test fun doesNotTreatSingleActionAsASequence() {
-        assertNull(parseDeviceActionSequence("enable prayer lock"))
+        assertNull(parseDeviceActionSequence("enable salah shield"))
     }
 }

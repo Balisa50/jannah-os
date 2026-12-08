@@ -21,25 +21,6 @@ object DeviceActionPolicy {
                 else -> null
             }
 
-            is SirajDeviceAction.SetPrayerLock ->
-                if (action.enabled && !capabilities.accessibilityServiceEnabled) {
-                    "Enable the SIRAJ accessibility service in Android settings before enabling Prayer Lock."
-                } else null
-
-            is SirajDeviceAction.SetQuranLock ->
-                if (action.enabled && !capabilities.exactAlarmsAllowed) {
-                    "Exact-alarm access is required for Quran reading reminders."
-                } else if (action.enabled && !capabilities.notificationsAllowed) {
-                    "Notification permission is required for Quran reading reminders."
-                } else null
-
-            is SirajDeviceAction.SetBedtimeLock ->
-                if (action.enabled && !capabilities.exactAlarmsAllowed) {
-                    "Exact-alarm access is required for the bedtime lock."
-                } else if (action.enabled && !capabilities.notificationsAllowed) {
-                    "Notification permission is required to open the bedtime lock when its alarm fires."
-                } else null
-
             is SirajDeviceAction.SetDoNotDisturb ->
                 if (!capabilities.notificationPolicyAccess) {
                     "Do Not Disturb access must be granted in Android settings."

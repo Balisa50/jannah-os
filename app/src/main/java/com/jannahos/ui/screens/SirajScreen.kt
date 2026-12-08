@@ -674,7 +674,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
         }
         val needsNotificationPermission =
             !capabilities.notificationsAllowed &&
-                (action is SirajDeviceAction.ScheduleReminder || action is SirajDeviceAction.SetQuranLock || action is SirajDeviceAction.SetBedtimeLock)
+                action is SirajDeviceAction.ScheduleReminder
 
         if (needsNotificationPermission) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -684,8 +684,6 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
         // Accessibility and notification access need Google Play's prominent
         // disclosure and explicit consent before the settings page opens.
         val special = when {
-            action is SirajDeviceAction.SetPrayerLock && !capabilities.accessibilityServiceEnabled ->
-                SpecialAccess.ACCESSIBILITY
             (action is SirajDeviceAction.SetSalahShield || action is SirajDeviceAction.StartPrayNow) &&
                 !capabilities.notificationListenerEnabled -> SpecialAccess.NOTIFICATIONS
             else -> null
@@ -696,10 +694,6 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
         }
 
         val settingsIntent = when {
-            action is SirajDeviceAction.SetPrayerLock &&
-                !capabilities.accessibilityServiceEnabled ->
-                Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-
             action is SirajDeviceAction.SetDoNotDisturb &&
                 !capabilities.notificationPolicyAccess ->
                 Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
@@ -708,9 +702,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                 !capabilities.notificationListenerEnabled ->
                 Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
 
-            (action is SirajDeviceAction.ScheduleReminder ||
-                action is SirajDeviceAction.SetQuranLock ||
-                action is SirajDeviceAction.SetBedtimeLock) &&
+            action is SirajDeviceAction.ScheduleReminder &&
                 !capabilities.exactAlarmsAllowed ->
                 Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
                     data = Uri.parse("package:${context.packageName}")
@@ -1430,24 +1422,6 @@ internal fun parseDeviceAction(
     fun matches(vararg phrases: String) = phrases.any { normalized == it }
 
     return when {
-        matches("enable prayer lock", "turn on prayer lock", "activate prayer lock") ->
-            SirajDeviceAction.SetPrayerLock(true) to "Enable Prayer Lock?"
-
-        matches("disable prayer lock", "turn off prayer lock", "stop prayer lock") ->
-            SirajDeviceAction.SetPrayerLock(false) to "Disable Prayer Lock?"
-
-        matches("enable quran lock", "enable quran reading lock", "turn on quran lock") ->
-            SirajDeviceAction.SetQuranLock(true) to "Enable the Quran reading lock?"
-
-        matches("disable quran lock", "disable quran reading lock", "turn off quran lock") ->
-            SirajDeviceAction.SetQuranLock(false) to "Disable the Quran reading lock?"
-
-        matches("enable bedtime lock", "turn on bedtime lock", "activate bedtime lock") ->
-            SirajDeviceAction.SetBedtimeLock(true) to "Enable the bedtime lock?"
-
-        matches("disable bedtime lock", "turn off bedtime lock", "stop bedtime lock") ->
-            SirajDeviceAction.SetBedtimeLock(false) to "Disable the bedtime lock?"
-
         matches("enable do not disturb", "turn on do not disturb", "activate do not disturb") ->
             SirajDeviceAction.SetDoNotDisturb(true) to "Turn on Do Not Disturb?"
 

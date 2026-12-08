@@ -37,7 +37,7 @@ fun AboutScreen(onBack: () -> Unit) {
 
         Paragraph(
             "SIRAJ arranges your phone around salah. It shows prayer on your lock screen, holds notifications while you pray, " +
-                "pauses you before distracting apps in your own words, and puts the Quran and hadith one shortcut away wherever you write."
+                "and puts the Quran and hadith one shortcut away wherever you write."
         )
 
         SectionLabel("Principles")
@@ -49,8 +49,8 @@ fun AboutScreen(onBack: () -> Unit) {
         SectionLabel("Privacy")
         Paragraph(
             "No account. Your notes, settings and history stay on this phone, encrypted where they are stored. " +
-                "Prayer times are calculated on the device. Salah Shield and the Intention Gate never read what your notifications " +
-                "or screens say. Voice input uses your phone's speech service. If you connect an AI provider, only the text you send " +
+                "Prayer times are calculated on the device. Salah Shield never reads what your notifications " +
+                "say. Voice input uses your phone's speech service. If you connect an AI provider, only the text you send " +
                 "to it leaves the phone."
         )
 

@@ -68,15 +68,9 @@ fun LayerScreen(onBack: () -> Unit) {
     val activeWindow = remember(refresh) { PrayerWindows.active(context) }
 
     var shield by remember { mutableStateOf(LayerSettings.shieldEnabled(context)) }
-    var gate by remember { mutableStateOf(LayerSettings.gateEnabled(context)) }
-    var night by remember { mutableStateOf(LayerSettings.nightEnabled(context)) }
-    var nightDelay by remember { mutableIntStateOf(LayerSettings.nightDelayMinutes(context)) }
     var prayNowDnd by remember { mutableStateOf(LayerSettings.prayNowUsesDnd(context)) }
-    var intention by remember { mutableStateOf(LayerSettings.intention(context)) }
-    var gated by remember { mutableStateOf(LayerSettings.gatedPackages(context)) }
     var allowed by remember { mutableStateOf(LayerSettings.allowedPackages(context)) }
     var praying by remember(refresh) { mutableStateOf(PrayNow.isActive(context)) }
-    var showGatePicker by remember { mutableStateOf(false) }
     var disclosure by remember { mutableStateOf<SpecialAccess?>(null) }
     var showAllowPicker by remember { mutableStateOf(false) }
     val apps = remember { launchableApps(context) }
@@ -101,7 +95,7 @@ fun LayerScreen(onBack: () -> Unit) {
         com.jannahos.ui.kit.PageTitle(
             title = "The Layer",
             eyebrow = "SIRAJ",
-            subtitle = "Set it once. It works on your lock screen, in your notifications and at the moment you reach for a distraction.",
+            subtitle = "Set it once. It works on your lock screen and in your notifications.",
             onBack = onBack
         )
 
@@ -148,57 +142,6 @@ fun LayerScreen(onBack: () -> Unit) {
                 AppPicker(apps, allowed) {
                     allowed = it
                     LayerSettings.setAllowedPackages(context, it)
-                }
-            }
-
-            // ── Intention Gate ─────────────────────────────────────────
-            Section("INTENTION GATE")
-            Body("When you open an app you choose during a prayer window, SIRAJ shows you your own words for five seconds. Then you decide. Nothing is blocked, counted or reported.")
-            ToggleRow("Intention Gate", gate) {
-                gate = it
-                LayerSettings.setGateEnabled(context, it)
-            }
-            if (!caps.accessibilityServiceEnabled) {
-                PermissionRow("Turn on SIRAJ in Accessibility") { disclosure = SpecialAccess.ACCESSIBILITY }
-            }
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = intention,
-                onValueChange = {
-                    intention = it.take(200)
-                    LayerSettings.setIntention(context, intention)
-                },
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text("Your intention, in your words") },
-                placeholder = { Text("I don't want to give my prayer time to my feed.") },
-                minLines = 2
-            )
-            LinkRow(
-                "Apps to pause",
-                if (gated.isEmpty()) "None chosen" else "${gated.size} app(s)"
-            ) { showGatePicker = !showGatePicker }
-            if (showGatePicker) {
-                AppPicker(apps, gated) {
-                    gated = it
-                    LayerSettings.setGatedPackages(context, it)
-                }
-            }
-
-            // ── Night ──────────────────────────────────────────────────
-            Section("NIGHT")
-            Body("Extend the Intention Gate from after Isha until Fajr, when the worst scrolling happens.")
-            ToggleRow("Night window", night) {
-                night = it
-                LayerSettings.setNightEnabled(context, it)
-            }
-            if (night) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    listOf(30, 60, 90, 120).forEach { m ->
-                        Chip("Isha + ${m}m", selected = nightDelay == m) {
-                            nightDelay = m
-                            LayerSettings.setNightDelayMinutes(context, m)
-                        }
-                    }
                 }
             }
 

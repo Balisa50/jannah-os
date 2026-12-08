@@ -8,14 +8,13 @@ class DeviceActionPolicyTest {
     private val ready = DeviceCapabilities(
         notificationsAllowed = true,
         exactAlarmsAllowed = true,
-        accessibilityServiceEnabled = true,
         notificationPolicyAccess = true
     )
 
     @Test
     fun stateChangesRequireExplicitConfirmation() {
         val result = DeviceActionPolicy.evaluate(
-            SirajDeviceAction.SetBedtimeLock(true),
+            SirajDeviceAction.SetDoNotDisturb(true),
             ready,
             userConfirmed = false,
             nowMillis = now
@@ -26,7 +25,7 @@ class DeviceActionPolicyTest {
     @Test
     fun confirmedActionIsAllowedOnlyWhenCapabilitiesExist() {
         val result = DeviceActionPolicy.evaluate(
-            SirajDeviceAction.SetBedtimeLock(true),
+            SirajDeviceAction.SetDoNotDisturb(true),
             ready,
             userConfirmed = true,
             nowMillis = now
@@ -58,33 +57,6 @@ class DeviceActionPolicyTest {
     }
 
     @Test
-    fun prayerLockCannotBeEnabledWithoutAccessibilityCapability() {
-        val result = DeviceActionPolicy.evaluate(
-            SirajDeviceAction.SetPrayerLock(true),
-            ready.copy(accessibilityServiceEnabled = false),
-            userConfirmed = true,
-            nowMillis = now
-        )
-        assertEquals(
-            ActionDecision.Blocked(
-                "Enable the SIRAJ accessibility service in Android settings before enabling Prayer Lock."
-            ),
-            result
-        )
-    }
-
-    @Test
-    fun disablingPrayerLockDoesNotRequireAccessibilityButStillNeedsConfirmation() {
-        val result = DeviceActionPolicy.evaluate(
-            SirajDeviceAction.SetPrayerLock(false),
-            DeviceCapabilities(),
-            userConfirmed = false,
-            nowMillis = now
-        )
-        assertEquals(ActionDecision.NeedsConfirmation, result)
-    }
-
-    @Test
     fun doNotDisturbRequiresAndroidPolicyAccess() {
         val result = DeviceActionPolicy.evaluate(
             SirajDeviceAction.SetDoNotDisturb(true),
@@ -94,22 +66,6 @@ class DeviceActionPolicyTest {
         )
         assertEquals(
             ActionDecision.Blocked("Do Not Disturb access must be granted in Android settings."),
-            result
-        )
-    }
-
-    @Test
-    fun bedtimeLockRequiresNotificationPermissionToOpenItsLockScreen() {
-        val result = DeviceActionPolicy.evaluate(
-            SirajDeviceAction.SetBedtimeLock(true),
-            DeviceCapabilities(exactAlarmsAllowed = true),
-            userConfirmed = true,
-            nowMillis = now
-        )
-        assertEquals(
-            ActionDecision.Blocked(
-                "Notification permission is required to open the bedtime lock when its alarm fires."
-            ),
             result
         )
     }

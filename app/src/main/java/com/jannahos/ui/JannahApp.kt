@@ -93,14 +93,6 @@ fun JannahApp(startDestination: String = "today") {
             }
             composable("siraj_ai") { SirajAiSettingsScreen(onBack = { nav.popBackStack() }) }
             composable("pray") { PrayScreen(onBack = { nav.popBackStack() }) }
-            composable("quran_lock") {
-                QuranLockScreen(onRelease = {
-                    nav.navigate("siraj") {
-                        popUpTo("quran_lock") { inclusive = true }
-                        launchSingleTop = true
-                    }
-                })
-            }
             composable("quran") {
                 QuranTabScreen(
                     onOpenSurah = { surah, ayah -> nav.navigate("read/$surah/$ayah") },

@@ -47,6 +47,4 @@ object Settings {
     fun isBedtimeLockEnabled(ctx: Context): Boolean = ctx.getSharedPreferences("jannah_prefs", Context.MODE_PRIVATE).getBoolean("bedtime_lock_enabled", false)
     fun setBedtimeLockEnabled(ctx: Context, enabled: Boolean) { ctx.getSharedPreferences("jannah_prefs", Context.MODE_PRIVATE).edit().putBoolean("bedtime_lock_enabled", enabled).apply() }
 
-    fun isFaceDownEnabled(ctx: Context): Boolean = ctx.getSharedPreferences("jannah_prefs", Context.MODE_PRIVATE).getBoolean("face_down_enabled", false)
-    fun setFaceDownEnabled(ctx: Context, enabled: Boolean) { ctx.getSharedPreferences("jannah_prefs", Context.MODE_PRIVATE).edit().putBoolean("face_down_enabled", enabled).apply() }
 }

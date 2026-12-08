@@ -29,18 +29,6 @@ object ScheduleRestorer {
             }
         }
 
-        if (QuranReadingLock.enabled(appContext)) {
-            runCatching {
-                if (QuranReadingLock.isDoneToday(appContext) ||
-                    QuranReadingLock.isActiveToday(appContext)
-                ) {
-                    QuranLockScheduler.scheduleNextDay(appContext)
-                } else {
-                    QuranLockScheduler.scheduleRandomLock(appContext)
-                }
-            }
-        }
-
         runCatching { FridayKahfScheduler.scheduleAll(appContext) }
     }
 }
