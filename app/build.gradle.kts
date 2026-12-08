@@ -150,3 +150,12 @@ tasks.withType<Test>().configureEach {
 tasks.named("preBuild").configure {
     dependsOn(compressHadithAsset)
 }
+
+// Show full assertion messages in CI logs (e.g. every prayer-time mismatch).
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showStandardStreams = false
+    }
+}
