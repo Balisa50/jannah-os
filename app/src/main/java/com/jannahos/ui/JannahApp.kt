@@ -51,7 +51,12 @@ fun JannahApp(startDestination: String = "today") {
     Scaffold(
         containerColor = JannahColors.Cream,
         bottomBar = {
-            if (showBottomBar) {
+            // Slide the bar instead of removing it instantly, so pages don't jump by its height.
+            AnimatedVisibility(
+                visible = showBottomBar,
+                enter = slideInVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(180)),
+                exit = slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(150))
+            ) {
                 NavigationBar(containerColor = JannahColors.Surface, tonalElevation = 0.dp) {
                     TABS.forEach { tab ->
                         val selected = currentRoute == tab.route
@@ -82,8 +87,23 @@ fun JannahApp(startDestination: String = "today") {
             navController = nav,
             startDestination = startDestination,
             modifier = Modifier.fillMaxSize().padding(padding),
-            enterTransition = { fadeIn(tween(120)) },
-            exitTransition = { fadeOut(tween(120)) }
+            // Tabs cross-fade; deeper pages slide in from the right and back out on return.
+            enterTransition = {
+                if (initialState.isTab() && targetState.isTab()) fadeIn(tween(200))
+                else slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { it / 4 } + fadeIn(tween(220))
+            },
+            exitTransition = {
+                if (initialState.isTab() && targetState.isTab()) fadeOut(tween(160))
+                else slideOutHorizontally(tween(280, easing = FastOutSlowInEasing)) { -it / 10 } + fadeOut(tween(200))
+            },
+            popEnterTransition = {
+                if (initialState.isTab() && targetState.isTab()) fadeIn(tween(200))
+                else slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { -it / 10 } + fadeIn(tween(220))
+            },
+            popExitTransition = {
+                if (initialState.isTab() && targetState.isTab()) fadeOut(tween(160))
+                else slideOutHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 4 } + fadeOut(tween(180))
+            }
         ) {
             composable("siraj") { SirajScreen(onNavigate = goTo) }
             composable("today") {
