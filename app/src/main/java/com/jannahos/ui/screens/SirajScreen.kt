@@ -1215,9 +1215,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                             }
                             Suggestion("Read a PDF") { documentPickerLauncher.launch(arrayOf("application/pdf")) }
                         }
-                        Spacer(Modifier.height(16.dp))
-                        Text(messages.firstOrNull()?.text.orEmpty(), style = JannahType.caption, color = JannahColors.Faint)
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(24.dp))
                     }
                 }
             } else {
