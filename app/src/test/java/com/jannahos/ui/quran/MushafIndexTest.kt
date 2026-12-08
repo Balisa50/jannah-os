@@ -18,7 +18,7 @@ class MushafIndexTest {
     fun knowsTheSurahOnAPage() {
         assertEquals(18, MushafIndex.surahsOn(293).last().number)  // Al-Kahf begins on 293
         assertEquals("Al-Fatihah", MushafIndex.label(1))
-        assertEquals(listOf(2), MushafIndex.surahsOn(100).map { it.number })
+        assertEquals(listOf(4), MushafIndex.surahsOn(100).map { it.number })  // An-Nisa, pages 77-106
         assertTrue(MushafIndex.surahsOn(604).map { it.number }.containsAll(listOf(112, 113, 114)))
     }
 }
