@@ -10,27 +10,29 @@ package com.jannahos
  * which is the common default there; users can override it and nudge each prayer.
  */
 object CountryMethodMapper {
-    private val methodByCountry: Map<String, String> = buildMap {
-        fun put(method: String, vararg keys: String) = keys.forEach { put(norm(it), method) }
+    private val methodByCountry: Map<String, String> = HashMap<String, String>().apply {
+        fun add(method: String, vararg keys: String) {
+            for (k in keys) this[norm(k)] = method
+        }
 
-        put("UMM_AL_QURA", "SA", "SAU", "Saudi Arabia", "KSA", "YE", "Yemen")
-        put("DUBAI", "AE", "ARE", "UAE", "United Arab Emirates")
-        put("KUWAIT", "KW", "Kuwait")
-        put("QATAR", "QA", "Qatar")
-        put("GULF", "BH", "Bahrain", "OM", "Oman")
-        put("EGYPT", "EG", "Egypt", "SD", "Sudan", "LY", "Libya")
-        put("TURKEY", "TR", "TUR", "Turkey", "Türkiye", "Turkiye")
-        put("JAKIM", "MY", "Malaysia", "BN", "Brunei")
-        put("KEMENAG", "ID", "Indonesia")
-        put("SINGAPORE", "SG", "Singapore")
-        put("MOROCCO", "MA", "Morocco")
-        put("ALGERIA", "DZ", "Algeria")
-        put("TUNISIA", "TN", "Tunisia")
-        put("JORDAN", "JO", "Jordan")
-        put("RUSSIA", "RU", "Russia", "Russian Federation")
-        put("PORTUGAL", "PT", "Portugal")
-        put("KARACHI", "PK", "Pakistan", "IN", "India", "BD", "Bangladesh", "AF", "Afghanistan")
-        put("NORTH_AMERICA", "US", "USA", "United States", "United States of America", "CA", "Canada")
+        add("UMM_AL_QURA", "SA", "SAU", "Saudi Arabia", "KSA", "YE", "Yemen")
+        add("DUBAI", "AE", "ARE", "UAE", "United Arab Emirates")
+        add("KUWAIT", "KW", "Kuwait")
+        add("QATAR", "QA", "Qatar")
+        add("GULF", "BH", "Bahrain", "OM", "Oman")
+        add("EGYPT", "EG", "Egypt", "SD", "Sudan", "LY", "Libya")
+        add("TURKEY", "TR", "TUR", "Turkey", "Türkiye", "Turkiye")
+        add("JAKIM", "MY", "Malaysia", "BN", "Brunei")
+        add("KEMENAG", "ID", "Indonesia")
+        add("SINGAPORE", "SG", "Singapore")
+        add("MOROCCO", "MA", "Morocco")
+        add("ALGERIA", "DZ", "Algeria")
+        add("TUNISIA", "TN", "Tunisia")
+        add("JORDAN", "JO", "Jordan")
+        add("RUSSIA", "RU", "Russia", "Russian Federation")
+        add("PORTUGAL", "PT", "Portugal")
+        add("KARACHI", "PK", "Pakistan", "IN", "India", "BD", "Bangladesh", "AF", "Afghanistan")
+        add("NORTH_AMERICA", "US", "USA", "United States", "United States of America", "CA", "Canada")
     }
 
     private fun norm(s: String) = s.trim().lowercase().replace(".", "").replace("-", " ")
