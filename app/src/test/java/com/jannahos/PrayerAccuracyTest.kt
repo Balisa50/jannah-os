@@ -86,9 +86,7 @@ class PrayerAccuracyTest {
                 if (diff > 1) problems += "${c.city} ${c.y}-${c.m}-${c.d} ${c.method} ${names[i]}: got ${got[i]}, reference ${want[i]}"
             }
         }
-        assertTrue("Prayer times differ from reference timetables:
-" + problems.joinToString("
-"), problems.isEmpty())
+        assertTrue("Prayer times differ from reference timetables:\n" + problems.joinToString("\n"), problems.isEmpty())
     }
 
     @Test
@@ -101,7 +99,6 @@ class PrayerAccuracyTest {
         )
         val wrong = expected.filter { (country, method) -> CountryMethodMapper.methodNameFor(country) != method }
             .map { (country, method) -> "$country -> ${CountryMethodMapper.methodNameFor(country)} (expected $method)" }
-        assertTrue(wrong.joinToString("
-"), wrong.isEmpty())
+        assertTrue(wrong.joinToString("\n"), wrong.isEmpty())
     }
 }
