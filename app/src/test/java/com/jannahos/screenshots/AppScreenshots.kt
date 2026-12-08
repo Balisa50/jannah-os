@@ -174,7 +174,7 @@ class AppScreenshots {
     @Test fun quranReader() = shoot("07_quran_reader_kahf") { QuranReaderScreen(18, 1, onBack = {}, onOpenMushaf = {}) }
     @Test fun quranSearch() = shoot("07_quran_search") { JannahApp("search") }
     @Test fun khatmPlan() = shoot("07_quran_plan") { JannahApp("plan") }
-    @Test fun mushaf() = shoot("07_quran_mushaf") { MushafPageScreen(startPage = 1, onBack = {}) }
+    @Test fun mushaf() = shoot("07_quran_mushaf") { MushafPageScreen(startPage = 293, onBack = {}) }
     @Test fun quranLock() = shoot("07_quran_lock") { JannahApp("quran_lock") }
     @Test fun pray() { atPrayer("asr"); shoot("08_prayer_times") { JannahApp("pray") } }
     @Test fun layer() = shoot("09_layer") { JannahApp("layer") }

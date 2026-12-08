@@ -1,14 +1,36 @@
 package com.jannahos.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -16,155 +38,142 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jannahos.KhatmStore
 import com.jannahos.MushafImageStore
-import com.jannahos.ui.SwipeBackScreen
-import com.jannahos.ui.pressClickable
+import com.jannahos.siraj.notes.SurahCatalog
+import com.jannahos.ui.quran.MushafIndex
+import com.jannahos.ui.quran.QuranTypography
 import com.jannahos.ui.theme.JannahColors
-import com.jannahos.ui.theme.JannahSpacing
 import com.jannahos.ui.theme.JannahType
+import kotlinx.coroutines.launch
 
+private const val PREFS = "siraj_mushaf"
+
+fun lastMushafPage(context: android.content.Context): Int =
+    context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getInt("last_page", 1).coerceIn(1, MushafIndex.PAGES)
+
+/**
+ * The page-image mushaf (604 Madani pages), read like a real mushaf:
+ * swipes right-to-left, always the whole Quran, opens on the page asked for,
+ * shows the surah and juz of every page, and jumps to any surah from the header.
+ * When [portionEnd] is set (Quran plan), today's portion ends on that page.
+ */
 @Composable
-fun MushafPageScreen(startPage: Int, endPage: Int = 604, isKhatm: Boolean = false, onBack: () -> Unit) {
-    SwipeBackScreen(onBack = onBack) {
-        val ctx = LocalContext.current
-        val pageCount = endPage - startPage + 1
+fun MushafPageScreen(startPage: Int, portionEnd: Int? = null, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val pager = rememberPagerState(initialPage = (startPage.coerceIn(1, MushafIndex.PAGES) - 1)) { MushafIndex.PAGES }
+    val page = pager.currentPage + 1
+    var picker by remember { mutableStateOf(false) }
+    var portionDone by remember { mutableStateOf(false) }
 
-        val pagerState = rememberPagerState(
-            initialPage = 0,
-            pageCount = { pageCount }
-        )
+    BackHandler { if (picker) picker = false else onBack() }
 
-        val currentRealPage = startPage + pagerState.currentPage
-        
-        // Overlay state for the Stopping Guide
-        var showStopOverlay by remember { mutableStateOf(false) }
+    LaunchedEffect(page) {
+        ctx.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().putInt("last_page", page).apply()
+        if (portionEnd != null && page == portionEnd) portionDone = true
+    }
 
-        // Trigger the overlay when reaching the end of the Khatm portion
-        LaunchedEffect(pagerState.currentPage) {
-            if (isKhatm && pagerState.currentPage == pageCount - 1) {
-                showStopOverlay = true
+    Box(Modifier.fillMaxSize().background(Color(0xFFFFFCF5))) {
+        Column(Modifier.fillMaxSize()) {
+            // Header: where you are. Tap to jump to any surah.
+            Row(
+                Modifier.fillMaxWidth().background(JannahColors.Cream).windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("←", style = JannahType.title, color = JannahColors.Ink,
+                    modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onBack).padding(horizontal = 12.dp, vertical = 6.dp))
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { picker = true }.padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(MushafIndex.label(page) + "  ▾", style = JannahType.body.copy(fontWeight = FontWeight.SemiBold), color = JannahColors.Ink)
+                    Text("Juz ${MushafIndex.juzOf(page)} · Page $page of ${MushafIndex.PAGES}", style = JannahType.caption, color = JannahColors.Muted)
+                }
+                Text(MushafIndex.arabicLabel(page), style = QuranTypography.arabic(24.sp).copy(color = JannahColors.OrangeDeep, textAlign = TextAlign.End),
+                    modifier = Modifier.padding(end = 12.dp))
+            }
+
+            // Right-to-left like a printed mushaf: the next page is to the left.
+            HorizontalPager(
+                state = pager,
+                reverseLayout = true,
+                beyondViewportPageCount = 1,
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            ) { index ->
+                val p = index + 1
+                val bitmap = remember(p) { MushafImageStore.loadBitmap(ctx, p) }
+                if (bitmap != null) {
+                    Image(bitmap.asImageBitmap(), contentDescription = "Page $p, ${MushafIndex.label(p)}",
+                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                } else {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Page $p could not be loaded.", style = JannahType.body, color = JannahColors.Muted)
+                    }
+                }
+            }
+
+            if (portionEnd != null) {
+                Text(
+                    if (page >= portionEnd) "Today's portion is complete" else "Today's portion ends on page $portionEnd",
+                    style = JannahType.caption, color = JannahColors.Muted, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().background(JannahColors.Cream)
+                        .windowInsetsPadding(WindowInsets.navigationBars).padding(vertical = 8.dp)
+                )
             }
         }
 
-        Box(Modifier.fillMaxSize().background(JannahColors.Cream)) {
-            Column(Modifier.fillMaxSize()) {
-                // Top Bar
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(JannahColors.Surface)
-                        .windowInsetsPadding(WindowInsets.statusBars)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        Modifier.size(32.dp).clip(CircleShape).background(JannahColors.OrangeSoft).pressClickable { onBack() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("←", fontSize = 16.sp, color = JannahColors.OrangeDeep, fontWeight = FontWeight.Bold)
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Text("Quran", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
-                    
-                    Spacer(Modifier.weight(1f))
-                    
-                    if (isKhatm) {
-                        Text("TODAY'S PORTION", style = JannahType.micro, color = JannahColors.OrangeDeep, fontWeight = FontWeight.Bold)
-                    }
+        if (picker) {
+            Column(
+                Modifier.fillMaxSize().background(JannahColors.Cream).windowInsetsPadding(WindowInsets.statusBars)
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("←", style = JannahType.title, color = JannahColors.Ink,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).clickable { picker = false }.padding(horizontal = 12.dp, vertical = 6.dp))
+                    Text("Go to surah", style = JannahType.title, color = JannahColors.Ink)
                 }
-
-                // Pager
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .background(Color(0xFFFFFCF3))
-                ) {
-                    HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.fillMaxSize(),
-                        pageSpacing = 0.dp,
-                        beyondViewportPageCount = 1
-                    ) { pageIndex ->
-                        val realPageNum = startPage + pageIndex
-                        val bitmap = remember(realPageNum) { MushafImageStore.loadBitmap(ctx, realPageNum) }
-                        if (bitmap != null) {
-                            Image(
-                                bitmap = bitmap.asImageBitmap(),
-                                contentDescription = "Page $realPageNum",
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Fit
-                            )
-                        } else {
-                            Column(
-                                Modifier.fillMaxSize().padding(24.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Text("Page unavailable", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
-                                Spacer(Modifier.height(8.dp))
-                                Text("Page $realPageNum could not be loaded from the offline Quran pages.", style = JannahType.bodySmall, color = JannahColors.Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                LazyColumn(Modifier.weight(1f)) {
+                    items(SurahCatalog.all, key = { it.number }) { s ->
+                        val first = MushafIndex.firstPage(s.number)
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                picker = false
+                                scope.launch { pager.scrollToPage(first - 1) }
+                            }.padding(horizontal = 20.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text("${s.number}. ${s.name}", style = JannahType.body, color = JannahColors.Ink)
+                                Text("Page $first · Juz ${MushafIndex.juzOf(first)}", style = JannahType.caption, color = JannahColors.Muted)
                             }
+                            Text(s.arabicName, style = QuranTypography.arabic(22.sp).copy(textAlign = TextAlign.End))
                         }
+                        HorizontalDivider(color = JannahColors.Divider, modifier = Modifier.padding(horizontal = 20.dp))
                     }
-                }
-
-                // Bottom Bar
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .background(JannahColors.Surface)
-                        .windowInsetsPadding(WindowInsets.navigationBars)
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        if (isKhatm) "Page $currentRealPage of $endPage" else "Page $currentRealPage of $endPage (${pagerState.currentPage + 1} / $pageCount)",
-                        style = JannahType.micro, color = JannahColors.Muted, fontWeight = FontWeight.Bold
-                    )
                 }
             }
+        }
 
-            // THE STOPPING GUIDE OVERLAY
-            if (showStopOverlay) {
-                Box(
-                    Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f)).pressClickable { },
-                    contentAlignment = Alignment.BottomCenter
+        if (portionDone) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable { }, contentAlignment = Alignment.BottomCenter) {
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(JannahColors.Surface)
+                        .windowInsetsPadding(WindowInsets.navigationBars).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                            .background(JannahColors.Surface)
-                            .padding(JannahSpacing.xl)
-                            .windowInsetsPadding(WindowInsets.navigationBars),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("Today's portion is complete.", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink)
-                        Spacer(Modifier.height(8.dp))
-                        Text("You have reached the end of today's reading. You can stop here.", style = JannahType.body, color = JannahColors.Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        
-                        Spacer(Modifier.height(24.dp))
-                        
-                        Box(
-                            Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(JannahSpacing.pillRadius)).background(JannahColors.Orange).pressClickable {
-                                KhatmStore.markDayCompleted(ctx)
-                                onBack()
-                            },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("Mark Day Complete", style = JannahType.button, color = JannahColors.OnOrange)
-                        }
-                        
-                        Spacer(Modifier.height(12.dp))
-                        
-                        Text("Keep Reading", style = JannahType.bodySmall, color = JannahColors.Ink, modifier = Modifier.pressClickable { showStopOverlay = false }.padding(8.dp))
-                    }
+                    Text("Today's portion is complete.", style = JannahType.title, color = JannahColors.Ink)
+                    Spacer(Modifier.height(20.dp))
+                    Text("Done for today", style = JannahType.button, color = JannahColors.OnOrange, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(JannahColors.Orange)
+                            .clickable { KhatmStore.markDayCompleted(ctx); onBack() }.padding(vertical = 16.dp))
+                    Spacer(Modifier.height(8.dp))
+                    Text("Keep reading", style = JannahType.bodySmall, color = JannahColors.Ink,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).clickable { portionDone = false }.padding(12.dp))
                 }
             }
         }

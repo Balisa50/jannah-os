@@ -106,10 +106,7 @@ fun JannahApp(startDestination: String = "today") {
                     onOpenSurah = { surah, ayah -> nav.navigate("read/$surah/$ayah") },
                     onNavigateToSearch = { nav.navigate("search") },
                     onNavigateToPlan = { nav.navigate("plan") },
-                    onOpenMushaf = {
-                        val last = com.jannahos.QuranReaderPrefs.lastSurah(nav.context).coerceAtLeast(1)
-                        nav.navigate("mushaf/${com.jannahos.QuranStore.firstPageOfSurah(last)}/604")
-                    }
+                    onOpenMushaf = { nav.navigate("mushaf/${lastMushafPage(nav.context)}/604") }
                 )
             }
             composable("read/{surah}/{ayah}") { entry ->
@@ -133,7 +130,11 @@ fun JannahApp(startDestination: String = "today") {
             composable("mushaf/{startPage}/{endPage}") { entry ->
                 val startPage = entry.arguments?.getString("startPage")?.toIntOrNull() ?: 1
                 val endPage = entry.arguments?.getString("endPage")?.toIntOrNull() ?: 604
-                MushafPageScreen(startPage = startPage, endPage = endPage, onBack = { nav.popBackStack() })
+                MushafPageScreen(
+                    startPage = startPage,
+                    portionEnd = endPage.takeIf { it in startPage until 604 },
+                    onBack = { nav.popBackStack() }
+                )
             }
             composable("you") { YouScreen(onNavigate = { route -> nav.navigate(route) }) }
             composable("notes") { ErrorBoundary("Notes") { NotesScreen(onBack = null) } }
