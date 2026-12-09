@@ -90,6 +90,7 @@
         <receiver android:name=".RamadanAlarmReceiver" android:exported="false" />
         <receiver android:name=".TahajjudAlarmReceiver" android:exported="false" />
         <receiver android:name=".FridayKahfReceiver" android:exported="false" />
+        <receiver android:name=".StopVibrationReceiver" android:exported="false" />
         <receiver android:name=".PrayerReminderReceiver" android:exported="false" />
         
         <receiver android:name=".siraj.actions.SirajReminderReceiver" android:exported="false" />

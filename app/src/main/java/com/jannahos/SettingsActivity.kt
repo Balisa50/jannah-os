@@ -123,6 +123,36 @@ private fun SettingsScreen(onBack: () -> Unit) {
         com.jannahos.ui.kit.SectionLabel("Your masjid")
         com.jannahos.ui.screens.PrayerProfileSection()
         Divider()
+        var alertStyle by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(PrayerVibration.style(ctx)) }
+        var pickingStyle by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        ListRow("Alert style", "${alertStyle.label}. 15 minutes before and at adhan; shorter at iqamah. No sound.") { pickingStyle = true }
+        if (pickingStyle) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { pickingStyle = false; PrayerVibration.stop(ctx) },
+                title = { Text("Alert style") },
+                text = {
+                    Column {
+                        Text("Tap one to feel it. Prayer alerts vibrate only; SIRAJ plays no adhan.",
+                            style = com.jannahos.ui.theme.JannahType.caption, color = com.jannahos.ui.theme.JannahColors.Muted)
+                        PrayerVibration.Style.values().forEach { st ->
+                            Column(Modifier.fillMaxWidth().clickable {
+                                alertStyle = st
+                                PrayerVibration.setStyle(ctx, st)
+                                PrayerVibration.stop(ctx)
+                                PrayerVibration.play(ctx, PrayerVibration.Strength.FULL, st)
+                            }.padding(vertical = 10.dp)) {
+                                Text(st.label, style = com.jannahos.ui.theme.JannahType.body,
+                                    color = if (st == alertStyle) com.jannahos.ui.theme.JannahColors.Orange else com.jannahos.ui.theme.JannahColors.Ink)
+                                Text(st.description, style = com.jannahos.ui.theme.JannahType.caption, color = com.jannahos.ui.theme.JannahColors.Muted)
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = { pickingStyle = false; PrayerVibration.stop(ctx) }) { Text("Done") }
+                }
+            )
+        }
         ListRow("Test the prayer alert", "Shows the lock-screen card and vibrates now") {
             val intent = Intent(ctx, PrayerReminderReceiver::class.java).apply {
                 putExtra("prayer", "Fajr (Test)")

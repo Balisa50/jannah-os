@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -45,7 +46,7 @@ object PrayerNotifications {
 
         nm.createNotificationChannel(
             NotificationChannel(ALERT_CHANNEL, "Prayer alerts", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Adhan, reminders and iqamah. Shown in full on the lock screen."
+                description = "Adhan time, reminders and iqamah. Shown in full on the lock screen."
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 // Vibration is driven explicitly by the receiver so its length can vary per stage.
                 enableVibration(false)
@@ -55,7 +56,7 @@ object PrayerNotifications {
         )
         nm.createNotificationChannel(
             NotificationChannel(SOON_CHANNEL, "Prayer approaching", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "A quiet countdown on the lock screen before each prayer."
+                description = "A countdown on the lock screen before each prayer."
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 enableVibration(false)
                 setSound(null, null)
@@ -121,6 +122,11 @@ object PrayerNotifications {
                     }
                     content.timeoutMs?.let { setTimeoutAfter(it) }
                     contentIntent?.let { setContentIntent(it) }
+                    // Swiping the card away stops its vibration.
+                    setDeleteIntent(PendingIntent.getBroadcast(
+                        context, id + 60, Intent(context, StopVibrationReceiver::class.java),
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                    ))
                     // Park it: before salah, note where you stopped; it comes back after.
                     if ((stage == Stage.SOON || stage == Stage.ADHAN) && com.jannahos.siraj.flow.ParkIt.enabled(context)) {
                         val iqamah = if (iqamahAt > 0) iqamahAt else adhanAt + 15 * 60_000L

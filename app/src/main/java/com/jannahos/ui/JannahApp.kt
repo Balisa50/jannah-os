@@ -158,7 +158,6 @@ fun JannahApp(startDestination: String = "today") {
             composable("ramadan") { RamadanScreen(onBack = { nav.popBackStack() }) }
             composable("sanctuary") { SanctuaryScreen(onExit = { nav.popBackStack() }) }
             composable("adhkar") { AdhkarScreen(onBack = { nav.popBackStack() }) }
-            composable("sound_profile") { SoundProfileScreen(onBack = { nav.popBackStack() }) }
         }
     }
 }

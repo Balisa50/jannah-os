@@ -49,6 +49,12 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_ROUTE = "siraj_route"
     }
 
+    override fun onResume() {
+        super.onResume()
+        // You picked up the phone: the prayer alert has done its job.
+        PrayerVibration.stop(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(

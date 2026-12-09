@@ -4,10 +4,6 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 
 class PrayerReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -24,7 +20,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
 
         when (type) {
             "test" -> {
-                vibrate(context, 1_000)
+                PrayerVibration.play(context, PrayerVibration.Strength.FULL)
                 PrayerNotifications.post(
                     context, prayer, PrayerNotifications.Stage.TEST, 0L, 0L,
                     openApp, id = notificationId + 9
@@ -32,7 +28,8 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             }
 
             "soon" -> {
-                // Silent: the countdown simply appears on the lock screen.
+                // The approach is what matters: a strong buzz makes you look while there is time.
+                PrayerVibration.play(context, PrayerVibration.Strength.FULL)
                 PrayerNotifications.post(
                     context, prayer, PrayerNotifications.Stage.SOON, adhanAt, iqamahAt, openApp
                 )
@@ -40,7 +37,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
 
             "adhan" -> {
                 run {
-                    vibrate(context, 10_000)
+                    PrayerVibration.play(context, PrayerVibration.Strength.FULL)
                     PrayerNotifications.post(
                         context, prayer, PrayerNotifications.Stage.ADHAN, adhanAt, iqamahAt, openApp
                     )
@@ -48,14 +45,15 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             }
 
             "reminder" -> {
-                vibrate(context, 3_000)
+                // Already standing in prayer (Pray now): don't buzz.
+                if (!com.jannahos.siraj.layer.PrayNow.isActive(context)) PrayerVibration.play(context, PrayerVibration.Strength.SHORT)
                 PrayerNotifications.post(
                     context, prayer, PrayerNotifications.Stage.REMINDER, adhanAt, iqamahAt, openApp
                 )
             }
 
             "iqamah" -> {
-                vibrate(context, 1_500)
+                if (!com.jannahos.siraj.layer.PrayNow.isActive(context)) PrayerVibration.play(context, PrayerVibration.Strength.SHORT)
                 // Background receivers cannot reliably launch activities. Deliver a
                 // high-priority notification; the user opens the alarm screen explicitly.
                 PrayerNotifications.post(
@@ -91,25 +89,6 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-    }
-
-    private fun vibrate(context: Context, durationMs: Long) {
-        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
-            vm.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            vibrator.vibrate(
-                VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE)
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            vibrator.vibrate(durationMs)
-        }
     }
 
     companion object {

@@ -41,7 +41,7 @@ object BackupManager {
             val (bh, bm) = BedtimeStore.get(context)
             prefs.put("bedtime_h", bh)
             prefs.put("bedtime_m", bm)
-            prefs.put("adhan", AdhanSettings.current(context))
+            prefs.put("alert_style", PrayerVibration.style(context).name)
             val rec = com.jannahos.audio.Recitation.current(context)
             prefs.put("reciter", rec.id)
             root.put("prefs", prefs)
@@ -264,7 +264,8 @@ object BackupManager {
                     prefs.optInt("bedtime_h", 22).coerceIn(0, 23),
                     prefs.optInt("bedtime_m", 30).coerceIn(0, 59)
                 )
-                AdhanSettings.set(context, prefs.optString("adhan", "adhan_short"))
+                PrayerVibration.Style.values().firstOrNull { it.name == prefs.optString("alert_style") }
+                    ?.let { PrayerVibration.setStyle(context, it) }
                 com.jannahos.audio.Recitation.reciters.firstOrNull { it.id == prefs.optString("reciter", "alafasy") }
                     ?.let { com.jannahos.audio.Recitation.setCurrent(context, it) }
             }
