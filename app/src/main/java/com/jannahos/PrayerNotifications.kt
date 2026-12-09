@@ -83,8 +83,7 @@ object PrayerNotifications {
         val plan = if (stage == Stage.ADHAN && note == null) com.jannahos.siraj.flow.DayPlan.cardLine(context, prayer) else null
         val content = describe(context, prayer, stage, adhanAt, iqamahAt, System.currentTimeMillis())
             .let { if (note != null) it.copy(body = note) else it }
-            .let { c -> plan?.let { c.copy(body = c.body + "
-" + it.text) } ?: c }
+            .let { c -> plan?.let { c.copy(body = c.body + "\n" + it.text) } ?: c }
 
         fun builder(): NotificationCompat.Builder {
             val channel = if (stage == Stage.SOON) SOON_CHANNEL else ALERT_CHANNEL
