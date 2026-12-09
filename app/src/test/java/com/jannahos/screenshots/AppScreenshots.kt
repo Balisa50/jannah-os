@@ -179,7 +179,6 @@ class AppScreenshots {
     @Test fun adhkar() = shoot("13_adhkar") { JannahApp("adhkar") }
     @Test fun ramadan() = shoot("14_ramadan") { JannahApp("ramadan") }
     @Test fun sanctuary() = shoot("15_sanctuary") { JannahApp("sanctuary") }
-    @Test fun soundProfile() = shoot("16_sound_profile") { JannahApp("sound_profile") }
     @Test fun backup() = shoot("17_backup") { JannahApp("backup") }
     @Test fun about() = shoot("18_about") { JannahApp("about") }
     @Test fun cityPicker() = shoot("19_city_picker") { CityPickerScreen(onBack = {}, onPicked = { _, _ -> }) }
