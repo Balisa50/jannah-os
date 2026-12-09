@@ -49,4 +49,20 @@ class FlowTest {
         assertEquals("Maghrib", Istikhara.nextSlot(day, now = 800 * m)!!.prayer)
         assertNull(Istikhara.nextSlot(day, now = 1200 * m))
     }
+
+    @Test
+    fun aLiveDeedWinsAndARetiredOneGivesWayToTheRoleLine() {
+        val student = DayPlan.Role.STUDENT
+        assertEquals("After Fajr: read one page", DayPlan.lineFor(student, "Fajr", "read one page", habit = false))
+        assertEquals("After salah: ${student.after["fajr"]}", DayPlan.lineFor(student, "Fajr", "read one page", habit = true))
+        assertNull(DayPlan.lineFor(DayPlan.Role.NONE, "Fajr", "", habit = false))
+    }
+
+    @Test
+    fun theHabitQuestionComesRoundEveryFourteenShowings() {
+        assertFalse(DayPlan.dueForCheck(0))
+        assertFalse(DayPlan.dueForCheck(13))
+        assertTrue(DayPlan.dueForCheck(14))
+        assertTrue(DayPlan.dueForCheck(28))
+    }
 }

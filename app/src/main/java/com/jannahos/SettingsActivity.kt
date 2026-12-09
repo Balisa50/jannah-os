@@ -112,7 +112,7 @@ private fun SettingsScreen(onBack: () -> Unit) {
         com.jannahos.ui.kit.PageTitle(
             title = "Settings",
             eyebrow = "SIRAJ",
-            subtitle = "Prayer, alerts and the locks you choose.",
+            subtitle = "Prayer times, your masjid and the prompts around salah.",
             onBack = onBack
         )
 
@@ -130,6 +130,10 @@ private fun SettingsScreen(onBack: () -> Unit) {
             }
             ctx.sendBroadcast(intent)
         }
+
+        com.jannahos.ui.kit.SectionLabel("Around salah")
+        com.jannahos.ui.screens.DayPlanSection()
+        Divider()
 
         com.jannahos.ui.kit.SectionLabel("Night")
         ListRow("Bedtime reminder", "A quiet nudge to read Surah al-Mulk", bedtimeLockOn) {

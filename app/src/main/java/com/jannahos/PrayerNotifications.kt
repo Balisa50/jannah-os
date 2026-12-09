@@ -79,8 +79,12 @@ object PrayerNotifications {
     ) {
         if (!NotificationAccess.canPost(context)) return
         ensureChannels(context)
+        // Day plan / standing deed: once per adhan card (not when re-posted for Park it).
+        val plan = if (stage == Stage.ADHAN && note == null) com.jannahos.siraj.flow.DayPlan.cardLine(context, prayer) else null
         val content = describe(context, prayer, stage, adhanAt, iqamahAt, System.currentTimeMillis())
             .let { if (note != null) it.copy(body = note) else it }
+            .let { c -> plan?.let { c.copy(body = c.body + "
+" + it.text) } ?: c }
 
         fun builder(): NotificationCompat.Builder {
             val channel = if (stage == Stage.SOON) SOON_CHANNEL else ALERT_CHANNEL
@@ -123,6 +127,9 @@ object PrayerNotifications {
                         val iqamah = if (iqamahAt > 0) iqamahAt else adhanAt + 15 * 60_000L
                         val returnAt = iqamah + com.jannahos.siraj.layer.LayerSettings.config(context).afterPrayerMinutes * 60_000L
                         addAction(com.jannahos.siraj.flow.ParkIt.action(context, prayer, stage.name, adhanAt, iqamahAt, returnAt, id + 50))
+                    }
+                    if (plan?.askHabit == true) {
+                        com.jannahos.siraj.flow.DayPlan.habitActions(context, prayer, id).forEach { addAction(it) }
                     }
                 }
         }
