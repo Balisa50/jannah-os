@@ -14,10 +14,13 @@ import kotlinx.coroutines.withContext
 object HadithEvidenceRetriever {
     suspend fun search(context: Context, query: String): List<EvidenceExcerpt> {
         if (query.isBlank()) return emptyList()
+        val translated = withContext(Dispatchers.IO) {
+            HadeethEnc.search(context.applicationContext, query.trim(), limit = 8)
+        }.map { fromHadeethEnc(it) }
         val hits = withContext(Dispatchers.IO) {
             QuranSearchEngine.searchHadith(context.applicationContext, query.trim())
         }
-        return hits.mapNotNull { hit ->
+        return translated + hits.mapNotNull { hit ->
             fromBundledRecord(
                 collection = hit.collection,
                 number = hit.number,
@@ -25,6 +28,20 @@ object HadithEvidenceRetriever {
             )
         }
     }
+
+    /** HadeethEnc names its grade and attribution; both are passed on as theirs, never upgraded. */
+    fun fromHadeethEnc(e: HadeethEnc.Entry) = EvidenceExcerpt(
+        reference = IslamicReference.Hadith(
+            sourceId = "hadeethenc-${e.id}",
+            collection = e.attribution.ifBlank { HadeethEnc.SOURCE },
+            referenceNumber = "${HadeethEnc.SOURCE} #${e.id}",
+            edition = "${HadeethEnc.SOURCE} ${HadeethEnc.VERSION}",
+            grade = e.grade.takeIf { it.isNotBlank() },
+            gradingAuthority = HadeethEnc.SOURCE.takeIf { e.grade.isNotBlank() }
+        ),
+        text = e.english.trim(),
+        language = "en"
+    )
 
     fun fromBundledRecord(
         collection: String,

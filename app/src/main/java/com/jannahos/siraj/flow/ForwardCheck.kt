@@ -43,7 +43,13 @@ import kotlinx.coroutines.withContext
  * collection is regarded; it never calls a text false, only "not found here".
  */
 object ForwardCheck {
-    data class Match(val hadith: HadithStore.Hadith, val shared: Double)
+    /** One place the message was found: a HadeethEnc entry (English, graded) or a collection (Arabic). */
+    data class Match(
+        val reference: String,
+        val verdict: String,
+        val text: String,
+        val shared: Double
+    )
 
     val COLLECTIONS = linkedMapOf(
         "bukhari" to "Sahih al-Bukhari",
@@ -94,14 +100,28 @@ object ForwardCheck {
     fun verdict(collection: String): String = when (collection) {
         "bukhari", "muslim" -> "In one of the two Sahih collections, which scholars accept as authentic."
         "nawawi" -> "In an-Nawawi's Forty, which names the original source of each hadith."
-        else -> "Sunan collections hold hadith of different strengths. SIRAJ does not yet carry gradings, so check this one's grade before forwarding."
+        else -> "Sunan collections hold hadith of different strengths; check this one's grade before forwarding."
     }
 
-    fun check(all: List<HadithStore.Hadith>, message: String): List<Match> {
+    /** HadeethEnc states its own grading; SIRAJ shows it as theirs. */
+    fun gradedVerdict(e: com.jannahos.siraj.knowledge.HadeethEnc.Entry): String =
+        "Graded \u201C${e.grade}\u201D by ${com.jannahos.siraj.knowledge.HadeethEnc.SOURCE}" +
+            (if (e.attribution.isNotBlank()) "; ${e.attribution.replaceFirstChar { it.lowercase() }}." else ".")
+
+    fun check(
+        translated: List<com.jannahos.siraj.knowledge.HadeethEnc.Entry>,
+        arabicCollections: List<HadithStore.Hadith>,
+        message: String
+    ): List<Match> {
         val m = runs(message)
         if (m.isEmpty()) return emptyList()
-        return all.asSequence()
-            .map { Match(it, maxOf(shared(m, it.english), shared(m, it.arabic))) }
+        val fromTranslated = translated.asSequence().map {
+            Match(it.citation, gradedVerdict(it), it.english, maxOf(shared(m, it.english), shared(m, it.arabic)))
+        }
+        val fromArabic = arabicCollections.asSequence().map {
+            Match("${COLLECTIONS[it.collection] ?: it.collection} ${it.number}", verdict(it.collection), it.arabic, shared(m, it.arabic))
+        }
+        return (fromTranslated + fromArabic)
             .filter { isMatch(it.shared) }
             .sortedByDescending { it.shared }
             .take(3)
@@ -120,7 +140,11 @@ class ForwardCheckActivity : ComponentActivity() {
                 var matches by remember { mutableStateOf<List<ForwardCheck.Match>?>(null) }
                 LaunchedEffect(Unit) {
                     matches = withContext(Dispatchers.Default) {
-                        ForwardCheck.check(HadithStore.load(this@ForwardCheckActivity), message)
+                        ForwardCheck.check(
+                            com.jannahos.siraj.knowledge.HadeethEnc.load(this@ForwardCheckActivity),
+                            HadithStore.load(this@ForwardCheckActivity),
+                            message
+                        )
                     }
                 }
                 Box(
@@ -146,26 +170,25 @@ class ForwardCheckActivity : ComponentActivity() {
                                         style = JannahType.body.copy(fontWeight = FontWeight.SemiBold), color = JannahColors.Ink)
                                     Spacer(Modifier.height(6.dp))
                                     Text(
-                                        "Searched: ${ForwardCheck.COLLECTIONS.values.joinToString(", ")}. " +
+                                        "Searched: ${ForwardCheck.COLLECTIONS.values.joinToString(", ")} (Arabic), and " +
+                                            "${com.jannahos.siraj.knowledge.HadeethEnc.SOURCE} (English). " +
                                             "That does not prove it is false; it may be worded differently or come from another book. " +
                                             "Ask someone of knowledge before you forward it.",
                                         style = JannahType.caption, color = JannahColors.Body
                                     )
                                 }
                                 else -> r.forEach { m ->
-                                    val name = ForwardCheck.COLLECTIONS[m.hadith.collection] ?: m.hadith.collection
-                                    Text("$name ${m.hadith.number}", style = JannahType.body.copy(fontWeight = FontWeight.SemiBold),
+                                    Text(m.reference, style = JannahType.body.copy(fontWeight = FontWeight.SemiBold),
                                         color = JannahColors.Orange)
                                     Text(
                                         if (m.shared >= 0.85) "Shares almost all of the message's wording."
                                         else "Shares much of the wording; compare carefully, forwards often change words.",
                                         style = JannahType.caption, color = JannahColors.Muted
                                     )
-                                    Text(ForwardCheck.verdict(m.hadith.collection), style = JannahType.caption, color = JannahColors.Body)
+                                    Text(m.verdict, style = JannahType.caption, color = JannahColors.Body)
                                     Spacer(Modifier.height(4.dp))
-                                    Text(m.hadith.english, style = JannahType.caption, color = JannahColors.Body,
+                                    Text(m.text, style = JannahType.caption, color = JannahColors.Body,
                                         maxLines = 6, overflow = TextOverflow.Ellipsis)
-                                    Text("Numbered as in SIRAJ's bundled edition.", style = JannahType.caption, color = JannahColors.Muted)
                                     HorizontalDivider(color = JannahColors.Divider, modifier = Modifier.padding(vertical = 10.dp))
                                 }
                             }

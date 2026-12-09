@@ -7,18 +7,24 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val hadithSource = layout.projectDirectory.file("../data/hadiths_merged.json")
+// Hadith data is kept as readable JSON in data/ and gzipped into the APK at build time.
+// hadiths_merged: Arabic of the seven collections. hadeethenc_en: HadeethEnc.com English (licensed).
+val hadithSources = mapOf(
+    "hadiths_merged.bin" to layout.projectDirectory.file("../data/hadiths_merged.json"),
+    "hadeethenc_en.bin" to layout.projectDirectory.file("../data/hadeethenc_en.json")
+)
 val compressedHadithAssets = layout.buildDirectory.dir("generated/hadith-assets")
 val compressHadithAsset by tasks.registering {
-    val compressedOutput = compressedHadithAssets.map { it.file("hadiths_merged.bin") }
-    inputs.file(hadithSource)
-    outputs.file(compressedOutput)
+    hadithSources.values.forEach { inputs.file(it) }
+    outputs.dir(compressedHadithAssets)
     doLast {
-        val output = compressedOutput.get().asFile
-        output.parentFile.mkdirs()
-        hadithSource.asFile.inputStream().use { input ->
-            GZIPOutputStream(output.outputStream().buffered()).use { gzip ->
-                input.copyTo(gzip)
+        hadithSources.forEach { (name, source) ->
+            val output = compressedHadithAssets.get().file(name).asFile
+            output.parentFile.mkdirs()
+            source.asFile.inputStream().use { input ->
+                GZIPOutputStream(output.outputStream().buffered()).use { gzip ->
+                    input.copyTo(gzip)
+                }
             }
         }
     }

@@ -42,7 +42,7 @@ fun QuranSearchScreen(onBack: () -> Unit, onNavigateToPage: (Int) -> Unit) {
     var query by remember { mutableStateOf("") }
     var searchMode by remember { mutableStateOf("quran") }
     var quranHits by remember { mutableStateOf<List<QuranSearchEngine.AyahResult>>(emptyList()) }
-    var hadithHits by remember { mutableStateOf<List<QuranSearchEngine.HadithResult>>(emptyList()) }
+    var hadithHits by remember { mutableStateOf<List<com.jannahos.siraj.knowledge.HadeethEnc.Entry>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var searched by remember { mutableStateOf(false) }
     var searchError by remember { mutableStateOf<String?>(null) }
@@ -65,7 +65,7 @@ fun QuranSearchScreen(onBack: () -> Unit, onNavigateToPage: (Int) -> Unit) {
         try {
             if (searchMode == "hadith") {
                 val results = withContext(Dispatchers.IO) {
-                    QuranSearchEngine.searchHadith(ctx, q)
+                    com.jannahos.siraj.knowledge.HadeethEnc.search(ctx, q)
                 }
                 hadithHits = results
                 quranHits = emptyList()
@@ -129,19 +129,12 @@ fun QuranSearchScreen(onBack: () -> Unit, onNavigateToPage: (Int) -> Unit) {
                 items(hadithHits.size) { i ->
                     val h = hadithHits[i]
                     Column(Modifier.fillMaxWidth().padding(horizontal = JannahSpacing.gutter, vertical = JannahSpacing.m)) {
-                        Text("${h.collection.uppercase()} · ${h.number}", style = JannahType.micro, color = JannahColors.OrangeDeep, fontWeight = FontWeight.Bold)
+                        Text(h.citation.uppercase(), style = JannahType.micro, color = JannahColors.OrangeDeep, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(8.dp))
                         if (h.arabic.isNotBlank()) {
                             Text(stripAllArabicMarks(h.arabic), fontFamily = UthmanicHafs, fontSize = 22.sp, color = JannahColors.Ink, textAlign = TextAlign.End, lineHeight = 36.sp, modifier = Modifier.fillMaxWidth())
                             Spacer(Modifier.height(8.dp))
                         }
-                        Text(
-                            "BUNDLED HADITH EXCERPT · EDITION AND GRADING NOT VERIFIED",
-                            style = JannahType.micro,
-                            color = JannahColors.OrangeDeep,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(Modifier.height(4.dp))
                         Text(h.english, style = JannahType.bodySmall, color = JannahColors.Body, lineHeight = 22.sp)
                     }
                     Box(Modifier.fillMaxWidth().padding(horizontal = JannahSpacing.gutter).height(1.dp).background(JannahColors.Border))

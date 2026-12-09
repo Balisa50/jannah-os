@@ -170,6 +170,15 @@ object NoteFormat {
         return sb.toString()
     }
 
+    /** A source block with its own reference line, e.g. HadeethEnc's attribution and grade. */
+    fun cited(reference: String, text: String, arabic: String? = null): String {
+        val sb = StringBuilder()
+        if (!arabic.isNullOrBlank()) sb.append(arabic.trim()).append('\n')
+        sb.append(QUOTE_OPEN).append(text.trim()).append(QUOTE_CLOSE).append('\n')
+        sb.append(REF).append(reference)
+        return sb.toString()
+    }
+
     /** Eastern Arabic numerals for ayah markers: 255 -> ٢٥٥ */
     fun arabicNumber(n: Int): String = n.toString().map { '٠' + (it - '0') }.joinToString("")
 }

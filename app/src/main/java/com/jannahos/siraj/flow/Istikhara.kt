@@ -40,7 +40,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationCompat
-import com.jannahos.HadithStore
 import com.jannahos.NotificationAccess
 import com.jannahos.R
 import com.jannahos.siraj.layer.LayerSettings
@@ -63,6 +62,8 @@ object Istikhara {
     /** Bukhari, numbered as in SIRAJ's bundled hadith edition. */
     const val COLLECTION = "bukhari"
     const val NUMBER = 1166
+    /** HadeethEnc's entry for Jabir's istikhara narration. */
+    const val HADEETHENC_ID = 3293
     const val REMIND_ID = 41_020
     const val EXTRA_MATTER = "matter"
 
@@ -75,6 +76,21 @@ object Istikhara {
             it.kind == ProtectedWindow.Kind.SALAH && it.start > now &&
                 it.prayer.lowercase() !in setOf("fajr", "asr")
         }.minByOrNull { it.start }
+
+    data class Shown(val arabic: String, val english: String?, val reference: String)
+
+    /**
+     * HadeethEnc's entry for the istikhara narration (English, with its grade) when present;
+     * otherwise the Arabic from the bundled Bukhari.
+     */
+    fun load(c: Context): Shown? {
+        com.jannahos.siraj.knowledge.HadeethEnc.byId(c, HADEETHENC_ID)?.let {
+            return Shown(it.arabic, it.english, it.citation)
+        }
+        return com.jannahos.HadithStore.load(c)
+            .firstOrNull { it.collection == COLLECTION && it.number == NUMBER }
+            ?.let { Shown(it.arabic, null, "Sahih al-Bukhari $NUMBER (Arabic; numbering of SIRAJ's bundled edition)") }
+    }
 
     fun schedule(c: Context, matter: String): ProtectedWindow? {
         val now = System.currentTimeMillis()
@@ -133,13 +149,10 @@ class IstikharaActivity : ComponentActivity() {
 
         setContent {
             JannahTheme {
-                var hadith by remember { mutableStateOf<HadithStore.Hadith?>(null) }
+                var hadith by remember { mutableStateOf<Istikhara.Shown?>(null) }
                 var loaded by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) {
-                    hadith = withContext(Dispatchers.IO) {
-                        HadithStore.load(this@IstikharaActivity)
-                            .firstOrNull { it.collection == Istikhara.COLLECTION && it.number == Istikhara.NUMBER }
-                    }
+                    hadith = withContext(Dispatchers.IO) { Istikhara.load(this@IstikharaActivity) }
                     loaded = true
                 }
                 Box(
@@ -164,10 +177,9 @@ class IstikharaActivity : ComponentActivity() {
                                 else -> {
                                     if (h.arabic.isNotBlank()) Text(h.arabic, style = QuranTypography.arabic(19.sp), modifier = Modifier.fillMaxWidth())
                                     Spacer(Modifier.height(8.dp))
-                                    Text(h.english, style = JannahType.caption, color = JannahColors.Body)
+                                    h.english?.let { Text(it, style = JannahType.caption, color = JannahColors.Body) }
                                     Spacer(Modifier.height(6.dp))
-                                    Text("Sahih al-Bukhari ${h.number} (numbering of SIRAJ's bundled edition)",
-                                        style = JannahType.caption, color = JannahColors.Muted)
+                                    Text(h.reference, style = JannahType.caption, color = JannahColors.Muted)
                                 }
                             }
                         }

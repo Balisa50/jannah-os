@@ -56,7 +56,8 @@ fun AboutScreen(onBack: () -> Unit) {
 
         SectionLabel("Sources")
         NavRow("Quran text: Tanzil Project", "Uthmani text v1.1 · Creative Commons Attribution 3.0 · tanzil.net") { open("https://tanzil.net") }
-        NavRow("Hadith collections", "Sahih al-Bukhari, Sahih Muslim, Sunan Abi Dawud, Jami' at-Tirmidhi, Sunan an-Nasa'i, Sunan Ibn Majah, 40 Hadith an-Nawawi") { }
+        NavRow("Hadith collections (Arabic)", "Sahih al-Bukhari, Sahih Muslim, Sunan Abi Dawud, Jami' at-Tirmidhi, Sunan an-Nasa'i, Sunan Ibn Majah, 40 Hadith an-Nawawi") { }
+        NavRow("Hadith in English: HadeethEnc.com", "Encyclopedia of Translated Prophetic Hadiths · ${com.jannahos.siraj.knowledge.HadeethEnc.VERSION} · text unmodified, with their grades") { open("https://hadeethenc.com") }
         NavRow("English translation: Pickthall (1930)", "Muhammad Marmaduke Pickthall, public domain · via Tanzil") { open("https://tanzil.net/trans/") }
         NavRow("Quran font", "Amiri Quran (SIL Open Font License)", showDivider = false) { }
         Paragraph(

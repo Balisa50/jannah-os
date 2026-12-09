@@ -30,8 +30,13 @@ object SummonResolver {
                 quranRef(ctx, SummonQuery.QuranRef(it.surah, it.ayah, it.ayah))
             }
             is SummonQuery.HadithRef -> listOfNotNull(hadithRef(ctx, query))
-            is SummonQuery.HadithSearch -> QuranSearchEngine.searchHadith(ctx, query.text).take(12).map {
-                hadithResult(it.collection, it.number, it.english, it.arabic)
+            is SummonQuery.HadithSearch -> com.jannahos.siraj.knowledge.HadeethEnc.search(ctx, query.text, 12).map {
+                SummonResult(
+                    reference = it.citation,
+                    preview = it.english.trim(),
+                    arabicPreview = it.arabic.trim().takeIf { a -> a.isNotEmpty() },
+                    insertion = NoteFormat.cited(it.citation, it.english, it.arabic)
+                )
             }
         }
     }
@@ -51,11 +56,12 @@ object SummonResolver {
         )
     }
 
-    private fun hadithResult(collection: String, number: Int, english: String, arabic: String) = SummonResult(
+    /** By reference the Arabic is given; SIRAJ has no licensed English keyed to collection numbers. */
+    private fun hadithResult(collection: String, number: Int, arabic: String) = SummonResult(
         reference = "${HadithCollections.title(collection)} $number",
-        preview = english.trim(),
+        preview = "Arabic text. For English, search by topic (translations from HadeethEnc.com).",
         arabicPreview = arabic.trim().takeIf { it.isNotEmpty() },
-        insertion = NoteFormat.hadith(collection, number, english)
+        insertion = NoteFormat.cited("${HadithCollections.title(collection)} $number", arabic)
     )
 
     /** Streams the compressed hadith file and stops at the first match. */
@@ -71,20 +77,18 @@ object SummonResolver {
                             var collection = ""
                             var number = 0
                             var arabic = ""
-                            var english = ""
                             reader.beginObject()
                             while (reader.hasNext()) {
                                 when (reader.nextName()) {
                                     "collection" -> collection = reader.stringOrEmpty()
                                     "number" -> number = reader.intOrZero()
                                     "arabic" -> arabic = reader.stringOrEmpty()
-                                    "english" -> english = reader.stringOrEmpty()
                                     else -> reader.skipValue()
                                 }
                             }
                             reader.endObject()
-                            if (collection == q.collection && number == q.number && english.isNotBlank()) {
-                                return@runCatching hadithResult(collection, number, english, arabic)
+                            if (collection == q.collection && number == q.number && arabic.isNotBlank()) {
+                                return@runCatching hadithResult(collection, number, arabic)
                             }
                         }
                         null
