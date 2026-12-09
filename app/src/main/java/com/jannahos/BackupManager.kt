@@ -42,7 +42,7 @@ object BackupManager {
             prefs.put("bedtime_h", bh)
             prefs.put("bedtime_m", bm)
             prefs.put("adhan", AdhanSettings.current(context))
-            val rec = Reciters.current(context)
+            val rec = com.jannahos.audio.Recitation.current(context)
             prefs.put("reciter", rec.id)
             root.put("prefs", prefs)
 
@@ -265,8 +265,8 @@ object BackupManager {
                     prefs.optInt("bedtime_m", 30).coerceIn(0, 59)
                 )
                 AdhanSettings.set(context, prefs.optString("adhan", "adhan_short"))
-                Reciters.all.firstOrNull { it.id == prefs.optString("reciter", "alafasy") }
-                    ?.let { Reciters.set(context, it) }
+                com.jannahos.audio.Recitation.reciters.firstOrNull { it.id == prefs.optString("reciter", "alafasy") }
+                    ?.let { com.jannahos.audio.Recitation.setCurrent(context, it) }
             }
 
             Result(true, if (root.optInt("schema", 1) >= 2) {

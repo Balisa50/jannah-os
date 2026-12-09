@@ -66,8 +66,12 @@
 
         <service
             android:name=".audio.QuranPlaybackService"
-            android:exported="false"
-            android:foregroundServiceType="mediaPlayback" />
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
         
         <service
             android:name=".keyboard.JannahInputMethodService"

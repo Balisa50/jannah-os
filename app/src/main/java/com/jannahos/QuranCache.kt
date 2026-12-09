@@ -1,77 +1,9 @@
 package com.jannahos
 
-import android.content.ContentValues
-import android.content.Context
-import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteOpenHelper
-
-class QuranCache(context: Context) : SQLiteOpenHelper(context, DB, null, 2) {
-
-    override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("""
-            CREATE TABLE ayahs (
-                surah INTEGER NOT NULL,
-                ayah INTEGER NOT NULL,
-                arabic TEXT NOT NULL,
-                english TEXT NOT NULL,
-                global_num INTEGER NOT NULL DEFAULT 0,
-                PRIMARY KEY (surah, ayah)
-            )
-        """.trimIndent())
-    }
-
-    override fun onUpgrade(db: SQLiteDatabase, oldV: Int, newV: Int) {
-        // Version 2 adds global_num. Preserve the cached Quran text and
-        // backfill the new column with the safe legacy default.
-        if (oldV < 2) {
-            db.execSQL("ALTER TABLE ayahs ADD COLUMN global_num INTEGER NOT NULL DEFAULT 0")
-        }
-    }
-
-    fun isCached(surah: Int): Boolean {
-        readableDatabase.rawQuery(
-            "SELECT COUNT(*) FROM ayahs WHERE surah = ?",
-            arrayOf(surah.toString())
-        ).use { c -> if (c.moveToFirst()) return c.getInt(0) > 0 }
-        return false
-    }
-
-    fun save(surah: Int, ayahs: List<QuranApi.Ayah>) {
-        val db = writableDatabase
-        db.beginTransaction()
-        try {
-            db.delete("ayahs", "surah = ?", arrayOf(surah.toString()))
-            for (a in ayahs) {
-                val v = ContentValues().apply {
-                    put("surah", surah)
-                    put("ayah", a.number)
-                    put("arabic", a.arabic)
-                    put("english", a.english)
-                    put("global_num", a.globalNumber)
-                }
-                db.insert("ayahs", null, v)
-            }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
-    }
-
-    fun load(surah: Int): List<QuranApi.Ayah> {
-        val out = mutableListOf<QuranApi.Ayah>()
-        readableDatabase.rawQuery(
-            "SELECT ayah, arabic, english, global_num FROM ayahs WHERE surah = ? ORDER BY ayah",
-            arrayOf(surah.toString())
-        ).use { c ->
-            while (c.moveToNext()) {
-                out.add(QuranApi.Ayah(c.getInt(0), c.getString(1), c.getString(2), c.getInt(3)))
-            }
-        }
-        return out
-    }
-
-    companion object {
-        private const val DB = "jannah_quran.db"
+/** Surah names used by search and the assistant. */
+object QuranCache {
+    /** The old online-cache database; deleted on upgrade (it held copyrighted English). */
+    const val LEGACY_DB = "jannah_quran.db"
 
         val SURAHS: List<Pair<Int, String>> = listOf(
             1 to "Al-Fatihah", 2 to "Al-Baqarah", 3 to "Ali 'Imran", 4 to "An-Nisa",
@@ -104,5 +36,4 @@ class QuranCache(context: Context) : SQLiteOpenHelper(context, DB, null, 2) {
             109 to "Al-Kafirun", 110 to "An-Nasr", 111 to "Al-Masad", 112 to "Al-Ikhlas",
             113 to "Al-Falaq", 114 to "An-Nas"
         )
-    }
 }

@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -75,7 +79,10 @@ fun QuranReaderScreen(surahNumber: Int, startAyah: Int, onBack: () -> Unit, onOp
     var fontSize by remember { mutableIntStateOf(QuranReaderPrefs.fontSize(ctx).coerceIn(20, 44)) }
     var selected by remember { mutableStateOf<QuranTextStore.Ayah?>(null) }
     var toast by remember { mutableStateOf<String?>(null) }
-    BackHandler { if (selected != null) selected = null else onBack() }
+    var pickingReciter by remember { mutableStateOf(false) }
+    val playback by com.jannahos.audio.PlaybackBus.state.collectAsState()
+    val playingHere = playback.active && playback.surah == surah.number
+    BackHandler { if (selected != null) selected = null else if (pickingReciter) pickingReciter = false else onBack() }
 
     LaunchedEffect(surah.number) {
         ayahs = withContext(Dispatchers.IO) {
@@ -90,6 +97,13 @@ fun QuranReaderScreen(surahNumber: Int, startAyah: Int, onBack: () -> Unit, onOp
         if (ayahs.isEmpty() || startAyah <= 1) return@LaunchedEffect
         val index = if (withTranslation) startAyah - 1 else (startAyah - 1) / PARAGRAPH
         listState.scrollToItem((index + 1).coerceAtLeast(0))
+    }
+    // Follow the recitation: keep the ayah being recited on screen.
+    LaunchedEffect(playback.ayah, playingHere, withTranslation) {
+        if (!playingHere || playback.ayah <= 0 || ayahs.isEmpty()) return@LaunchedEffect
+        val index = if (withTranslation) playback.ayah else (playback.ayah - 1) / PARAGRAPH + 1
+        val visible = listState.layoutInfo.visibleItemsInfo.map { it.index }
+        if (index !in visible.dropLast(1)) listState.animateScrollToItem(index)
     }
     // Remember where the reader is.
     LaunchedEffect(listState, withTranslation, ayahs) {
@@ -113,19 +127,20 @@ fun QuranReaderScreen(surahNumber: Int, startAyah: Int, onBack: () -> Unit, onOp
                 },
                 onSmaller = { fontSize = (fontSize - 2).coerceAtLeast(20); QuranReaderPrefs.setFontSize(ctx, fontSize) },
                 onLarger = { fontSize = (fontSize + 2).coerceAtMost(44); QuranReaderPrefs.setFontSize(ctx, fontSize) },
-                onMushaf = { onOpenMushaf(QuranStore.firstPageOfSurah(surah.number)) }
+                onMushaf = { onOpenMushaf(QuranStore.firstPageOfSurah(surah.number)) },
+                onListen = { com.jannahos.audio.QuranPlaybackService.play(ctx, surah.number, 1) }
             )
             LazyColumn(state = listState, modifier = Modifier.weight(1f)) {
                 item { SurahHeader(surah.number) }
                 if (withTranslation) {
                     itemsIndexed(ayahs, key = { _, a -> "t${a.ayah}" }) { _, a ->
-                        AyahRow(a, fontSize) { selected = a }
+                        AyahRow(a, fontSize, reciting = a.ayah == (if (playingHere) playback.ayah else 0)) { selected = a }
                         HorizontalDivider(color = JannahColors.Divider, modifier = Modifier.padding(horizontal = 24.dp))
                     }
                 } else {
                     val paragraphs = ayahs.chunked(PARAGRAPH)
                     itemsIndexed(paragraphs, key = { i, _ -> "p$i" }) { _, group ->
-                        FlowingParagraph(group, fontSize)
+                        FlowingParagraph(group, fontSize, recitingAyah = if (playingHere) playback.ayah else 0)
                     }
                 }
                 item { Spacer(Modifier.height(80.dp)) }
@@ -137,6 +152,10 @@ fun QuranReaderScreen(surahNumber: Int, startAyah: Int, onBack: () -> Unit, onOp
                 surahName = surah.name,
                 ayah = a,
                 onDismiss = { selected = null },
+                onPlay = {
+                    com.jannahos.audio.QuranPlaybackService.play(ctx, surah.number, a.ayah)
+                    selected = null
+                },
                 onCopy = {
                     copy(ctx, block(surah.number, a))
                     toast = "Copied"
@@ -155,8 +174,24 @@ fun QuranReaderScreen(surahNumber: Int, startAyah: Int, onBack: () -> Unit, onOp
             )
         }
 
+        if (playback.active || playback.error != null) {
+            PlayerBar(
+                state = playback,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                onReciter = { pickingReciter = true }
+            )
+        }
+        if (pickingReciter) {
+            ReciterPicker(onDismiss = { pickingReciter = false }) { r ->
+                com.jannahos.audio.Recitation.setCurrent(ctx, r)
+                pickingReciter = false
+                // Restart from the ayah being recited, in the new voice.
+                if (playback.active) com.jannahos.audio.QuranPlaybackService.play(ctx, playback.surah, playback.ayah.coerceAtLeast(1))
+            }
+        }
+
         toast?.let {
-            Text(it, modifier = Modifier.align(Alignment.BottomCenter).padding(32.dp).clip(RoundedCornerShape(50))
+            Text(it, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp, start = 32.dp, end = 32.dp).clip(RoundedCornerShape(50))
                 .background(JannahColors.Ink).padding(horizontal = 18.dp, vertical = 10.dp),
                 style = JannahType.caption, color = JannahColors.Cream)
         }
@@ -181,18 +216,20 @@ private fun ReaderBar(
     onToggle: () -> Unit,
     onSmaller: () -> Unit,
     onLarger: () -> Unit,
-    onMushaf: () -> Unit
+    onMushaf: () -> Unit,
+    onListen: () -> Unit
 ) {
     Row(
         Modifier.fillMaxWidth().background(Paper).padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         BarButton("←", onBack)
-        Text(title, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 19.sp, color = JannahColors.Ink, modifier = Modifier.weight(1f).padding(start = 4.dp))
+        Text(title, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 19.sp, color = JannahColors.Ink, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 4.dp))
         BarButton("A−", onSmaller)
         BarButton("A+", onLarger)
         BarButton(if (withTranslation) "Arabic" else "Translation", onToggle)
         BarButton("Mushaf", onMushaf)
+        BarButton("\u25B6 Listen", onListen)
     }
 }
 
@@ -232,10 +269,12 @@ private fun marker(n: Int) = "۝" + NoteFormat.arabicNumber(n)
 private fun cleanArabic(s: String, surah: Int, ayah: Int): String = QuranText.clean(s, surah, ayah)
 
 @Composable
-private fun FlowingParagraph(group: List<QuranTextStore.Ayah>, fontSize: Int) {
+private fun FlowingParagraph(group: List<QuranTextStore.Ayah>, fontSize: Int, recitingAyah: Int) {
     val text = buildAnnotatedString {
         group.forEach { a ->
-            append(cleanArabic(a.arabic, a.surah, a.ayah))
+            if (a.ayah == recitingAyah) {
+                withStyle(SpanStyle(background = JannahColors.Orange.copy(alpha = 0.22f))) { append(cleanArabic(a.arabic, a.surah, a.ayah)) }
+            } else append(cleanArabic(a.arabic, a.surah, a.ayah))
             append(" ")
             withStyle(SpanStyle(color = JannahColors.Orange)) { append(marker(a.ayah)) }
             append(" ")
@@ -245,8 +284,9 @@ private fun FlowingParagraph(group: List<QuranTextStore.Ayah>, fontSize: Int) {
 }
 
 @Composable
-private fun AyahRow(a: QuranTextStore.Ayah, fontSize: Int, onTap: () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClick = onTap).padding(horizontal = 24.dp, vertical = 16.dp)) {
+private fun AyahRow(a: QuranTextStore.Ayah, fontSize: Int, reciting: Boolean, onTap: () -> Unit) {
+    Column(Modifier.fillMaxWidth().background(if (reciting) JannahColors.Orange.copy(alpha = 0.12f) else androidx.compose.ui.graphics.Color.Transparent)
+        .clickable(onClick = onTap).padding(horizontal = 24.dp, vertical = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(30.dp).clip(CircleShape).background(JannahColors.OrangeSoft), contentAlignment = Alignment.Center) {
                 Text("${a.ayah}", style = JannahType.micro.copy(fontWeight = FontWeight.Bold), color = JannahColors.OrangeDeep)
@@ -260,11 +300,13 @@ private fun AyahRow(a: QuranTextStore.Ayah, fontSize: Int, onTap: () -> Unit) {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun AyahActions(
     surahName: String,
     ayah: QuranTextStore.Ayah,
     onDismiss: () -> Unit,
+    onPlay: () -> Unit,
     onCopy: () -> Unit,
     onShare: () -> Unit,
     onNote: () -> Unit
@@ -276,14 +318,76 @@ private fun AyahActions(
         ) {
             Text("$surahName ${ayah.surah}:${ayah.ayah}", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
             Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf("Add to note" to onNote, "Copy" to onCopy, "Share" to onShare).forEach { (label, action) ->
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                listOf("\u25B6 Play from here" to onPlay, "Add to note" to onNote, "Copy" to onCopy, "Share" to onShare).forEach { (label, action) ->
                     Text(label, style = JannahType.button, color = JannahColors.Ink,
                         modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, JannahColors.Border, RoundedCornerShape(50))
                             .clickable(onClick = action).padding(horizontal = 16.dp, vertical = 12.dp))
                 }
             }
             Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun PlayerBar(state: com.jannahos.audio.PlaybackBus.State, modifier: Modifier, onReciter: () -> Unit) {
+    val ctx = LocalContext.current
+    val svc = com.jannahos.audio.QuranPlaybackService
+    val name = SurahCatalog.byNumber(state.surah)?.name.orEmpty()
+    Column(
+        modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(22.dp)).background(JannahColors.Surface)
+            .border(1.dp, JannahColors.Border, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    when {
+                        state.error != null -> state.error
+                        state.ayah == 0 && state.playing -> "$name \u00B7 Bismillah"
+                        state.ayah == 0 -> "$name \u00B7 Loading\u2026"
+                        else -> "$name \u00B7 Ayah ${state.ayah}"
+                    },
+                    style = JannahType.body.copy(fontWeight = FontWeight.SemiBold), color = JannahColors.Ink, maxLines = 1
+                )
+                Text(com.jannahos.audio.Recitation.current(ctx).name + "  \u2304", style = JannahType.caption, color = JannahColors.OrangeDeep,
+                    modifier = Modifier.clickable(onClick = onReciter))
+            }
+            BarButton("\u23EE") { svc.previous(ctx) }
+            BarButton(if (state.playing) "\u23F8" else "\u25B6") { svc.toggle(ctx) }
+            BarButton("\u23ED") { svc.next(ctx) }
+            Text("\u21BB 1", style = JannahType.caption.copy(fontWeight = FontWeight.SemiBold),
+                color = if (state.repeatAyah) JannahColors.OnOrange else JannahColors.OrangeDeep,
+                modifier = Modifier.clip(RoundedCornerShape(50))
+                    .background(if (state.repeatAyah) JannahColors.Orange else androidx.compose.ui.graphics.Color.Transparent)
+                    .clickable { svc.repeat(ctx) }.padding(horizontal = 10.dp, vertical = 8.dp))
+            BarButton("\u2715") { svc.stop(ctx) }
+        }
+    }
+}
+
+@Composable
+private fun ReciterPicker(onDismiss: () -> Unit, onPick: (com.jannahos.audio.Recitation.Reciter) -> Unit) {
+    val ctx = LocalContext.current
+    val current = com.jannahos.audio.Recitation.current(ctx)
+    Box(Modifier.fillMaxSize().background(JannahColors.Ink.copy(alpha = 0.35f)).clickable(onClick = onDismiss), contentAlignment = Alignment.BottomCenter) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(JannahColors.Surface)
+                .clickable(enabled = false) {}.padding(vertical = 18.dp)
+        ) {
+            Text("RECITER", style = JannahType.eyebrow, color = JannahColors.OrangeDeep, modifier = Modifier.padding(horizontal = 24.dp))
+            Text("Streamed verse by verse from the Islamic Network audio CDN; ayahs you have heard play offline.",
+                style = JannahType.caption, color = JannahColors.Muted, modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp))
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                com.jannahos.audio.Recitation.reciters.forEach { r ->
+                    Text(r.name, style = JannahType.body.copy(fontWeight = if (r.id == current.id) FontWeight.SemiBold else FontWeight.Normal),
+                        color = if (r.id == current.id) JannahColors.Orange else JannahColors.Ink,
+                        modifier = Modifier.fillMaxWidth().clickable { onPick(r) }.padding(horizontal = 24.dp, vertical = 13.dp))
+                }
+            }
         }
     }
 }

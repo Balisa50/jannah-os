@@ -1,235 +1,177 @@
 package com.jannahos.audio
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
-import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.os.Build
-import android.os.IBinder
-import androidx.core.app.NotificationCompat
-import com.jannahos.AyahPlaylist
+import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
 import com.jannahos.MainActivity
-import com.jannahos.QuranApi
-import com.jannahos.QuranCache
-import com.jannahos.R
-import com.jannahos.Reciters
+import com.jannahos.siraj.notes.SurahCatalog
 import java.io.File
-import java.io.PrintWriter
-import java.io.StringWriter
 
-class QuranPlaybackService : Service() {
-
-    private var playlist: AyahPlaylist? = null
-    private var surahName: String = ""
-    private var ayahLabel: String = ""
-    private var currentSurah: Int = 0
-    private var currentAyah: Int = 0
-    private var started = false
-
-    override fun onBind(intent: Intent?): IBinder? = null
+/**
+ * Quran recitation, verse by verse. A Media3 session gives the system media controls on the
+ * lock screen, in the notification shade and on headsets. Every ayah played is kept in a
+ * bounded on-device cache (as the CDN asks), so what you have heard plays again offline.
+ */
+@OptIn(UnstableApi::class)
+class QuranPlaybackService : MediaSessionService() {
+    private var session: MediaSession? = null
+    private lateinit var player: ExoPlayer
 
     override fun onCreate() {
         super.onCreate()
-        // Absolutely first: register as foreground. Nothing else before this.
-        // If this fails, Android kills the process, so we log and stop cleanly.
-        try {
-            ensureChannel()
-            startForeground(NOTIF_ID, buildNotification())
-            started = true
-        } catch (t: Throwable) {
-            writeCrash("startForeground failed", t)
-            stopSelf()
-            return
-        }
-
-        // Now safe to set up the player.
-        try {
-            playlist = AyahPlaylist(this).apply {
-                setListener(object : AyahPlaylist.Listener {
-                    override fun onAyahStarted(surah: Int, ayah: Int) {
-                        currentSurah = surah
-                        currentAyah = ayah
-                        surahName = QuranCache.SURAHS.firstOrNull { it.first == surah }?.second
-                            ?: "Surah $surah"
-                        ayahLabel = "Ayah $ayah"
-                        PlaybackBus.started(surah, ayah)
-                        updateNotification()
-                    }
-                    override fun onSurahFinished(surah: Int) {
-                        PlaybackBus.stopped()
-                        shutdown()
-                    }
-                })
+        val upstream = DefaultHttpDataSource.Factory().setUserAgent("SIRAJ")
+        val dataSource = CacheDataSource.Factory()
+            .setCache(cache(this))
+            .setUpstreamDataSourceFactory(upstream)
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSource))
+            .setAudioAttributes(
+                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(),
+                /* handleAudioFocus = */ true
+            )
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .build()
+        player.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = publish()
+            override fun onIsPlayingChanged(isPlaying: Boolean) = publish()
+            override fun onRepeatModeChanged(repeatMode: Int) = publish()
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_ENDED) PlaybackBus.stopped() else publish()
             }
-        } catch (t: Throwable) {
-            writeCrash("playlist setup failed", t)
-            shutdown()
-        }
+            override fun onPlayerError(error: PlaybackException) {
+                PlaybackBus.failed(
+                    if (error.errorCode in 2000..2999) "No connection. Ayahs you have heard before play offline."
+                    else "This recitation could not be played."
+                )
+            }
+        })
+        val open = PendingIntent.getActivity(
+            this, 0,
+            Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_ROUTE, "quran"),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        session = MediaSession.Builder(this, player).setSessionActivity(open).build()
     }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Guarantee we are still foreground (Android checks occasionally).
-        if (!started) {
-            try {
-                ensureChannel()
-                startForeground(NOTIF_ID, buildNotification())
-                started = true
-            } catch (t: Throwable) {
-                writeCrash("onStartCommand startForeground failed", t)
-                stopSelf()
-                return START_NOT_STICKY
-            }
-        }
         when (intent?.action) {
-            ACTION_STOP -> { shutdown(); return START_NOT_STICKY }
-            ACTION_PLAY -> {
-                val surah = intent.getIntExtra("surah", 0)
-                val startAyah = intent.getIntExtra("start", 1)
-                val endAyah = intent.getIntExtra("end", 0)
-                if (surah > 0) playFromCache(surah, startAyah, endAyah)
-            }
+            ACTION_PLAY -> play(
+                intent.getIntExtra(EXTRA_SURAH, 0),
+                intent.getIntExtra(EXTRA_FROM, 1),
+                intent.getIntExtra(EXTRA_TO, 0)
+            )
+            ACTION_TOGGLE -> if (player.isPlaying) player.pause() else player.play()
+            ACTION_NEXT -> if (player.hasNextMediaItem()) player.seekToNextMediaItem()
+            ACTION_PREVIOUS -> if (player.hasPreviousMediaItem()) player.seekToPreviousMediaItem() else player.seekTo(0)
+            ACTION_REPEAT -> player.repeatMode =
+                if (player.repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else Player.REPEAT_MODE_ONE
+            ACTION_STOP -> { player.stop(); player.clearMediaItems(); PlaybackBus.stopped(); stopSelf() }
         }
-        return START_NOT_STICKY
+        return super.onStartCommand(intent, flags, startId)
     }
 
-    private fun playFromCache(surah: Int, startAyah: Int, endAyah: Int) {
-        Thread {
-            try {
-                val cache = QuranCache(this)
-                val ayahs = if (cache.isCached(surah)) cache.load(surah)
-                else {
-                    val f = QuranApi.fetchSurah(surah)
-                    cache.save(surah, f)
-                    f
-                }
-                if (ayahs.isEmpty()) { shutdown(); return@Thread }
-                val end = if (endAyah <= 0) ayahs.last().number else endAyah
-                playlist?.playSurah(surah, startAyah, end, ayahs)
-            } catch (t: Throwable) {
-                writeCrash("playFromCache failed", t)
-                shutdown()
-            }
-        }.start()
+    private fun play(surah: Int, from: Int, to: Int) {
+        if (surah !in 1..114) return
+        val reciter = Recitation.current(this)
+        val end = if (to <= 0) Recitation.ayahCount(surah) else to
+        val name = SurahCatalog.byNumber(surah)?.name ?: "Surah $surah"
+        val items = Recitation.queue(surah, from, end).map { item ->
+            MediaItem.Builder()
+                .setMediaId(item.mediaId)
+                .setUri(Recitation.urlFor(reciter, item))
+                .setMediaMetadata(
+                    MediaMetadata.Builder()
+                        .setTitle(if (item.bismillah) "$name · Bismillah" else "$name · Ayah ${item.ayah}")
+                        .setArtist(reciter.name)
+                        .setAlbumTitle("$name ($surah)")
+                        .build()
+                )
+                .build()
+        }
+        if (items.isEmpty()) return
+        player.setMediaItems(items)
+        player.repeatMode = Player.REPEAT_MODE_OFF
+        player.prepare()
+        player.play()
+        PlaybackBus.queued(surah, reciter.name)
     }
 
-    private fun shutdown() {
-        try { playlist?.stop() } catch (_: Throwable) {}
-        PlaybackBus.stopped()
-        try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Throwable) {}
-        stopSelf()
+    private fun publish() {
+        val id = player.currentMediaItem?.mediaId ?: return
+        val (surah, ayah) = PlaybackBus.parse(id) ?: return
+        PlaybackBus.update(surah, ayah, player.isPlaying, player.repeatMode == Player.REPEAT_MODE_ONE)
+    }
+
+    /** Stop when the user swipes the app away while nothing is playing. */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (!player.playWhenReady || player.mediaItemCount == 0) stopSelf()
     }
 
     override fun onDestroy() {
-        try { playlist?.stop() } catch (_: Throwable) {}
+        session?.release()
+        session = null
+        player.release()
+        PlaybackBus.stopped()
         super.onDestroy()
     }
 
-    // ---- Notification ----
-
-    private fun ensureChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (nm.getNotificationChannel(CHANNEL) == null) {
-                nm.createNotificationChannel(
-                    NotificationChannel(
-                        CHANNEL,
-                        "Quran recitation",
-                        NotificationManager.IMPORTANCE_LOW
-                    ).apply {
-                        description = "Reciter playing in the background"
-                        setShowBadge(false)
-                        setSound(null, null)
-                        enableVibration(false)
-                    }
-                )
-            }
-        }
-    }
-
-    private fun buildNotification(): Notification {
-        // Use a system icon, guaranteed valid on every device.
-        val icon = android.R.drawable.ic_media_play
-
-        val open = Intent(this, MainActivity::class.java)
-        var flags = PendingIntent.FLAG_UPDATE_CURRENT
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
-            flags = flags or PendingIntent.FLAG_IMMUTABLE
-        val pi = PendingIntent.getActivity(this, 0, open, flags)
-
-        val stopIntent = PendingIntent.getService(
-            this, 1,
-            Intent(this, QuranPlaybackService::class.java).setAction(ACTION_STOP),
-            flags
-        )
-
-        val reciter = try { Reciters.current(this) } catch (_: Throwable) { null }
-
-        val title = if (surahName.isBlank()) "Quran" else surahName
-        val text = if (reciter != null) "${reciter.label} · $ayahLabel" else ayahLabel
-
-        return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(icon)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setContentIntent(pi)
-            .addAction(android.R.drawable.ic_media_pause, "Stop", stopIntent)
-            .setOngoing(true)
-            .setSilent(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
-            .build()
-    }
-
-    private fun updateNotification() {
-        try {
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            nm.notify(NOTIF_ID, buildNotification())
-        } catch (_: Throwable) {}
-    }
-
-    private fun writeCrash(tag: String, t: Throwable) {
-        try {
-            val sw = StringWriter()
-            t.printStackTrace(PrintWriter(sw))
-            val dir = File(filesDir, "crashes")
-            if (!dir.exists()) dir.mkdirs()
-            File(dir, "svc_${System.currentTimeMillis()}.txt").writeText("$tag\n\n$sw")
-        } catch (_: Throwable) {}
-    }
-
     companion object {
-        private const val CHANNEL = "quran_playback"
-        private const val NOTIF_ID = 4001
         const val ACTION_PLAY = "com.jannahos.audio.PLAY"
+        const val ACTION_TOGGLE = "com.jannahos.audio.TOGGLE"
+        const val ACTION_NEXT = "com.jannahos.audio.NEXT"
+        const val ACTION_PREVIOUS = "com.jannahos.audio.PREVIOUS"
+        const val ACTION_REPEAT = "com.jannahos.audio.REPEAT"
         const val ACTION_STOP = "com.jannahos.audio.STOP"
+        private const val EXTRA_SURAH = "surah"
+        private const val EXTRA_FROM = "from"
+        private const val EXTRA_TO = "to"
+        private const val CACHE_BYTES = 400L * 1024 * 1024
 
-        fun play(context: Context, surah: Int, startAyah: Int, endAyah: Int) {
-            val i = Intent(context, QuranPlaybackService::class.java).apply {
-                action = ACTION_PLAY
-                putExtra("surah", surah)
-                putExtra("start", startAyah)
-                putExtra("end", endAyah)
-            }
-            try {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                    context.startForegroundService(i)
-                else context.startService(i)
-            } catch (t: Throwable) {
-                // Fallback: plain startService. On Android 8+ the service
-                // must still call startForeground() within 5s of onCreate , 
-                // which it does.
-                try { context.startService(i) } catch (_: Throwable) {}
-            }
+        @Volatile private var simpleCache: SimpleCache? = null
+
+        @Synchronized
+        private fun cache(c: Context): SimpleCache = simpleCache ?: SimpleCache(
+            File(c.filesDir, "recitation"),
+            LeastRecentlyUsedCacheEvictor(CACHE_BYTES),
+            StandaloneDatabaseProvider(c)
+        ).also { simpleCache = it }
+
+        fun play(context: Context, surah: Int, from: Int = 1, to: Int = 0) = send(context, ACTION_PLAY) {
+            putExtra(EXTRA_SURAH, surah); putExtra(EXTRA_FROM, from); putExtra(EXTRA_TO, to)
         }
 
-        fun stop(context: Context) {
-            try {
-                val i = Intent(context, QuranPlaybackService::class.java).setAction(ACTION_STOP)
-                context.startService(i)
-            } catch (_: Throwable) {}
+        fun toggle(context: Context) = send(context, ACTION_TOGGLE)
+        fun next(context: Context) = send(context, ACTION_NEXT)
+        fun previous(context: Context) = send(context, ACTION_PREVIOUS)
+        fun repeat(context: Context) = send(context, ACTION_REPEAT)
+        fun stop(context: Context) = send(context, ACTION_STOP)
+
+        /** Called from a visible screen, so a plain start is allowed; Media3 promotes it to foreground while playing. */
+        private fun send(context: Context, action: String, extras: Intent.() -> Unit = {}) {
+            runCatching {
+                context.startService(Intent(context, QuranPlaybackService::class.java).setAction(action).apply(extras))
+            }
         }
     }
 }

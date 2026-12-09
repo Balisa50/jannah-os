@@ -59,6 +59,7 @@ fun AboutScreen(onBack: () -> Unit) {
         NavRow("Hadith collections (Arabic)", "Sahih al-Bukhari, Sahih Muslim, Sunan Abi Dawud, Jami' at-Tirmidhi, Sunan an-Nasa'i, Sunan Ibn Majah, 40 Hadith an-Nawawi") { }
         NavRow("Hadith in English: HadeethEnc.com", "Encyclopedia of Translated Prophetic Hadiths · ${com.jannahos.siraj.knowledge.HadeethEnc.VERSION} · text unmodified, with their grades") { open("https://hadeethenc.com") }
         NavRow("English translation: Pickthall (1930)", "Muhammad Marmaduke Pickthall, public domain · via Tanzil") { open("https://tanzil.net/trans/") }
+        NavRow("Recitation audio: Islamic Network", "Streamed verse by verse from cdn.islamic.network (alquran.cloud) · recitations remain the copyright of their reciters") { open("https://alquran.cloud/cdn") }
         NavRow("Quran font", "Amiri Quran (SIL Open Font License)", showDivider = false) { }
         Paragraph(
             "Hadith gradings are not shown yet. When in doubt about a ruling, ask a qualified scholar. " +
