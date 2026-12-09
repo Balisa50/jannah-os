@@ -30,7 +30,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-private val UthmanicHafs = FontFamily(Font(com.jannahos.R.font.uthmanic_hafs))
+// Amiri Quran (SIL OFL). The KFGQPC Hafs font needs the King Fahd Complex's written approval to ship.
+private val UthmanicHafs = com.jannahos.ui.quran.QuranTypography.AmiriQuran
 
 @Composable
 fun QuranSearchScreen(onBack: () -> Unit, onNavigateToPage: (Int) -> Unit) {
