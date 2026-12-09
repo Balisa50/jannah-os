@@ -52,6 +52,9 @@ android {
         versionName = "1.0.1"
     }
 
+    // 81 MB of Mushaf page images ship as an on-demand Play asset pack (see :mushaf_pack).
+    assetPacks += listOf(":mushaf_pack")
+
     sourceSets {
         getByName("main") {
             assets.srcDir(compressedHadithAssets)
@@ -117,6 +120,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.6")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("com.batoulapps.adhan:adhan:1.2.1")
+    implementation("com.google.android.play:asset-delivery:2.2.2")
     implementation("net.zetetic:sqlcipher-android:4.5.4")
     implementation("androidx.sqlite:sqlite-ktx:2.4.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0")

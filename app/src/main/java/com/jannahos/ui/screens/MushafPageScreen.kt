@@ -65,6 +65,11 @@ fun lastMushafPage(context: android.content.Context): Int =
 @Composable
 fun MushafPageScreen(startPage: Int, portionEnd: Int? = null, onBack: () -> Unit) {
     val ctx = LocalContext.current
+    var packReady by remember { mutableStateOf(com.jannahos.MushafPack.isReady(ctx)) }
+    if (!packReady) {
+        MushafDownload(onReady = { packReady = true }, onBack = onBack)
+        return
+    }
     val scope = rememberCoroutineScope()
     val pager = rememberPagerState(initialPage = (startPage.coerceIn(1, MushafIndex.PAGES) - 1)) { MushafIndex.PAGES }
     val page = pager.currentPage + 1
@@ -179,3 +184,74 @@ fun MushafPageScreen(startPage: Int, portionEnd: Int? = null, onBack: () -> Unit
         }
     }
 }
+
+/** Shown until the on-demand Mushaf pages are on the phone (about 80 MB, once). */
+@Composable
+private fun MushafDownload(onReady: () -> Unit, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    var state by remember { mutableStateOf<com.jannahos.MushafPack.State>(com.jannahos.MushafPack.State.NotDownloaded) }
+    var attempt by remember { mutableStateOf(0) }
+    val confirmLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult()
+    ) { }
+    BackHandler { onBack() }
+
+    androidx.compose.runtime.DisposableEffect(attempt) {
+        val stop = if (attempt > 0) com.jannahos.MushafPack.download(ctx) { s ->
+            state = s
+            if (s == com.jannahos.MushafPack.State.Ready) onReady()
+        } else ({})
+        onDispose { stop() }
+    }
+    LaunchedEffect(state) {
+        if (state == com.jannahos.MushafPack.State.NeedsConfirmation) com.jannahos.MushafPack.confirm(ctx, confirmLauncher)
+    }
+
+    Column(
+        Modifier.fillMaxSize().background(JannahColors.Cream).windowInsetsPadding(WindowInsets.statusBars).padding(24.dp)
+    ) {
+        Text("←", style = JannahType.title, color = JannahColors.Ink,
+            modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onBack).padding(vertical = 8.dp))
+        Spacer(Modifier.height(24.dp))
+        Text("The Mushaf", style = JannahType.title.copy(fontSize = 32.sp), color = JannahColors.Ink)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "The 604 Madani pages download once (about 80 MB), then work offline. " +
+                "The Quran reader is already on your phone and needs nothing.",
+            style = JannahType.body, color = JannahColors.Body
+        )
+        Spacer(Modifier.height(28.dp))
+        val s = state
+        when (s) {
+            is com.jannahos.MushafPack.State.Downloading -> {
+                val pct = if (s.total > 0) (s.downloaded * 100 / s.total).toInt() else 0
+                Text("Downloading · $pct%", style = JannahType.body.copy(fontWeight = FontWeight.SemiBold), color = JannahColors.OrangeDeep)
+                Spacer(Modifier.height(10.dp))
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { pct / 100f },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = JannahColors.Orange,
+                    trackColor = JannahColors.Border
+                )
+            }
+            com.jannahos.MushafPack.State.WaitingForWifi ->
+                Text("Waiting for Wi-Fi. Play will continue the download when you connect.", style = JannahType.body, color = JannahColors.Muted)
+            is com.jannahos.MushafPack.State.Failed -> {
+                Text(s.reason, style = JannahType.body, color = JannahColors.Danger)
+                Spacer(Modifier.height(16.dp))
+                DownloadButton("Try again") { state = com.jannahos.MushafPack.State.NotDownloaded; attempt++ }
+            }
+            else -> DownloadButton(if (attempt > 0) "Starting…" else "Download the Mushaf") { if (attempt == 0) attempt = 1 }
+        }
+    }
+}
+
+@Composable
+private fun DownloadButton(label: String, onClick: () -> Unit) {
+    Text(
+        label, style = JannahType.button, color = JannahColors.OnOrange, textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(JannahColors.Orange)
+            .clickable(onClick = onClick).padding(vertical = 16.dp)
+    )
+}
+

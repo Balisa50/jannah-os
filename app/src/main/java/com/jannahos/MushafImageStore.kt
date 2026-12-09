@@ -11,10 +11,9 @@ object MushafImageStore {
     fun loadBitmap(context: Context, page: Int): Bitmap? {
         val formatted = String.format("%03d", page)
         return try {
-            // Load straight from the bundled assets
-            context.assets.open("quran/$formatted.webp").use { inputStream ->
-                BitmapFactory.decodeStream(inputStream)
-            }
+            // Pages come from the on-demand "mushaf_pack" Play asset pack.
+            val dir = MushafPack.pagesDir(context) ?: return null
+            BitmapFactory.decodeFile(File(dir, "quran/$formatted.webp").absolutePath)
         } catch (e: Exception) {
             // Fallback just in case
             val f = File(context.filesDir, "p_$page.png")
