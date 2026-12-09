@@ -79,7 +79,7 @@ fun PermissionSetupScreen(onAllSet: () -> Unit, onBack: (() -> Unit)? = null) {
         // 1. Notifications
         PermissionCard(
             title = "Notifications",
-            description = "Required for Adhan alarms and prayer reminders.",
+            description = "Required for prayer alerts: the countdown card and its vibration.",
             isGranted = notificationsOn,
             actionText = if (notificationsOn) "Enabled" else "Enable"
         ) {

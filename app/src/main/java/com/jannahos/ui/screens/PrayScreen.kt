@@ -156,7 +156,7 @@ fun PrayScreen(onBack: (() -> Unit)? = null) {
 
         SectionLabel("Tools")
         NavRow("Qibla", "Direction to the Kaaba") { ctx.startActivity(Intent(ctx, QiblaActivity::class.java)) }
-        NavRow("Alerts, iqamah & calculation", "Adhan, reminders, iqamah gap, method, city", showDivider = false) {
+        NavRow("Alerts, iqamah & calculation", "Alert style, iqamah, calculation method, city", showDivider = false) {
             ctx.startActivity(Intent(ctx, SettingsActivity::class.java))
         }
         Row(Modifier.padding(24.dp), horizontalArrangement = Arrangement.Center) {

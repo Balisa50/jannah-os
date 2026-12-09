@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -127,11 +128,10 @@ fun QuranReaderScreen(surahNumber: Int, startAyah: Int, onBack: () -> Unit, onOp
                 },
                 onSmaller = { fontSize = (fontSize - 2).coerceAtLeast(20); QuranReaderPrefs.setFontSize(ctx, fontSize) },
                 onLarger = { fontSize = (fontSize + 2).coerceAtMost(44); QuranReaderPrefs.setFontSize(ctx, fontSize) },
-                onMushaf = { onOpenMushaf(QuranStore.firstPageOfSurah(surah.number)) },
-                onListen = { com.jannahos.audio.QuranPlaybackService.play(ctx, surah.number, 1) }
+                onMushaf = { onOpenMushaf(QuranStore.firstPageOfSurah(surah.number)) }
             )
             LazyColumn(state = listState, modifier = Modifier.weight(1f)) {
-                item { SurahHeader(surah.number) }
+                item { SurahHeader(surah.number) { com.jannahos.audio.QuranPlaybackService.play(ctx, surah.number, 1) } }
                 if (withTranslation) {
                     itemsIndexed(ayahs, key = { _, a -> "t${a.ayah}" }) { _, a ->
                         AyahRow(a, fontSize, reciting = a.ayah == (if (playingHere) playback.ayah else 0)) { selected = a }
@@ -216,8 +216,7 @@ private fun ReaderBar(
     onToggle: () -> Unit,
     onSmaller: () -> Unit,
     onLarger: () -> Unit,
-    onMushaf: () -> Unit,
-    onListen: () -> Unit
+    onMushaf: () -> Unit
 ) {
     Row(
         Modifier.fillMaxWidth().background(Paper).padding(horizontal = 8.dp, vertical = 8.dp),
@@ -229,7 +228,6 @@ private fun ReaderBar(
         BarButton("A+", onLarger)
         BarButton(if (withTranslation) "Arabic" else "Translation", onToggle)
         BarButton("Mushaf", onMushaf)
-        BarButton("\u25B6 Listen", onListen)
     }
 }
 
@@ -240,7 +238,7 @@ private fun BarButton(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SurahHeader(number: Int) {
+private fun SurahHeader(number: Int, onListen: () -> Unit) {
     val surah = SurahCatalog.byNumber(number)!!
     Column(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
@@ -252,6 +250,20 @@ private fun SurahHeader(number: Int) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("سورة ${surah.arabicName}", style = QuranTypography.arabic(30.sp).copy(textAlign = TextAlign.Center))
                 Text("${surah.number} · ${surah.name} · ${surah.ayahCount} ayahs", style = JannahType.caption, color = JannahColors.Muted)
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    Modifier.clip(RoundedCornerShape(50)).background(JannahColors.Orange).clickable(onClick = onListen)
+                        .padding(horizontal = 18.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    androidx.compose.foundation.Canvas(Modifier.size(10.dp)) {
+                        drawPath(androidx.compose.ui.graphics.Path().apply {
+                            moveTo(0f, 0f); lineTo(size.width, size.height / 2); lineTo(0f, size.height); close()
+                        }, JannahColors.OnOrange)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text("Listen to this surah", style = JannahType.caption.copy(fontWeight = FontWeight.SemiBold), color = JannahColors.OnOrange)
+                }
             }
         }
         // Bismillah opens every surah except al-Fatihah (where it is ayah 1) and at-Tawbah.
@@ -356,9 +368,9 @@ private fun PlayerBar(state: com.jannahos.audio.PlaybackBus.State, modifier: Mod
                 Text(com.jannahos.audio.Recitation.current(ctx).name + "  \u2304", style = JannahType.caption, color = JannahColors.OrangeDeep,
                     modifier = Modifier.clickable(onClick = onReciter))
             }
-            BarButton("\u23EE") { svc.previous(ctx) }
-            BarButton(if (state.playing) "\u23F8" else "\u25B6") { svc.toggle(ctx) }
-            BarButton("\u23ED") { svc.next(ctx) }
+            TransportButton(Transport.PREVIOUS) { svc.previous(ctx) }
+            TransportButton(if (state.playing) Transport.PAUSE else Transport.PLAY) { svc.toggle(ctx) }
+            TransportButton(Transport.NEXT) { svc.next(ctx) }
             Text("\u21BB 1", style = JannahType.caption.copy(fontWeight = FontWeight.SemiBold),
                 color = if (state.repeatAyah) JannahColors.OnOrange else JannahColors.OrangeDeep,
                 modifier = Modifier.clip(RoundedCornerShape(50))
@@ -388,6 +400,40 @@ private fun ReciterPicker(onDismiss: () -> Unit, onPick: (com.jannahos.audio.Rec
                         modifier = Modifier.fillMaxWidth().clickable { onPick(r) }.padding(horizontal = 24.dp, vertical = 13.dp))
                 }
             }
+        }
+    }
+}
+
+private enum class Transport { PLAY, PAUSE, PREVIOUS, NEXT }
+
+/** Drawn, not typed: media glyphs like pause render as colour emoji on many phones. */
+@Composable
+private fun TransportButton(kind: Transport, onClick: () -> Unit) {
+    val color = JannahColors.OrangeDeep
+    androidx.compose.foundation.Canvas(
+        Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onClick).padding(10.dp).size(16.dp)
+    ) {
+        val w = size.width
+        val h = size.height
+        fun triangle(left: Float, right: Float, pointRight: Boolean) {
+            val path = androidx.compose.ui.graphics.Path().apply {
+                if (pointRight) { moveTo(left, 0f); lineTo(right, h / 2); lineTo(left, h) }
+                else { moveTo(right, 0f); lineTo(left, h / 2); lineTo(right, h) }
+                close()
+            }
+            drawPath(path, color)
+        }
+        fun bar(x: Float, width: Float) = drawRect(
+            color,
+            topLeft = androidx.compose.ui.geometry.Offset(x, 0f),
+            size = androidx.compose.ui.geometry.Size(width, h)
+        )
+        val edge = w * 0.16f
+        when (kind) {
+            Transport.PLAY -> triangle(w * 0.15f, w * 0.95f, pointRight = true)
+            Transport.PAUSE -> { bar(w * 0.18f, w * 0.22f); bar(w * 0.60f, w * 0.22f) }
+            Transport.PREVIOUS -> { bar(0f, edge); triangle(edge, w, pointRight = false) }
+            Transport.NEXT -> { triangle(0f, w - edge, pointRight = true); bar(w - edge, edge) }
         }
     }
 }

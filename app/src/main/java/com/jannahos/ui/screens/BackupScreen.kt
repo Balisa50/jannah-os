@@ -261,7 +261,7 @@ fun BackupScreen(onBack: () -> Unit) {
 
             val items = listOf(
                 "Prayer location and calculation preferences",
-                "Tahajjud and Adhan preferences",
+                "Tahajjud and alert style preferences",
                 "Quran bookmarks and bookmark notes",
                 "Notes and Diary entries"
             )
