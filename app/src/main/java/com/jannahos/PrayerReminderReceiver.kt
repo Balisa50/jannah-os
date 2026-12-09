@@ -62,6 +62,12 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                     context, prayer, PrayerNotifications.Stage.IQAMAH, adhanAt, iqamahAt,
                     openIntent(context, PrayerAlarmActivity::class.java, prayer, notificationId)
                 )
+                // After Fajr and Isha: morning terms / evening account, once the prayer is over.
+                com.jannahos.siraj.flow.DailyTerms.scheduleAfter(
+                    context, prayer,
+                    (if (iqamahAt > 0) iqamahAt else System.currentTimeMillis()) +
+                        com.jannahos.siraj.layer.LayerSettings.config(context).afterPrayerMinutes * 60_000L
+                )
             }
         }
     }

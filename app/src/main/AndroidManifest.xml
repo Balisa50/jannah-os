@@ -102,6 +102,38 @@
         </service>
 
         <receiver android:name=".siraj.layer.ShieldReleaseReceiver" android:exported="false" />
+        <receiver android:name=".siraj.flow.ParkReceiver" android:exported="false" />
+        <receiver android:name=".siraj.flow.ParkReturnReceiver" android:exported="false" />
+        <receiver android:name=".siraj.flow.FocusEndReceiver" android:exported="false" />
+        <receiver android:name=".siraj.flow.TermsReceiver" android:exported="false" />
+        <receiver android:name=".siraj.flow.IstikharaReceiver" android:exported="false" />
+        <activity
+            android:name=".siraj.flow.IstikharaActivity"
+            android:label="Istikhara"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+        <service
+            android:name=".siraj.flow.FocusTile"
+            android:label="Focus till salah"
+            android:icon="@drawable/ic_lamp_glyph"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <!-- Home-screen widget: current prayer, countdown, Pray now / Note / Qibla -->
         <receiver android:name=".SirajWidget" android:exported="true" android:label="SIRAJ">

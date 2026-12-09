@@ -63,6 +63,7 @@ class ShieldReleaseReceiver : BroadcastReceiver() {
             ensureChannel(context)
             val pm = context.packageManager
             val labelled = counts.map { (pkg, n) -> appLabel(pm, pkg) to n }
+            val parked = com.jannahos.siraj.flow.ParkIt.take(context)
             val text = ShieldSummary.line(labelled)
             val open = PendingIntent.getActivity(
                 context, SUMMARY_ID,
@@ -72,9 +73,13 @@ class ShieldReleaseReceiver : BroadcastReceiver() {
             val n = NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_prayer)
                 .setColor(Color.parseColor("#C2410C"))
-                .setContentTitle("While you prayed")
+                .setContentTitle(if (parked != null) "Back to: ${parked.text}" else "While you prayed")
                 .setContentText(text)
-                .setStyle(NotificationCompat.BigTextStyle().bigText("$text\nThey are back in your notifications."))
+                // Your own next step first, then everyone else's messages.
+                .setStyle(NotificationCompat.BigTextStyle().bigText(
+                    (if (parked != null) "Back to: ${parked.text}\n\n" else "") +
+                        "While you prayed: $text\nThey are back in your notifications."
+                ))
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setAutoCancel(true)
                 .setTimeoutAfter(60 * 60_000L)
@@ -111,10 +116,16 @@ object PrayNow {
 
     fun start(context: Context, minutes: Int = LayerSettings.PRAY_NOW_MINUTES) {
         val until = System.currentTimeMillis() + minutes.coerceIn(5, 120) * 60_000L
+        startUntil(context, until, "In prayer", "Notifications are held until you return.",
+            useDnd = LayerSettings.prayNowUsesDnd(context), countdownTo = until)
+    }
+
+    /** Holds notifications until [until]; used by Pray now and by Focus until salah. */
+    fun startUntil(context: Context, until: Long, title: String, body: String, useDnd: Boolean, countdownTo: Long) {
         LayerSettings.setManualUntil(context, until)
-        if (LayerSettings.prayNowUsesDnd(context)) DndHelper.enableDnd(context)
+        if (useDnd) DndHelper.enableDnd(context)
         ShieldReleaseReceiver.scheduleAt(context, until)
-        postCard(context, until)
+        postCard(context, until, title, body, countdownTo)
         com.jannahos.SirajWidget.refreshAll(context)
     }
 
@@ -136,7 +147,7 @@ object PrayNow {
         com.jannahos.SirajWidget.refreshAll(context)
     }
 
-    private fun postCard(context: Context, until: Long) {
+    private fun postCard(context: Context, until: Long, title: String, body: String, countdownTo: Long) {
         if (!NotificationAccess.canPost(context)) return
         ShieldReleaseReceiver.ensureChannel(context)
         val end = broadcast(context, ShieldReleaseReceiver::class.java, ShieldReleaseReceiver.PRAY_NOW_ID) {
@@ -145,11 +156,11 @@ object PrayNow {
         val n = NotificationCompat.Builder(context, ShieldReleaseReceiver.CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_prayer)
             .setColor(Color.parseColor("#C2410C"))
-            .setContentTitle("In prayer")
-            .setContentText("Notifications are held until you return.")
+            .setContentTitle(title)
+            .setContentText(body)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
-            .setWhen(until)
+            .setWhen(countdownTo)
             .setShowWhen(true)
             .setUsesChronometer(true)
             .setChronometerCountDown(true)
