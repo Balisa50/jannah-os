@@ -181,7 +181,7 @@ private fun NotesList(
                         "/q kahf" to "a surah by name",
                         "/q patience" to "search the Quran",
                         "/h bukhari 1" to "an exact hadith",
-                        "/h intention" to "search 34,000 hadith",
+                        "/h intention" to "search 2,328 graded hadith in English",
                         "/n 13" to "Nawawi's Forty"
                     ).forEach { (cmd, what) ->
                         Row(Modifier.padding(vertical = 5.dp)) {
