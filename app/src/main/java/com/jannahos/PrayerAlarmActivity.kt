@@ -58,13 +58,13 @@ class PrayerAlarmActivity : ComponentActivity() {
             JannahTheme {
                 var tapCount by remember { mutableIntStateOf(0) }
                 Column(
-                    Modifier.fillMaxSize().background(Color(0xFF141210)).padding(24.dp),
+                    Modifier.fillMaxSize().background(com.jannahos.ui.theme.JannahColors.Cream).padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     Text("PRAYER ALARM", style = JannahType.eyebrow, color = JannahColors.Orange)
                     Spacer(Modifier.height(16.dp))
-                    Text("$prayer is Now", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 48.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF3EFE6))
+                    Text("$prayer is Now", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 48.sp, fontWeight = FontWeight.Bold, color = com.jannahos.ui.theme.JannahColors.Ink)
                     Spacer(Modifier.height(24.dp))
                     Text("“Verily, the prayer is enjoined on the believers at fixed hours.”", fontFamily = com.jannahos.ui.theme.Barlow, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = Color.White.copy(alpha = 0.7f), textAlign = TextAlign.Center)
                     Spacer(Modifier.height(8.dp))

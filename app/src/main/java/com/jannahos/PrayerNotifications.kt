@@ -35,7 +35,7 @@ object PrayerNotifications {
     // so the old channels are replaced rather than edited.
     private val legacyChannels = listOf("prayer_alerts", "pre_prayer")
 
-    private const val ACCENT = "#C2410C"
+    private const val ACCENT = "#1F9E73"
 
     fun notificationId(prayer: String): Int = 10_000 + (prayer.lowercase().hashCode() and 0x7fff)
 

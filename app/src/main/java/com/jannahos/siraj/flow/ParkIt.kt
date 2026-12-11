@@ -117,7 +117,7 @@ class ParkReturnReceiver : BroadcastReceiver() {
         )
         val n = NotificationCompat.Builder(context, ShieldReleaseReceiver.CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_prayer)
-            .setColor(Color.parseColor("#C2410C"))
+            .setColor(Color.parseColor("#1F9E73"))
             .setContentTitle("Back to it")
             .setContentText(parked.text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(parked.text))

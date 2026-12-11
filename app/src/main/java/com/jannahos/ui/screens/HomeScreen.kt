@@ -1,5 +1,15 @@
 package com.jannahos.ui.screens
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.ColumnScope
 import android.content.Intent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -154,171 +164,169 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
     val showIqamah = iqamahAt != null && adhan != null && now >= adhan && now < iqamahAt
     val adhanJustCalled = adhan != null && now >= adhan && now - adhan < 15 * 60_000L
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val density = LocalDensity.current
-        val wPx = with(density) { maxWidth.toPx() }
-        val hPx = with(density) { maxHeight.toPx() }
-        Box(Modifier.fillMaxSize().background(tone.brush(wPx, hPx)))
-        GirihPattern(Modifier.fillMaxSize())
-
-        Column(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
+    val city = remember(refresh) { runCatching { com.jannahos.CityStore.name(ctx) }.getOrDefault("") }
+    Box(Modifier.fillMaxSize().background(JannahColors.Cream)) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
             val greg = SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date(now))
             Text(
-                if (hijri.isNotBlank()) "$greg · $hijri" else greg,
-                style = JannahType.caption, color = Color.White.copy(alpha = 0.75f),
-                modifier = Modifier.padding(top = 24.dp)
+                if (hijri.isNotBlank()) "$greg \u00B7 $hijri" else greg,
+                style = JannahType.caption, color = JannahColors.Muted,
+                modifier = Modifier.padding(top = 22.dp)
             )
 
             if (times.isEmpty()) {
-                Spacer(Modifier.weight(1f))
-                Text("Set your city", style = JannahType.display, color = Color.White)
-                Spacer(Modifier.height(8.dp))
-                Text("SIRAJ works out prayer times on your phone. It needs your location once.",
-                    style = JannahType.body, color = Color.White.copy(alpha = 0.8f))
-                Spacer(Modifier.height(20.dp))
-                DockButton("Set city", filled = true) { ctx.startActivity(Intent(ctx, SettingsActivity::class.java)) }
-                Spacer(Modifier.weight(1.4f))
+                TodayCard {
+                    Text("Set your city", style = JannahType.title, color = JannahColors.Ink)
+                    Spacer(Modifier.height(6.dp))
+                    Text("SIRAJ works out prayer times on your phone. It needs your city once.",
+                        style = JannahType.body, color = JannahColors.Muted)
+                    Spacer(Modifier.height(16.dp))
+                    PrimaryPill("Set city") { ctx.startActivity(Intent(ctx, SettingsActivity::class.java)) }
+                }
                 return@Column
             }
 
-            Spacer(Modifier.weight(0.6f))
-            Text(
-                PrayerTone.arabicName[tone] ?: "",
-                fontFamily = AmiriQuran, fontSize = 72.sp, lineHeight = 84.sp, color = Color.White,
-                textAlign = TextAlign.End,
-                // Amiri leaves ~0.06em of side bearing after the last letter; pull it onto the gutter.
-                modifier = Modifier.fillMaxWidth().offset(x = emToDp(72.sp, 0.06f))
-            )
-            val englishLine = buildString {
-                append(SalahTracker.label(currentKey))
-                when {
-                    praying -> append(" · praying")
-                    window?.kind == ProtectedWindow.Kind.NIGHT -> append(" · night")
-                    adhanJustCalled -> append(" · adhan now")
+            // The one thing that matters: the next prayer and how long until it.
+            TodayCard {
+                Text(
+                    if (city.isNotBlank()) "Next prayer \u00B7 $city" else "Next prayer",
+                    style = JannahType.caption, color = JannahColors.Muted
+                )
+                Spacer(Modifier.height(6.dp))
+                val headKey = if (showIqamah) currentKey else (nextKey ?: "fajr")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        SalahTracker.label(headKey) + if (showIqamah) " \u00B7 iqamah" else "",
+                        style = JannahType.title, color = JannahColors.Ink, modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        PrayerTone.arabicName[PrayerTone.of(headKey)] ?: "",
+                        fontFamily = AmiriQuran, fontSize = 26.sp, color = JannahColors.Orange
+                    )
+                }
+                val target = if (showIqamah) iqamahAt else nextAt
+                Text(
+                    if (target != null) countdownText(target, now) else "\u2013",
+                    fontFamily = Barlow, fontSize = 64.sp, lineHeight = 70.sp, fontWeight = FontWeight.Light,
+                    color = JannahColors.Ink,
+                    modifier = Modifier.semantics {
+                        contentDescription = if (target != null) "${SalahTracker.label(headKey)} in ${untilText(target, now)}" else ""
+                    }
+                )
+                val detail = when {
+                    showIqamah -> "Iqamah at your masjid \u00B7 ${clock.format(Date(iqamahAt!!))}"
+                    nextAt != null -> {
+                        val key = nextKey ?: "fajr"
+                        val iq = if (nextKey != null && PrayerProfile.hasIqamahRule(ctx, key))
+                            PrayerProfile.iqamahAt(ctx, key, nextAt, PrayerProfile.dayOf(nextAt)) else null
+                        "Adhan ${clock.format(Date(nextAt))}" + (iq?.let { " \u00B7 Iqamah ${clock.format(Date(it))}" } ?: "")
+                    }
+                    else -> ""
+                }
+                if (detail.isNotBlank()) Text(detail, style = JannahType.body, color = JannahColors.Muted)
+                val from = adhan?.takeIf { it <= now }
+                val to = if (showIqamah) iqamahAt else nextAt
+                if (from != null && to != null && to > from) {
+                    val fraction = ((now - from).toFloat() / (to - from)).coerceIn(0f, 1f)
+                    Spacer(Modifier.height(14.dp))
+                    Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(50)).background(JannahColors.Border)) {
+                        Box(Modifier.fillMaxWidth(fraction).height(5.dp).clip(RoundedCornerShape(50)).background(JannahColors.Orange))
+                    }
                 }
             }
-            Text(
-                englishLine.uppercase(), style = JannahType.eyebrow.copy(fontSize = 14.sp, letterSpacing = 5.sp),
-                color = Color.White.copy(alpha = 0.85f), textAlign = TextAlign.End,
-                // Letter-spacing trails the last letter; shift so the final glyph meets the gutter.
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp).offset(x = emToDp(14.sp, 0.24f))
-            )
-
-            Spacer(Modifier.weight(0.7f))
-            val hero: String
-            val sub: String
-            if (showIqamah) {
-                hero = clock.format(Date(iqamahAt!!))
-                sub = "iqamah at your masjid · in ${untilText(iqamahAt, now)}"
-            } else if (nextAt != null) {
-                hero = countdownText(nextAt, now)
-                sub = "until $nextLabel · ${clock.format(Date(nextAt))}"
-            } else {
-                hero = "–"; sub = ""
-            }
-            Text(hero, style = JannahType.hero, color = Color.White,
-                // Barlow Light's left bearing at 104sp sits ~4dp inside the gutter; align optically.
-                modifier = Modifier.offset(x = emToDp(JannahType.hero.fontSize, -0.04f)).semantics { contentDescription = if (showIqamah) "Iqamah at $hero" else "$sub" })
-            if (sub.isNotBlank()) Text(sub, style = JannahType.body.copy(fontSize = 18.sp), color = Color.White.copy(alpha = 0.85f))
 
             if (shieldOn && (window != null || held > 0)) {
-                Spacer(Modifier.height(18.dp))
                 Row(
-                    Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.12f))
+                    Modifier.clip(RoundedCornerShape(50)).background(JannahColors.OrangeSoft)
                         .clickable { onNavigate("layer") }.padding(horizontal = 14.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(JannahColors.Success))
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(JannahColors.Orange))
                     Spacer(Modifier.width(10.dp))
                     val waiting = when (held) { 0 -> "nothing waiting"; 1 -> "1 notification waiting"; else -> "$held notifications waiting" }
-                    Text("Shield on · $waiting", style = JannahType.bodySmall, color = Color.White)
+                    Text("Shield on \u00B7 $waiting", style = JannahType.bodySmall, color = JannahColors.Ink)
                 }
             }
 
-            Spacer(Modifier.weight(1f))
-            DayLine(times, currentKey, now)
-            Spacer(Modifier.height(26.dp))
+            // The day at a glance.
+            TodayCard(padding = 6.dp) {
+                prayerOrder.forEachIndexed { i, key ->
+                    val isNow = key == currentKey && !(window?.kind == ProtectedWindow.Kind.NIGHT)
+                    val past = (times[key] ?: Long.MAX_VALUE) <= now && !isNow
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .background(if (isNow) JannahColors.OrangeSoft else androidx.compose.ui.graphics.Color.Transparent)
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val color = when { isNow -> JannahColors.Orange; past -> JannahColors.Faint; else -> JannahColors.Ink }
+                        Text(SalahTracker.label(key) + if (isNow && praying) " \u00B7 praying" else "",
+                            style = JannahType.body.copy(fontWeight = if (isNow) FontWeight.SemiBold else FontWeight.Normal),
+                            color = color, modifier = Modifier.weight(1f))
+                        Text(times[key]?.let { clock.format(Date(it)) } ?: "\u2013",
+                            style = JannahType.body.copy(fontWeight = if (isNow) FontWeight.SemiBold else FontWeight.Normal),
+                            color = color)
+                    }
+                    if (i < prayerOrder.lastIndex) HorizontalDivider(color = JannahColors.Divider, modifier = Modifier.padding(horizontal = 14.dp))
+                }
+            }
 
             Row(Modifier.fillMaxWidth().padding(bottom = 22.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                DockButton(if (praying) "I'm\nback" else "Pray\nnow", filled = true) {
+                ActionTile(if (praying) Icons.Default.Check else Icons.Default.PlayArrow, if (praying) "I'm back" else "Pray now", strong = true) {
                     if (praying) PrayNow.stop(ctx) else { LayerSettings.setShieldEnabled(ctx, true); PrayNow.start(ctx) }
                     praying = PrayNow.isActive(ctx)
                     refresh++
                 }
-                DockButton("Write") { onNavigate("notes") }
-                DockButton("Quran") {
+                ActionTile(Icons.Default.Edit, "Write") { onNavigate("notes") }
+                ActionTile(painterResource(R.drawable.ic_tab_quran), "Quran") {
                     if (lastSurah != null) onNavigate("read/${lastSurah.number}/${QuranReaderPrefs.lastAyah(ctx).coerceAtLeast(1)}")
                     else onNavigate("quran")
                 }
-                DockButton("Qibla") { ctx.startActivity(Intent(ctx, QiblaActivity::class.java)) }
-            }
-        }
-    }
-}
-
-/** Converts a fraction of a font size into dp, for optical alignment that scales with text size. */
-@Composable
-private fun emToDp(fontSize: TextUnit, fraction: Float): Dp = with(LocalDensity.current) { (fontSize * fraction).toDp() }
-
-/**
- * The five prayers on one line; the one we are in glows. The first and last dots sit on
- * the page gutters, like the first and last buttons below, and the line runs dot to dot.
- * Labels centre under their dot but never cross the gutters.
- */
-@Composable
-private fun DayLine(times: Map<String, Long>, currentKey: String, now: Long) {
-    val dot = 16.dp
-    Layout(
-        modifier = Modifier.fillMaxWidth(),
-        content = {
-            Box(Modifier.background(Color.White.copy(alpha = 0.25f)))
-            prayerOrder.forEach { key ->
-                val isNow = key == currentKey
-                val past = (times[key] ?: Long.MAX_VALUE) <= now
-                Box(Modifier.size(dot), contentAlignment = Alignment.Center) {
-                    if (isNow) Box(Modifier.size(dot).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)))
-                    Box(Modifier.size(if (isNow) 10.dp else 8.dp).clip(CircleShape)
-                        .background(if (isNow) Color.White else Color.White.copy(alpha = if (past) 0.55f else 0.4f)))
-                }
-            }
-            prayerOrder.forEach { key ->
-                val isNow = key == currentKey
-                Text(SalahTracker.label(key), style = JannahType.micro.copy(fontWeight = if (isNow) FontWeight.SemiBold else FontWeight.Normal),
-                    color = Color.White.copy(alpha = if (isNow) 1f else 0.7f))
-            }
-        }
-    ) { measurables, constraints ->
-        val width = constraints.maxWidth
-        val dotPx = dot.roundToPx()
-        val gap = 8.dp.roundToPx()
-        val span = (width - dotPx).coerceAtLeast(0)
-        val line = measurables[0].measure(Constraints.fixed(span, 1.5.dp.roundToPx().coerceAtLeast(1)))
-        val dots = measurables.subList(1, 6).map { it.measure(Constraints()) }
-        val labels = measurables.subList(6, 11).map { it.measure(Constraints()) }
-        val labelHeight = labels.maxOf { it.height }
-        fun centerX(i: Int) = dotPx / 2 + span * i / 4
-        layout(width, dotPx + gap + labelHeight) {
-            line.place(dotPx / 2, (dotPx - line.height) / 2)
-            dots.forEachIndexed { i, p -> p.place(centerX(i) - p.width / 2, 0) }
-            labels.forEachIndexed { i, p ->
-                p.place((centerX(i) - p.width / 2).coerceIn(0, (width - p.width).coerceAtLeast(0)), dotPx + gap)
+                ActionTile(Icons.Default.LocationOn, "Qibla") { ctx.startActivity(Intent(ctx, QiblaActivity::class.java)) }
             }
         }
     }
 }
 
 @Composable
-private fun DockButton(label: String, filled: Boolean = false, onClick: () -> Unit) {
-    Box(
-        Modifier.size(68.dp).clip(CircleShape)
-            .background(if (filled) Color.White else Color.Transparent)
-            .border(1.5.dp, if (filled) Color.White else Color.White.copy(alpha = 0.45f), CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
+private fun TodayCard(padding: Dp = 18.dp, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(JannahColors.Card)
+            .border(1.dp, JannahColors.Border, RoundedCornerShape(22.dp)).padding(padding),
+        content = content
+    )
+}
+
+@Composable
+private fun PrimaryPill(label: String, onClick: () -> Unit) {
+    Text(label, style = JannahType.button, color = JannahColors.OnOrange,
+        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(JannahColors.Orange).clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 12.dp))
+}
+
+@Composable
+private fun ActionTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, strong: Boolean = false, onClick: () -> Unit) =
+    ActionTile(androidx.compose.ui.graphics.vector.rememberVectorPainter(icon), label, strong, onClick)
+
+@Composable
+private fun ActionTile(icon: androidx.compose.ui.graphics.painter.Painter, label: String, strong: Boolean = false, onClick: () -> Unit) {
+    Column(
+        Modifier.width(76.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(label, fontFamily = Barlow, fontSize = 13.sp, lineHeight = 15.sp, textAlign = TextAlign.Center,
-            fontWeight = if (filled) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (filled) Color(0xFF140D0A) else Color.White)
+        Box(
+            Modifier.size(54.dp).clip(RoundedCornerShape(18.dp))
+                .background(if (strong) JannahColors.Orange else JannahColors.OrangeSoft),
+            contentAlignment = Alignment.Center
+        ) {
+            androidx.compose.material3.Icon(icon, contentDescription = null,
+                tint = if (strong) JannahColors.OnOrange else JannahColors.Orange, modifier = Modifier.size(24.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(label, style = JannahType.caption, color = JannahColors.Body)
     }
 }
 

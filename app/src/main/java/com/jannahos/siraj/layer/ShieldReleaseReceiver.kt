@@ -72,7 +72,7 @@ class ShieldReleaseReceiver : BroadcastReceiver() {
             )
             val n = NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat_prayer)
-                .setColor(Color.parseColor("#C2410C"))
+                .setColor(Color.parseColor("#1F9E73"))
                 .setContentTitle(if (parked != null) "Back to: ${parked.text}" else "While you prayed")
                 .setContentText(text)
                 // Your own next step first, then everyone else's messages.
@@ -155,7 +155,7 @@ object PrayNow {
         }
         val n = NotificationCompat.Builder(context, ShieldReleaseReceiver.CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_prayer)
-            .setColor(Color.parseColor("#C2410C"))
+            .setColor(Color.parseColor("#1F9E73"))
             .setContentTitle(title)
             .setContentText(body)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

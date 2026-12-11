@@ -35,8 +35,8 @@ class TahajjudAlarmActivity : ComponentActivity() {
             var tapCount by remember { mutableIntStateOf(0) }
             
             // Deep dark mode background
-            val bgColor = Color(0xFF141210)
-            val textColor = Color(0xFFF3EFE6)
+            val bgColor = com.jannahos.ui.theme.JannahColors.Cream
+            val textColor = com.jannahos.ui.theme.JannahColors.Ink
             val accentColor = JannahColors.Orange
 
             Column(

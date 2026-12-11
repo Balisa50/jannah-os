@@ -92,7 +92,7 @@ class FocusEndReceiver : BroadcastReceiver() {
         val release = intent.getLongExtra("release", iqamah)
         val n = NotificationCompat.Builder(context, PrayerNotifications.ALERT_CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_prayer)
-            .setColor(Color.parseColor("#C2410C"))
+            .setColor(Color.parseColor("#1F9E73"))
             .setContentTitle("Time to go · $prayer")
             .setContentText("Iqamah at ${android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(iqamah))}. Park your work and go.")
             .setCategory(NotificationCompat.CATEGORY_ALARM)

@@ -98,7 +98,7 @@ object DailyTerms {
         val id = if (kind == Kind.MORNING) MORNING_ID else EVENING_ID
         val b = NotificationCompat.Builder(c, ShieldReleaseReceiver.CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_prayer)
-            .setColor(Color.parseColor("#C2410C"))
+            .setColor(Color.parseColor("#1F9E73"))
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))

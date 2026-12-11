@@ -3,35 +3,36 @@ package com.jannahos.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * SIRAJ runs on a dark, warm base. The token names are older than the palette
- * (Cream was once the light canvas); they now hold the dark values so every screen
- * moved to the new direction at once. Read Cream as "canvas" and Ink as "text".
+ * SIRAJ palette: cool neutral near-black surfaces and a single calm green accent.
+ * No warm browns, no gradients. Token names are older than the palette (Cream was
+ * once the light canvas, Orange the old accent); read Cream as "canvas", Ink as
+ * "text" and Orange as "accent".
  */
 object JannahColors {
 
-    // Canvas: warm near-black, never pure black.
-    val Cream      = Color(0xFF0C0A09)
-    val Card       = Color(0xFF171311)
-    val Surface    = Color(0xFF14110F)
-    val SurfaceAlt = Color(0xFF1F1A17)
+    // Canvas and surfaces: neutral, slightly cool, never pure black.
+    val Cream      = Color(0xFF0D0F12)
+    val Card       = Color(0xFF161A1F)
+    val Surface    = Color(0xFF14171B)
+    val SurfaceAlt = Color(0xFF1C2127)
 
-    // Ember accent, lifted for contrast on the dark base.
-    val Orange     = Color(0xFFE0743A)
-    val OrangeSoft = Color(0xFF2A1A12)
-    val OrangeDeep = Color(0xFFF2A24A)   // used for eyebrows and small labels
+    // Accent: one calm green.
+    val Orange     = Color(0xFF2FBF8F)
+    val OrangeSoft = Color(0xFF123528)
+    val OrangeDeep = Color(0xFF5FD3AA)   // labels and small accents on dark
 
-    // Text: warm off-white down to faint.
-    val Ink    = Color(0xFFF5EFE8)
-    val Body   = Color(0xFFD9CFC5)
-    val Muted  = Color(0xFF9A8F86)
-    val Faint  = Color(0xFF675E57)
+    // Text.
+    val Ink    = Color(0xFFF2F4F5)
+    val Body   = Color(0xFFC9CFD6)
+    val Muted  = Color(0xFF9AA3AD)
+    val Faint  = Color(0xFF5E6670)
 
-    val Border  = Color(0xFF2E2723)
-    val Divider = Color(0xFF221C19)
+    val Border  = Color(0xFF232931)
+    val Divider = Color(0xFF1B2026)
 
     val Success  = Color(0xFF7EE2A8)
     val Danger   = Color(0xFFF08070)
-    val OnOrange = Color(0xFF140D0A)
+    val OnOrange = Color(0xFF06140F)
 
     // Legacy aliases
     val Void = Cream; val Deep = Cream; val Elevated = Card

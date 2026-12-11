@@ -1,28 +1,23 @@
 package com.jannahos.ui.theme
 
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 
 /**
- * The app breathes with the day: the canvas takes the colour of the current prayer.
- * Fajr dawn grey, Dhuhr high sky, Asr amber, Maghrib red, Isha night blue.
- * Every stop is dark enough at the bottom that white text stays readable.
+ * One flat canvas for every prayer: the time of day is shown in words and numbers,
+ * not by tinting the screen. The enum stays so callers can still ask for a prayer's
+ * Arabic name; every tone draws the same neutral canvas with the green accent.
  */
 enum class PrayerTone(val glow: Color, val mid: Color, val base: Color, val accent: Color) {
-    Fajr(Color(0xFF8A93A6), Color(0xFF3B4253), Color(0xFF101218), Color(0xFFC9D3E6)),
-    Dhuhr(Color(0xFF5FA7C9), Color(0xFF1F5672), Color(0xFF0A1A24), Color(0xFFBFE6F5)),
-    Asr(Color(0xFFF2A24A), Color(0xFFC2410C), Color(0xFF5B1D0A), Color(0xFFFFD9A8)),
-    Maghrib(Color(0xFFE5574A), Color(0xFF8E1B2C), Color(0xFF2A0710), Color(0xFFFFC2B8)),
-    Isha(Color(0xFF2A2F66), Color(0xFF12142E), Color(0xFF07070F), Color(0xFFB9C0FF));
+    Fajr(JannahColors.Orange, JannahColors.Cream, JannahColors.Cream, JannahColors.OrangeDeep),
+    Dhuhr(JannahColors.Orange, JannahColors.Cream, JannahColors.Cream, JannahColors.OrangeDeep),
+    Asr(JannahColors.Orange, JannahColors.Cream, JannahColors.Cream, JannahColors.OrangeDeep),
+    Maghrib(JannahColors.Orange, JannahColors.Cream, JannahColors.Cream, JannahColors.OrangeDeep),
+    Isha(JannahColors.Orange, JannahColors.Cream, JannahColors.Cream, JannahColors.OrangeDeep);
 
-    /** Radial wash from the top corner, like light coming in at that hour. */
-    fun brush(width: Float, height: Float, fromLeft: Boolean = this == Isha || this == Fajr): Brush =
-        Brush.radialGradient(
-            colorStops = arrayOf(0f to glow, 0.45f to mid, 1f to base),
-            center = Offset(if (fromLeft) width * 0.2f else width * 0.8f, 0f),
-            radius = maxOf(width, height) * 1.05f
-        )
+    @Suppress("UNUSED_PARAMETER")
+    fun brush(width: Float, height: Float, fromLeft: Boolean = false): Brush = SolidColor(base)
 
     companion object {
         /** Maps a prayer name ("Fajr", "Sunrise", "Dhuhr", "Jumu'ah", ...) to its tone. */

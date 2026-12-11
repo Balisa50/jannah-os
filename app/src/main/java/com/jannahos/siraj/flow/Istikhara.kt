@@ -124,7 +124,7 @@ class IstikharaReceiver : BroadcastReceiver() {
         val text = "After $prayer: two rak'ahs, then the du'a, naming “$matter”. Tap for the du'a."
         val n = NotificationCompat.Builder(context, ShieldReleaseReceiver.CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_prayer)
-            .setColor(Color.parseColor("#C2410C"))
+            .setColor(Color.parseColor("#1F9E73"))
             .setContentTitle("Istikhara")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))

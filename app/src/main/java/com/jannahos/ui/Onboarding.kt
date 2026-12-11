@@ -37,9 +37,6 @@ import com.jannahos.ui.theme.*
 
 private val Amiri = FontFamily(Font(R.font.amiri_quran))
 
-/** Onboarding walks through a day: each step is lit like the next prayer. */
-private val stepTones = listOf(PrayerTone.Fajr, PrayerTone.Dhuhr, PrayerTone.Asr, PrayerTone.Maghrib)
-
 @Composable
 fun OnboardingFlow(onDone: () -> Unit) {
     val ctx = LocalContext.current
@@ -64,13 +61,7 @@ fun OnboardingFlow(onDone: () -> Unit) {
         return
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(JannahColors.Cream)) {
-        val density = LocalDensity.current
-        val w = with(density) { maxWidth.toPx() }
-        val h = with(density) { maxHeight.toPx() }
-        Crossfade(targetState = stepTones[step.coerceIn(0, 3)], animationSpec = tween(700), label = "tone") { tone ->
-            Box(Modifier.fillMaxSize().background(tone.brush(w, h)))
-        }
+    Box(Modifier.fillMaxSize().background(JannahColors.Cream)) {
         GirihPattern(Modifier.fillMaxSize())
 
         Column(
@@ -80,7 +71,7 @@ fun OnboardingFlow(onDone: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 repeat(4) { i ->
                     Box(Modifier.size(if (i == step) 24.dp else 6.dp, 6.dp).clip(CircleShape)
-                        .background(Color.White.copy(alpha = if (i <= step) 1f else 0.35f)))
+                        .background(if (i <= step) JannahColors.Orange else JannahColors.Border))
                 }
             }
 
@@ -104,7 +95,7 @@ fun OnboardingFlow(onDone: () -> Unit) {
             }
 
             Box(
-                modifier = Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(50)).background(Color.White)
+                modifier = Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(18.dp)).background(JannahColors.Orange)
                     .pressClickable {
                         if (step == 3) showCityPicker = true
                         else step++
@@ -113,12 +104,12 @@ fun OnboardingFlow(onDone: () -> Unit) {
             ) {
                 Text(
                     when (step) { 0 -> "Begin"; 3 -> "Choose my city"; else -> "Continue" },
-                    style = JannahType.button.copy(fontSize = 16.sp), color = Color(0xFF140D0A)
+                    style = JannahType.button.copy(fontSize = 16.sp), color = com.jannahos.ui.theme.JannahColors.OnOrange
                 )
             }
             if (step > 0) {
                 Text(
-                    "Back", style = JannahType.button, color = Color.White.copy(alpha = 0.75f), textAlign = TextAlign.Center,
+                    "Back", style = JannahType.button, color = JannahColors.Muted, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(50))
                         .pressClickable { step-- }.padding(vertical = 12.dp)
                 )
@@ -133,47 +124,56 @@ fun OnboardingFlow(onDone: () -> Unit) {
 @Composable
 private fun Welcome() {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-        Text("سِرَاج", fontFamily = Amiri, fontSize = 88.sp, lineHeight = 110.sp, color = Color.White,
+        Text("سِرَاج", fontFamily = Amiri, fontSize = 88.sp, lineHeight = 110.sp, color = JannahColors.Orange,
             textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
-        Text("SIRAJ", style = JannahType.eyebrow.copy(fontSize = 16.sp, letterSpacing = 8.sp), color = Color.White,
+        Text("SIRAJ", style = JannahType.eyebrow.copy(fontSize = 16.sp, letterSpacing = 8.sp), color = JannahColors.Muted,
             textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(48.dp))
         Text("A lamp for your day,\narranged around salah.", style = JannahType.display.copy(fontWeight = FontWeight.Light),
-            color = Color.White)
+            color = JannahColors.Ink)
     }
 }
 
 @Composable
 private fun OutsideTheApp() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
-        Text("It works where\nyou already are.", style = JannahType.display.copy(fontWeight = FontWeight.Light), color = Color.White)
+        Text("It works where\nyou already are.", style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink)
         Spacer(Modifier.height(32.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
-            Line("Pray now, from anywhere", "A home-screen button and a quick tile. Notifications wait while you pray.")
-            Line("Speak, from any app", "Hold the home button and ask. Religious answers come with their sources.")
-            Line("Summon an ayah into any chat", "Type 2:255, select it, tap SIRAJ.")
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Line(androidx.compose.material.icons.Icons.Default.Notifications, "Prayer on your lock screen", "A live countdown to adhan and iqamah, and a strong buzz 15 minutes before.")
+            Line(androidx.compose.material.icons.Icons.Default.PlayArrow, "Pray now, from anywhere", "A quick tile and a home-screen button. Notifications wait while you pray.")
+            Line(androidx.compose.material.icons.Icons.Default.Edit, "Quran and hadith in any app", "Select 2:255 in any chat, tap SIRAJ, and the ayah drops in.")
         }
         Spacer(Modifier.height(32.dp))
         Text("No streaks. No scores. Nothing leaves your phone unless you choose.",
-            style = JannahType.bodySmall, color = Color.White.copy(alpha = 0.8f))
+            style = JannahType.bodySmall, color = JannahColors.Muted)
     }
 }
 
 @Composable
-private fun Line(title: String, desc: String) {
-    Column {
-        Text(title, style = JannahType.body.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold), color = Color.White)
-        Spacer(Modifier.height(2.dp))
-        Text(desc, style = JannahType.bodySmall, color = Color.White.copy(alpha = 0.78f))
+private fun Line(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, desc: String) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(JannahColors.Card).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(JannahColors.OrangeSoft), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Icon(icon, contentDescription = null, tint = JannahColors.Orange, modifier = Modifier.size(22.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = JannahType.body.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold), color = JannahColors.Ink)
+            Spacer(Modifier.height(2.dp))
+            Text(desc, style = JannahType.bodySmall, color = JannahColors.Muted)
+        }
     }
 }
 
 @Composable
 private fun AskName(current: String, onChange: (String) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
-        Text("What should\nSIRAJ call you?", style = JannahType.display.copy(fontWeight = FontWeight.Light), color = Color.White)
+        Text("What should\nSIRAJ call you?", style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink)
         Spacer(Modifier.height(8.dp))
-        Text("Optional. It stays on this phone.", style = JannahType.bodySmall, color = Color.White.copy(alpha = 0.78f))
+        Text("Optional. It stays on this phone.", style = JannahType.bodySmall, color = JannahColors.Muted)
         Spacer(Modifier.height(28.dp))
         OutlinedTextField(
             value = current, onValueChange = onChange, label = { Text("Name") },
@@ -183,9 +183,9 @@ private fun AskName(current: String, onChange: (String) -> Unit) {
             shape = RoundedCornerShape(16.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                focusedBorderColor = Color.White, unfocusedBorderColor = Color.White.copy(alpha = 0.5f),
-                focusedLabelColor = Color.White, unfocusedLabelColor = Color.White.copy(alpha = 0.7f),
-                cursorColor = Color.White
+                focusedBorderColor = JannahColors.Orange, unfocusedBorderColor = JannahColors.Border,
+                focusedLabelColor = JannahColors.Orange, unfocusedLabelColor = JannahColors.Muted,
+                cursorColor = JannahColors.Orange
             )
         )
     }
@@ -194,11 +194,11 @@ private fun AskName(current: String, onChange: (String) -> Unit) {
 @Composable
 private fun AskLocation() {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-        Text("Where do\nyou pray?", style = JannahType.display.copy(fontWeight = FontWeight.Light), color = Color.White)
+        Text("Where do\nyou pray?", style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink)
         Spacer(Modifier.height(16.dp))
         Text("Pick your city once. SIRAJ works out every prayer time on your phone and never tracks where you go.",
-            style = JannahType.body, color = Color.White.copy(alpha = 0.85f))
+            style = JannahType.body, color = JannahColors.Body)
         Spacer(Modifier.height(10.dp))
-        Text("You can set your masjid's iqamah times later.", style = JannahType.bodySmall, color = Color.White.copy(alpha = 0.7f))
+        Text("You can set your masjid's iqamah times later.", style = JannahType.bodySmall, color = JannahColors.Muted)
     }
 }

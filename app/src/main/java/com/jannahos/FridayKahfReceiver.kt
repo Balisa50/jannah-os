@@ -47,7 +47,7 @@ class FridayKahfReceiver : BroadcastReceiver() {
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setColor(android.graphics.Color.parseColor("#C2410C"))
+            .setColor(android.graphics.Color.parseColor("#1F9E73"))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
