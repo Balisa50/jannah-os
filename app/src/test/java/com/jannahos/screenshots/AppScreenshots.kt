@@ -119,12 +119,12 @@ class AppScreenshots {
 
     @Test fun permissions() = shoot("02_permissions") { PermissionSetupScreen(onAllSet = {}) }
 
-    @Test fun todayAtEachPrayer() {
-        for (key in listOf("fajr", "dhuhr", "asr", "maghrib", "isha")) {
-            atPrayer(key)
-            shoot("03_today_$key") { HomeScreen(onOpenSettings = {}) }
-        }
-    }
+    private fun today(key: String) { atPrayer(key); shoot("03_today_$key") { HomeScreen(onOpenSettings = {}) } }
+    @Test fun todayFajr() = today("fajr")
+    @Test fun todayDhuhr() = today("dhuhr")
+    @Test fun todayAsr() = today("asr")
+    @Test fun todayMaghrib() = today("maghrib")
+    @Test fun todayIsha() = today("isha")
 
     @Test fun settings() = shootActivity("04_settings", SettingsActivity::class.java)
 
