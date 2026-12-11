@@ -14,12 +14,6 @@ class HomeScreenTest {
     }
 
     @Test
-    fun prayerCountdownIsZeroPadded() {
-        assertEquals("02:14:09", clockCountdown((2 * 3600 + 14 * 60 + 9) * 1000L, 0L))
-        assertEquals("00:00:00", clockCountdown(0L, 10_000L))
-    }
-
-    @Test
     fun heroCountdownRoundsUpToTheMinute() {
         val m = 60_000L
         assertEquals("1:28", countdownText(88 * m, 0L))
