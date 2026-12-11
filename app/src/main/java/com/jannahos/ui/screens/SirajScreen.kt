@@ -142,13 +142,23 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
             Character.UnicodeScript.of(it.code) == Character.UnicodeScript.ARABIC
         }
         val locale = if (hasArabic) Locale.forLanguageTag("ar") else Locale.getDefault()
-        val offlineVoice = textToSpeech.voices.orEmpty().firstOrNull { voice ->
-            voice.locale.language == locale.language && !voice.isNetworkConnectionRequired
-        }
+        // Prefer a listed offline voice; otherwise the engine's default voice for the language,
+        // as long as it also works offline (many phones don't list voices individually).
+        val offlineVoice = runCatching {
+            textToSpeech.voices.orEmpty().firstOrNull { voice ->
+                voice.locale.language == locale.language && !voice.isNetworkConnectionRequired
+            } ?: run {
+                val ok = textToSpeech.setLanguage(locale)
+                textToSpeech.voice?.takeIf {
+                    ok >= TextToSpeech.LANG_AVAILABLE && it.locale.language == locale.language && !it.isNetworkConnectionRequired
+                }
+            }
+        }.getOrNull()
         if (offlineVoice == null) {
+            val language = locale.getDisplayLanguage(Locale.ENGLISH).ifBlank { "this language" }
             messages.add(
                 SirajMessage(
-                    "No offline voice is installed for this response language. Install offline voice data in Android settings; SIRAJ will not switch to a network voice.",
+                    "Reading aloud needs a $language voice on this phone. Add one in Settings, Text-to-speech, then try Listen again.",
                     false
                 )
             )

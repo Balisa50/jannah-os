@@ -85,14 +85,20 @@ class OpenAiCompatibleProvider(private val context: Context) {
             }
 
             if (status !in 200..299) {
+                // The provider's own explanation (e.g. "model ... has been decommissioned") is
+                // far more useful than a status code; show it, trimmed, after our summary.
+                val detail = runCatching {
+                    JSONObject(body).optJSONObject("error")?.optString("message").orEmpty()
+                }.getOrDefault("").replace(Regex("\\s+"), " ").trim().take(240)
+                val summary = when (status) {
+                    401, 403 -> "The AI provider rejected the credential. Check the key and provider access."
+                    404 -> "The AI provider couldn't find that model or endpoint. Check the Model ID in You, AI provider."
+                    429 -> "The AI provider is rate-limiting requests. Try again later."
+                    in 500..599 -> "The AI provider is temporarily unavailable."
+                    else -> "The AI provider returned HTTP " + status + "."
+                }
                 return@withContext SirajInferenceResult.Failure(
-                    when (status) {
-                        401, 403 -> "The AI provider rejected the credential. Check the key and provider access."
-                        404 -> "The AI model or chat-completions endpoint was not found."
-                        429 -> "The AI provider is rate-limiting requests. Try again later."
-                        in 500..599 -> "The AI provider is temporarily unavailable."
-                        else -> "The AI provider returned HTTP " + status + "."
-                    }
+                    if (detail.isNotBlank()) "$summary\nProvider says: $detail" else summary
                 )
             }
 
