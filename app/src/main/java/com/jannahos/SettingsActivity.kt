@@ -148,11 +148,6 @@ private fun SettingsScreen(onBack: () -> Unit) {
                 }
             )
         }
-        var nextCard by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(NextPrayerCard.enabled(ctx)) }
-        ListRow("Countdown on lock screen", "Always shows the next prayer and time left. Silent.", nextCard) {
-            nextCard = !nextCard
-            NextPrayerCard.setEnabled(ctx, nextCard)
-        }
         // Salah lock: every app is covered from adhan until the prayer window ends.
         var lockOn by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(SalahLock.enabled(ctx)) }
         var lockMinutes by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(SalahLock.minutes(ctx)) }
@@ -185,12 +180,33 @@ private fun SettingsScreen(onBack: () -> Unit) {
                 confirmButton = { androidx.compose.material3.TextButton(onClick = { pickingMinutes = false }) { Text("Close") } }
             )
         }
-        ListRow("Test the prayer alert", "Shows the lock-screen card and vibrates now") {
+        // Android 14+ may need this switched on for the prayer screen to appear when locked.
+        if (android.os.Build.VERSION.SDK_INT >= 34) {
+            val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+            if (nm != null && !nm.canUseFullScreenIntent()) {
+                ListRow("Show the prayer screen when locked", "Allow full-screen alerts so adhan lights up your phone") {
+                    runCatching {
+                        ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                            android.net.Uri.parse("package:${ctx.packageName}")))
+                    }
+                }
+            }
+        }
+        ListRow("Test the prayer alert", "Fires in 10 seconds: lock your phone and watch it appear") {
             val intent = Intent(ctx, PrayerReminderReceiver::class.java).apply {
                 putExtra("prayer", "Fajr (Test)")
                 putExtra("type", "test")
             }
-            ctx.sendBroadcast(intent)
+            val pi = android.app.PendingIntent.getBroadcast(ctx, 7302, intent,
+                android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+            val am = ctx.getSystemService(android.app.AlarmManager::class.java)
+            val at = System.currentTimeMillis() + 10_000L
+            runCatching {
+                if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms())
+                    am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi)
+                else am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi)
+            }
+            android.widget.Toast.makeText(ctx, "Lock your phone now. The test alert comes in 10 seconds.", android.widget.Toast.LENGTH_LONG).show()
         }
 
         com.jannahos.ui.kit.SectionLabel("System")

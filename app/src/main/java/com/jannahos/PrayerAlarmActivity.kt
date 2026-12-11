@@ -40,19 +40,15 @@ class PrayerAlarmActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
-            val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
-            keyguardManager.requestDismissKeyguard(this, null)
         } else {
             window.addFlags(
                 WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON or
-                WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD
+                WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
             )
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         val prayer = intent.getStringExtra("prayer") ?: "Fajr"
-        startVibration()
 
         setContent {
             JannahTheme {
@@ -76,12 +72,11 @@ class PrayerAlarmActivity : ComponentActivity() {
                             .pressClickable { stopVibration(); finishAndRemoveTask() },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("I am awake", style = JannahType.button, color = JannahColors.OnOrange, fontSize = 18.sp)
+                        Text("I'm going to pray", style = JannahType.button, color = JannahColors.OnOrange, fontSize = 18.sp)
                     }
                     Spacer(Modifier.height(24.dp))
                     Text("Dismiss", style = JannahType.caption, color = Color.White.copy(alpha = 0.5f), modifier = Modifier.pressClickable {
-                        tapCount++
-                        if (tapCount >= 5) { stopVibration(); finishAndRemoveTask() }
+                        stopVibration(); finishAndRemoveTask()
                     }.padding(16.dp))
                 }
             }
@@ -107,6 +102,7 @@ class PrayerAlarmActivity : ComponentActivity() {
 
     private fun stopVibration() {
         vibrator?.cancel()
+        PrayerVibration.stop(this)
         // Clear the notification when the alarm is dismissed
         val notificationId = intent.getIntExtra("notification_id", -1)
         if (notificationId >= 0) {

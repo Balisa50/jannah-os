@@ -13,8 +13,6 @@ class PrayerReminderReceiver : BroadcastReceiver() {
 
         // Keep the next day's alarms armed as today's alarms are delivered.
         runCatching { PrayerReminderScheduler.scheduleNextDay(context) }
-        // The lock-screen countdown moves on to the coming prayer.
-        runCatching { NextPrayerCard.refresh(context) }
 
         val adhanAt = intent.getLongExtra(EXTRA_ADHAN_AT, 0L)
         val iqamahAt = intent.getLongExtra(EXTRA_IQAMAH_AT, 0L)
@@ -25,7 +23,8 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                 PrayerVibration.play(context, PrayerVibration.Strength.FULL)
                 PrayerNotifications.post(
                     context, prayer, PrayerNotifications.Stage.TEST, 0L, 0L,
-                    openApp, id = notificationId + 9
+                    openApp, id = notificationId + 9,
+                    fullScreen = openIntent(context, PrayerAlarmActivity::class.java, "Fajr", notificationId + 9)
                 )
             }
 
@@ -41,7 +40,8 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                 run {
                     PrayerVibration.play(context, PrayerVibration.Strength.FULL)
                     PrayerNotifications.post(
-                        context, prayer, PrayerNotifications.Stage.ADHAN, adhanAt, iqamahAt, openApp
+                        context, prayer, PrayerNotifications.Stage.ADHAN, adhanAt, iqamahAt, openApp,
+                        fullScreen = openIntent(context, PrayerAlarmActivity::class.java, prayer, notificationId)
                     )
                     // Salah lock (if switched on): cover every app until the prayer window ends.
                     SalahLock.startIfEnabled(context, prayer, adhanAt)
@@ -61,7 +61,8 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                 // high-priority notification; the user opens the alarm screen explicitly.
                 PrayerNotifications.post(
                     context, prayer, PrayerNotifications.Stage.IQAMAH, adhanAt, iqamahAt,
-                    openIntent(context, PrayerAlarmActivity::class.java, prayer, notificationId)
+                    openIntent(context, PrayerAlarmActivity::class.java, prayer, notificationId),
+                    fullScreen = openIntent(context, PrayerAlarmActivity::class.java, prayer, notificationId)
                 )
             }
         }

@@ -14,6 +14,5 @@ object ScheduleRestorer {
         val appContext = context.applicationContext
 
         runCatching { PrayerReminderScheduler.scheduleAllForToday(appContext) }
-        runCatching { NextPrayerCard.refresh(appContext) }
     }
 }

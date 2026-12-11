@@ -76,7 +76,8 @@ object PrayerNotifications {
         iqamahAt: Long,
         contentIntent: PendingIntent?,
         id: Int = notificationId(prayer),
-        note: String? = null
+        note: String? = null,
+        fullScreen: PendingIntent? = null
     ) {
         if (!NotificationAccess.canPost(context)) return
         ensureChannels(context)
@@ -119,6 +120,8 @@ object PrayerNotifications {
                     }
                     content.timeoutMs?.let { setTimeoutAfter(it) }
                     contentIntent?.let { setContentIntent(it) }
+                    // At adhan and iqamah the prayer screen lights up the phone, even when locked.
+                    fullScreen?.let { setFullScreenIntent(it, true) }
                     // Swiping the card away stops its vibration.
                     setDeleteIntent(PendingIntent.getBroadcast(
                         context, id + 60, Intent(context, StopVibrationReceiver::class.java),
