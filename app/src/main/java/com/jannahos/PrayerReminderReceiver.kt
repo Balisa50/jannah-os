@@ -41,6 +41,8 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                     PrayerNotifications.post(
                         context, prayer, PrayerNotifications.Stage.ADHAN, adhanAt, iqamahAt, openApp
                     )
+                    // Salah lock (if switched on): cover every app until the prayer window ends.
+                    SalahLock.startIfEnabled(context, prayer, adhanAt)
                 }
             }
 

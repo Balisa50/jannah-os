@@ -148,6 +148,38 @@ private fun SettingsScreen(onBack: () -> Unit) {
                 }
             )
         }
+        // Salah lock: every app is covered from adhan until the prayer window ends.
+        var lockOn by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(SalahLock.enabled(ctx)) }
+        var lockMinutes by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(SalahLock.minutes(ctx)) }
+        var pickingMinutes by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        ListRow("Lock my phone at salah", "From adhan, every app is covered for $lockMinutes minutes. Hold 5 seconds for an emergency.", lockOn) {
+            lockOn = !lockOn
+            SalahLock.setEnabled(ctx, lockOn)
+            // The cover needs "Display over other apps"; ask for it when switching on.
+            if (lockOn && !SalahLock.canCover(ctx)) ctx.startActivity(SalahLock.overlaySettings(ctx))
+        }
+        if (lockOn) {
+            ListRow("Lock length", "$lockMinutes minutes after adhan") { pickingMinutes = true }
+            ListRow("Try the lock for 1 minute", "See what it looks like") {
+                SalahLock.start(ctx, "Test", System.currentTimeMillis() + 60_000L)
+            }
+        }
+        if (pickingMinutes) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { pickingMinutes = false },
+                title = { Text("Lock length") },
+                text = {
+                    Column {
+                        SalahLock.DURATIONS.forEach { m ->
+                            Text("$m minutes", style = com.jannahos.ui.theme.JannahType.body,
+                                color = if (m == lockMinutes) com.jannahos.ui.theme.JannahColors.Orange else com.jannahos.ui.theme.JannahColors.Ink,
+                                modifier = Modifier.fillMaxWidth().clickable { lockMinutes = m; SalahLock.setMinutes(ctx, m); pickingMinutes = false }.padding(vertical = 12.dp))
+                        }
+                    }
+                },
+                confirmButton = { androidx.compose.material3.TextButton(onClick = { pickingMinutes = false }) { Text("Close") } }
+            )
+        }
         ListRow("Test the prayer alert", "Shows the lock-screen card and vibrates now") {
             val intent = Intent(ctx, PrayerReminderReceiver::class.java).apply {
                 putExtra("prayer", "Fajr (Test)")
