@@ -21,3 +21,5 @@ keystore.properties
 .env
 .env.*
 !.env.example
+# Fixed debug signing key (not secret; see app/build.gradle.kts)
+!app/siraj-debug.p12

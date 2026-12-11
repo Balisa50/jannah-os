@@ -56,6 +56,8 @@ android {
         targetSdk = 36
         versionCode = 2
         versionName = "1.0.1"
+        // End-to-end journey tests on an emulator (androidTest/, run by .github/workflows/e2e.yml).
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // 81 MB of Mushaf page images ship as an on-demand Play asset pack (see :mushaf_pack).
@@ -68,6 +70,15 @@ android {
     }
 
     signingConfigs {
+        // One fixed debug key for every test build, so each new APK installs over the last.
+        // Not a secret: debug keys only sign test builds (the release key lives elsewhere).
+        getByName("debug") {
+            storeFile = file("siraj-debug.p12")
+            storeType = "pkcs12"
+            storePassword = "android"
+            keyAlias = "siraj-debug"
+            keyPassword = "android"
+        }
         if (releaseSigningAvailable) {
             create("release") {
                 storeFile = file(releaseStorePath!!)
@@ -101,6 +112,7 @@ android {
     }
 
     testOptions {
+        animationsDisabled = true
         unitTests {
             isIncludeAndroidResources = true
         }
@@ -138,6 +150,10 @@ dependencies {
     implementation("androidx.media3:media3-database:1.5.1")
 
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:rules:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
 
     // Screenshot tests (JVM, no emulator): ./gradlew testDebugUnitTest -Pscreenshots
     testImplementation("org.robolectric:robolectric:4.14.1")
