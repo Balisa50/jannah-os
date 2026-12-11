@@ -114,7 +114,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
     var refresh by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         while (true) {
-            delay(15_000)
+            delay(1_000)
             now = com.jannahos.SirajClock.now()
         }
     }
@@ -201,8 +201,8 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                 }
                 val target = if (showIqamah) iqamahAt else nextAt
                 Text(
-                    if (target != null) countdownText(target, now) else "\u2013",
-                    fontFamily = Barlow, fontSize = 64.sp, lineHeight = 70.sp, fontWeight = FontWeight.Light,
+                    if (target != null) com.jannahos.SalahClock.hms(target - now) else "\u2013",
+                    fontFamily = Barlow, fontSize = 58.sp, lineHeight = 66.sp, fontWeight = FontWeight.Light,
                     color = JannahColors.Ink,
                     modifier = Modifier.semantics {
                         contentDescription = if (target != null) "${SalahTracker.label(headKey)} in ${untilText(target, now)}" else ""

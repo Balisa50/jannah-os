@@ -41,6 +41,7 @@ object SalahScheduler {
 
             mapOf(
                 "fajr" to prayerTimes.fajr.time,
+                "sunrise" to prayerTimes.sunrise.time,
                 "dhuhr" to prayerTimes.dhuhr.time,
                 "asr" to prayerTimes.asr.time,
                 "maghrib" to prayerTimes.maghrib.time,

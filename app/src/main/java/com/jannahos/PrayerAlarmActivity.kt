@@ -49,10 +49,16 @@ class PrayerAlarmActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         val prayer = intent.getStringExtra("prayer") ?: "Fajr"
+        val adhanAt = intent.getLongExtra(PrayerReminderReceiver.EXTRA_ADHAN_AT, 0L)
+        val iqamahAt = intent.getLongExtra(PrayerReminderReceiver.EXTRA_IQAMAH_AT, 0L)
 
         setContent {
             JannahTheme {
-                var tapCount by remember { mutableIntStateOf(0) }
+                // A live countdown to iqamah (to the second).
+                var now by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    while (true) { kotlinx.coroutines.delay(1_000); now = System.currentTimeMillis() }
+                }
                 Column(
                     Modifier.fillMaxSize().background(com.jannahos.ui.theme.JannahColors.Cream).padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -60,7 +66,13 @@ class PrayerAlarmActivity : ComponentActivity() {
                 ) {
                     Text("PRAYER ALARM", style = JannahType.eyebrow, color = JannahColors.Orange)
                     Spacer(Modifier.height(16.dp))
-                    Text("$prayer is Now", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 48.sp, fontWeight = FontWeight.Bold, color = com.jannahos.ui.theme.JannahColors.Ink)
+                    Text("$prayer is now", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 48.sp, fontWeight = FontWeight.Bold, color = com.jannahos.ui.theme.JannahColors.Ink)
+                    if (iqamahAt > now) {
+                        Spacer(Modifier.height(12.dp))
+                        Text("Iqamah in", style = JannahType.caption, color = Color.White.copy(alpha = 0.6f))
+                        Text(SalahClock.hms(iqamahAt - now), fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 56.sp,
+                            fontWeight = FontWeight.Light, color = JannahColors.Orange)
+                    }
                     Spacer(Modifier.height(24.dp))
                     Text("“Verily, the prayer is enjoined on the believers at fixed hours.”", fontFamily = com.jannahos.ui.theme.Barlow, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = Color.White.copy(alpha = 0.7f), textAlign = TextAlign.Center)
                     Spacer(Modifier.height(8.dp))
@@ -69,7 +81,10 @@ class PrayerAlarmActivity : ComponentActivity() {
                     Box(
                         Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(50))
                             .background(JannahColors.Orange)
-                            .pressClickable { stopVibration(); finishAndRemoveTask() },
+                            .pressClickable {
+                                if (adhanAt > 0) SalahFlow.respond(this@PrayerAlarmActivity, adhanAt)
+                                stopVibration(); finishAndRemoveTask()
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         Text("I'm going to pray", style = JannahType.button, color = JannahColors.OnOrange, fontSize = 18.sp)
@@ -103,6 +118,7 @@ class PrayerAlarmActivity : ComponentActivity() {
     private fun stopVibration() {
         vibrator?.cancel()
         PrayerVibration.stop(this)
+        FajrSound.stop(this)
         // Clear the notification when the alarm is dismissed
         val notificationId = intent.getIntExtra("notification_id", -1)
         if (notificationId >= 0) {

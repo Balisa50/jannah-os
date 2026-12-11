@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -111,6 +112,7 @@ fun PrayerProfileSection() {
             Switch(checked = hanafi, onCheckedChange = { hanafi = it; PrayerProfile.setHanafiAsr(ctx, it); changed() },
                 colors = SwitchDefaults.colors(checkedTrackColor = JannahColors.Orange, checkedThumbColor = JannahColors.OnOrange))
         }
+        MasjidCodeRows(onApplied = { hanafi = PrayerProfile.hanafiAsr(ctx); changed() })
     }
 
     editing?.let { key ->
@@ -198,3 +200,93 @@ private fun Chip(label: String, selected: Boolean, onClick: () -> Unit) {
             .border(1.dp, if (selected) JannahColors.Ink else JannahColors.Border, RoundedCornerShape(50))
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp))
 }
+
+/** Scan a masjid's code to take its times, or share yours as a QR and a text code. */
+@Composable
+private fun MasjidCodeRows(onApplied: () -> Unit) {
+    val ctx = LocalContext.current
+    var showing by remember { mutableStateOf(false) }
+    var pasting by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    fun applyCode(raw: String) {
+        val t = com.jannahos.siraj.prayer.MasjidCode.decode(raw)
+        if (t == null) { message = "That isn't a SIRAJ masjid code."; return }
+        com.jannahos.siraj.prayer.MasjidCode.apply(ctx, t)
+        onApplied()
+        message = "Your masjid's times are set."
+    }
+
+    CodeRow("Scan masjid code", "Take your masjid's iqamah times from its QR code") {
+        val scanner = com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(ctx,
+            com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions.Builder()
+                .setBarcodeFormats(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE).build())
+        scanner.startScan()
+            .addOnSuccessListener { b -> b.rawValue?.let { applyCode(it) } }
+            .addOnFailureListener { message = "Scanning isn't available. Paste the code instead." }
+    }
+    CodeRow("Paste masjid code", "If someone sent you the code as text") { pasting = true }
+    CodeRow("Share my masjid's times", "Show a QR code others can scan") { showing = true }
+    message?.let {
+        Text(it, style = JannahType.caption, color = JannahColors.OrangeDeep, modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp))
+    }
+
+    if (showing) {
+        val code = remember { com.jannahos.siraj.prayer.MasjidCode.encode(com.jannahos.siraj.prayer.MasjidCode.current(ctx)) }
+        val qr = remember(code) { qrBitmap(code, 720) }
+        AlertDialog(
+            onDismissRequest = { showing = false },
+            title = { Text("Your masjid's times") },
+            text = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                    if (qr != null) androidx.compose.foundation.Image(qr.asImageBitmap(), contentDescription = "Masjid code",
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)))
+                    Spacer(Modifier.height(10.dp))
+                    Text("Others open SIRAJ, Settings, Scan masjid code.", style = JannahType.caption, color = JannahColors.Muted)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(android.content.Intent.EXTRA_TEXT, "My masjid's prayer times for SIRAJ (Settings, Paste masjid code):\n$code")
+                    runCatching { ctx.startActivity(android.content.Intent.createChooser(send, "Share masjid code")) }
+                }) { Text("Share as text") }
+            },
+            dismissButton = { TextButton(onClick = { showing = false }) { Text("Close") } }
+        )
+    }
+
+    if (pasting) {
+        var text by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { pasting = false },
+            title = { Text("Paste masjid code") },
+            text = {
+                androidx.compose.material3.OutlinedTextField(value = text, onValueChange = { text = it },
+                    placeholder = { Text("SIRAJ1|fajr=a:20|...") }, modifier = Modifier.fillMaxWidth())
+            },
+            confirmButton = { TextButton(onClick = { applyCode(text.substringAfter("\n").ifBlank { text }); pasting = false }) { Text("Use these times") } },
+            dismissButton = { TextButton(onClick = { pasting = false }) { Text("Cancel") } }
+        )
+    }
+}
+
+@Composable
+private fun CodeRow(title: String, subtitle: String, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = JannahType.body.copy(fontWeight = FontWeight.Medium), color = JannahColors.Ink)
+            Text(subtitle, style = JannahType.caption, color = JannahColors.Muted)
+        }
+    }
+}
+
+
+/** A QR code as a bitmap (ZXing), dark on white so any phone camera reads it. */
+private fun qrBitmap(text: String, size: Int): android.graphics.Bitmap? = runCatching {
+    val matrix = com.google.zxing.qrcode.QRCodeWriter().encode(text, com.google.zxing.BarcodeFormat.QR_CODE, size, size,
+        mapOf(com.google.zxing.EncodeHintType.MARGIN to 2))
+    val pixels = IntArray(size * size) { i -> if (matrix.get(i % size, i / size)) android.graphics.Color.BLACK else android.graphics.Color.WHITE }
+    android.graphics.Bitmap.createBitmap(pixels, size, size, android.graphics.Bitmap.Config.ARGB_8888)
+}.getOrNull()

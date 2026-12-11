@@ -31,6 +31,7 @@ object PrayerReminderScheduler {
         if (lat == 0.0 && lon == 0.0) return
 
         val times = SalahScheduler.timesForDate(ctx, lat, lon, date)
+        val nextFajr = SalahScheduler.timesForDate(ctx, lat, lon, (date.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) })["fajr"]
         val now = System.currentTimeMillis()
         val dateKey = dateKey(date)
         val isFriday = date.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
@@ -44,7 +45,8 @@ object PrayerReminderScheduler {
                     adhanTime = adhanTime,
                     isJummah = key == "dhuhr" && isFriday,
                     dateKey = dateKey,
-                    prayerIndex = index
+                    prayerIndex = index,
+                    windowEnd = SalahFlow.windowEnd(key, times, nextFajr)
                 )
             }
         }
@@ -56,7 +58,8 @@ object PrayerReminderScheduler {
         adhanTime: Long,
         isJummah: Boolean,
         dateKey: Int,
-        prayerIndex: Int
+        prayerIndex: Int,
+        windowEnd: Long?
     ) {
         val alarmManager = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val prayerKey = orderedPrayers[prayerIndex]
@@ -73,19 +76,35 @@ object PrayerReminderScheduler {
             setAlarm(ctx, alarmManager, prayerName, soonTime, "soon", dateKey, prayerIndex, 0, times)
         }
 
+        // Jumu'ah: a reminder an hour early, so you can go early.
+        if (isJummah) {
+            val early = adhanTime - 60 * 60_000L
+            if (early > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, early, "jumuah", dateKey, prayerIndex, 96, times)
+        }
+
         setAlarm(ctx, alarmManager, prayerName, adhanTime, "adhan", dateKey, prayerIndex, 1, times)
 
-        listOf(3, 6, iqamahGapMinutes - 2).forEachIndexed { index, minutes ->
+        // Until you say you're going: a nudge every 5 minutes up to iqamah.
+        reminderMinutes(iqamahGapMinutes).forEachIndexed { index, minutes ->
             val triggerTime = adhanTime + minutes * 60_000L
-            if (minutes > 0 && triggerTime < iqamahTime) {
-                setAlarm(
-                    ctx, alarmManager, prayerName, triggerTime, "reminder",
-                    dateKey, prayerIndex, index + 2, times
-                )
+            if (triggerTime > System.currentTimeMillis()) {
+                setAlarm(ctx, alarmManager, prayerName, triggerTime, "reminder", dateKey, prayerIndex, index + 2, times)
             }
         }
 
+        // Salah lock (if on) starts just before iqamah.
+        val lockAt = iqamahTime - LOCK_LEAD_MINUTES * 60_000L
+        if (lockAt > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, lockAt, "lock", dateKey, prayerIndex, 98, times)
+
         setAlarm(ctx, alarmManager, prayerName, iqamahTime, "iqamah", dateKey, prayerIndex, 99, times)
+
+        // If you never said you were going: a last warning before the time runs out.
+        if (windowEnd != null) {
+            val last = windowEnd - SalahFlow.LAST_CHANCE_MINUTES * 60_000L
+            if (last > iqamahTime && last > System.currentTimeMillis()) {
+                setAlarm(ctx, alarmManager, prayerName, last, "lastchance", dateKey, prayerIndex, 97, times, endsAt = windowEnd)
+            }
+        }
     }
 
     private fun setAlarm(
@@ -97,13 +116,15 @@ object PrayerReminderScheduler {
         dateKey: Int,
         prayerIndex: Int,
         code: Int,
-        times: Pair<Long, Long>
+        times: Pair<Long, Long>,
+        endsAt: Long = 0L
     ) {
         val intent = Intent(ctx, PrayerReminderReceiver::class.java).apply {
             putExtra("prayer", prayer)
             putExtra("type", type)
             putExtra(PrayerReminderReceiver.EXTRA_ADHAN_AT, times.first)
             putExtra(PrayerReminderReceiver.EXTRA_IQAMAH_AT, times.second)
+            putExtra(PrayerReminderReceiver.EXTRA_ENDS_AT, endsAt)
         }
         val requestCode = requestCode(dateKey, prayerIndex, code)
         val pendingIntent = PendingIntent.getBroadcast(
@@ -125,6 +146,11 @@ object PrayerReminderScheduler {
     }
 
     private const val SOON_LEAD_MINUTES = 15
+    const val LOCK_LEAD_MINUTES = 2
+
+    /** Pure: minutes after adhan for the nudges: every 5 minutes, stopping a minute before iqamah. */
+    fun reminderMinutes(iqamahGapMinutes: Int): List<Int> =
+        (5 until iqamahGapMinutes step 5).filter { it <= iqamahGapMinutes - 1 }.take(18)
 
     /** Compact per-day key: last digit of the year plus day-of-year (0..9366). */
     internal fun dateKey(date: Calendar): Int =

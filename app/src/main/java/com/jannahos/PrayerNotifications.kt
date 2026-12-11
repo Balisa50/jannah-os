@@ -23,7 +23,7 @@ import androidx.core.app.NotificationCompat
  */
 object PrayerNotifications {
 
-    enum class Stage { SOON, ADHAN, REMINDER, IQAMAH, TEST }
+    enum class Stage { SOON, ADHAN, REMINDER, IQAMAH, TEST, JUMUAH, LAST_CHANCE }
 
     /** Heads-up channel for adhan, reminders and iqamah. */
     const val ALERT_CHANNEL = "siraj_prayer_alerts_v2"
@@ -85,7 +85,7 @@ object PrayerNotifications {
             .let { if (note != null) it.copy(body = note) else it }
 
         fun builder(): NotificationCompat.Builder {
-            val channel = if (stage == Stage.SOON) SOON_CHANNEL else ALERT_CHANNEL
+            val channel = if (stage == Stage.SOON || stage == Stage.JUMUAH) SOON_CHANNEL else ALERT_CHANNEL
             return NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_prayer)
                 .setColor(Color.parseColor(ACCENT))
@@ -122,6 +122,11 @@ object PrayerNotifications {
                     contentIntent?.let { setContentIntent(it) }
                     // At adhan and iqamah the prayer screen lights up the phone, even when locked.
                     fullScreen?.let { setFullScreenIntent(it, true) }
+                    // Saying you're going stops the nudges for this prayer (nothing is recorded).
+                    if (stage in setOf(Stage.SOON, Stage.ADHAN, Stage.REMINDER, Stage.LAST_CHANCE) && adhanAt > 0 &&
+                        !SalahFlow.responded(context, adhanAt)) {
+                        addAction(R.drawable.ic_stat_prayer, "I'm going to pray", PrayerReminderReceiver.goingIntent(context, prayer, adhanAt))
+                    }
                     // Swiping the card away stops its vibration.
                     setDeleteIntent(PendingIntent.getBroadcast(
                         context, id + 60, Intent(context, StopVibrationReceiver::class.java),
@@ -224,6 +229,28 @@ object PrayerNotifications {
                 timeoutMs = 2 * fiveMin
             )
 
+            // For LAST_CHANCE, [iqamahAt] carries the moment the prayer's time ends.
+            Stage.LAST_CHANCE -> Content(
+                title = if (iqamahAt > now) "$prayer ends in ${minutesTo(iqamahAt)} min" else "$prayer time is ending",
+                body = if (iqamahAt > now) "The time for $prayer ends at ${fmt(iqamahAt)}. Pray now." else "Pray $prayer now.",
+                subText = "Last chance",
+                countdownTo = iqamahAt.takeIf { it > now } ?: 0L,
+                timeoutMs = if (iqamahAt > now) iqamahAt - now + 60_000L else fiveMin
+            )
+
+            Stage.JUMUAH -> Content(
+                title = if (adhanAt > now) "Jumu'ah in ${untilWords(adhanAt - now)}" else "Jumu'ah",
+                body = buildString {
+                    append("Go early.")
+                    if (adhanAt > 0) append(" Adhan at ${fmt(adhanAt)}")
+                    if (iqamahAt > 0) append(", salah at ${fmt(iqamahAt)}")
+                    if (adhanAt > 0) append(".")
+                },
+                subText = "Friday",
+                countdownTo = adhanAt.takeIf { it > now } ?: 0L,
+                timeoutMs = if (adhanAt > now) adhanAt - now + 60_000L else fiveMin
+            )
+
             Stage.TEST -> Content(
                 title = "SIRAJ alarm test",
                 body = "Notifications, vibration and lock-screen display are working.",
@@ -232,5 +259,11 @@ object PrayerNotifications {
                 timeoutMs = fiveMin
             )
         }
+    }
+
+    /** Pure: "1 h 5 min" / "45 min". */
+    internal fun untilWords(ms: Long): String {
+        val mins = ((ms + 59_999L) / 60_000L).coerceAtLeast(0L)
+        return if (mins >= 60) "${mins / 60} h" + (if (mins % 60 > 0) " ${mins % 60} min" else "") else "$mins min"
     }
 }

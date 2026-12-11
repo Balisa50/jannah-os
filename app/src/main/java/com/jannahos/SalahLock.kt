@@ -28,8 +28,8 @@ import android.widget.TextView
 import androidx.core.app.NotificationCompat
 
 /**
- * Salah lock: from the adhan, a full-screen cover sits over every app until the prayer
- * window ends, so the phone can't pull you away. Holding the emergency button for five
+ * Salah lock: from just before iqamah, a full-screen cover sits over every app for the
+ * chosen minutes, so the phone can't pull you away. Holding the emergency button for five
  * seconds opens it. Off until switched on in Settings.
  */
 object SalahLock {
@@ -52,10 +52,10 @@ object SalahLock {
     /** Pure: when a lock that starts at [adhanAt] ends. */
     fun endsAt(adhanAt: Long, minutes: Int): Long = adhanAt + minutes.coerceIn(1, 60) * 60_000L
 
-    /** Called at adhan. Does nothing unless switched on and allowed to draw over apps. */
-    fun startIfEnabled(c: Context, prayer: String, adhanAt: Long) {
+    /** Called just before iqamah. Does nothing unless switched on and allowed to draw over apps. */
+    fun startIfEnabled(c: Context, prayer: String, startAt: Long) {
         if (!enabled(c) || !canCover(c)) return
-        val until = endsAt(if (adhanAt > 0) adhanAt else System.currentTimeMillis(), minutes(c))
+        val until = endsAt(startAt, minutes(c))
         start(c, prayer, until)
     }
 

@@ -148,18 +148,23 @@ private fun SettingsScreen(onBack: () -> Unit) {
                 }
             )
         }
-        // Salah lock: every app is covered from adhan until the prayer window ends.
+        var fajrSound by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(SalahFlow.fajrSound(ctx)) }
+        ListRow("Fajr wakes me with sound", "Fajr rings loud with your alarm tone until you get up. Other prayers only vibrate.", fajrSound) {
+            fajrSound = !fajrSound
+            SalahFlow.setFajrSound(ctx, fajrSound)
+        }
+        // Salah lock: every app is covered from just before iqamah, for the chosen minutes.
         var lockOn by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(SalahLock.enabled(ctx)) }
         var lockMinutes by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(SalahLock.minutes(ctx)) }
         var pickingMinutes by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-        ListRow("Lock my phone at salah", "From adhan, every app is covered for $lockMinutes minutes. Hold 5 seconds for an emergency.", lockOn) {
+        ListRow("Lock my phone at salah", "From 2 minutes before iqamah, every app is covered for $lockMinutes minutes. Hold 5 seconds for an emergency.", lockOn) {
             lockOn = !lockOn
             SalahLock.setEnabled(ctx, lockOn)
             // The cover needs "Display over other apps"; ask for it when switching on.
             if (lockOn && !SalahLock.canCover(ctx)) ctx.startActivity(SalahLock.overlaySettings(ctx))
         }
         if (lockOn) {
-            ListRow("Lock length", "$lockMinutes minutes after adhan") { pickingMinutes = true }
+            ListRow("Lock length", "$lockMinutes minutes from just before iqamah") { pickingMinutes = true }
             ListRow("Try the lock for 1 minute", "See what it looks like") {
                 SalahLock.start(ctx, "Test", System.currentTimeMillis() + 60_000L)
             }

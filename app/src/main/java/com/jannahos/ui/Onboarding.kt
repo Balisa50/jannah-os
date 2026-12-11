@@ -57,7 +57,28 @@ fun OnboardingFlow(onDone: () -> Unit) {
         return
     }
 
+    // Your masjid: set iqamah once (or scan the masjid's code) so every alert matches it.
     if (step == 4) {
+        Column(Modifier.fillMaxSize().background(JannahColors.Cream)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                Text("Your masjid", style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink,
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 36.dp))
+                Text("Set each iqamah as it is on your masjid's board. Tap a prayer to change it. Your alerts and the lock follow these times.",
+                    style = JannahType.body, color = JannahColors.Muted, modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp))
+                com.jannahos.ui.screens.PrayerProfileSection()
+            }
+            Box(
+                Modifier.padding(20.dp).fillMaxWidth().height(58.dp).clip(RoundedCornerShape(18.dp)).background(JannahColors.Orange)
+                    .pressClickable { step = 5 },
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Continue", style = JannahType.button.copy(fontSize = 16.sp), color = JannahColors.OnOrange)
+            }
+        }
+        return
+    }
+
+    if (step == 5) {
         PermissionSetupScreen(onAllSet = {
             Settings.setDisplayName(ctx, name)
             onDone()
