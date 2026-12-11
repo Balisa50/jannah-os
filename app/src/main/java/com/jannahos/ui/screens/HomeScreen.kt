@@ -1,5 +1,6 @@
 package com.jannahos.ui.screens
 
+import com.jannahos.R
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons

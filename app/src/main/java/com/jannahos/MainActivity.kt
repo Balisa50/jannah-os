@@ -1,5 +1,6 @@
 package com.jannahos
 
+import com.jannahos.ui.screens.HomeScreen
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent

@@ -1,5 +1,6 @@
 package com.jannahos.ui
 
+import com.jannahos.R
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications

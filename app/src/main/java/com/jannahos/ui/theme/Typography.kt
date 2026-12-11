@@ -1,5 +1,6 @@
 package com.jannahos.ui.theme
 
+import com.jannahos.R
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
