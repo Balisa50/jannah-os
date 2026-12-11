@@ -1,5 +1,9 @@
 package com.jannahos.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -140,9 +144,9 @@ private fun OutsideTheApp() {
         Text("It works where\nyou already are.", style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink)
         Spacer(Modifier.height(32.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Line(androidx.compose.material.icons.Icons.Default.Notifications, "Prayer on your lock screen", "A live countdown to adhan and iqamah, and a strong buzz 15 minutes before.")
-            Line(androidx.compose.material.icons.Icons.Default.PlayArrow, "Pray now, from anywhere", "A quick tile and a home-screen button. Notifications wait while you pray.")
-            Line(androidx.compose.material.icons.Icons.Default.Edit, "Quran and hadith in any app", "Select 2:255 in any chat, tap SIRAJ, and the ayah drops in.")
+            Line(Icons.Default.Notifications, "Prayer on your lock screen", "A live countdown to adhan and iqamah, and a strong buzz 15 minutes before.")
+            Line(Icons.Default.PlayArrow, "Pray now, from anywhere", "A quick tile and a home-screen button. Notifications wait while you pray.")
+            Line(Icons.Default.Edit, "Quran and hadith in any app", "Select 2:255 in any chat, tap SIRAJ, and the ayah drops in.")
         }
         Spacer(Modifier.height(32.dp))
         Text("No streaks. No scores. Nothing leaves your phone unless you choose.",
