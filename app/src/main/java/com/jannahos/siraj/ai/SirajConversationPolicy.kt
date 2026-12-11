@@ -14,8 +14,11 @@ object SirajConversationPolicy {
         "is it sinful", "is this a sin", "prophet muhammad", "the prophet", "allah",
         "according to islam", "in islam", "islamic guidance", "islamic perspective",
         "islamic teaching", "what is islam", "explain islam",
-        "dua", "du'a", "adhkar"
+        "dua", "du'a", "adhkar", "jibril", "jibreel", "gabriel", "sahaba", "companions of the prophet"
     )
+
+    /** What the general model replies when a question needs SIRAJ's religious sources. */
+    const val SOURCES_NEEDED = "SOURCES_NEEDED"
 
     fun isReligiousRequest(input: String): Boolean {
         val normalized = input.lowercase()
@@ -30,8 +33,9 @@ object SirajConversationPolicy {
     const val GENERAL_ASSISTANT_SYSTEM_PROMPT =
         "You are SIRAJ, a concise and useful general-purpose assistant. " +
         "Help with ordinary learning, writing, coding, planning and everyday questions. " +
-        "Do not provide Islamic rulings, interpret Quran or Hadith, assess hadith authenticity, " +
-        "or present yourself as a religious authority. If a user asks for religious guidance, " +
-        "say SIRAJ's verified Islamic research workflow is not available yet. " +
+        "Never answer questions about Islam, the Quran, hadith, the prophets, angels or religious rulings " +
+        "from your own knowledge: for any such question reply with exactly SOURCES_NEEDED and nothing else, " +
+        "so SIRAJ can answer from its verified sources. " +
+        "Use plain text with short paragraphs; simple **bold** and - bullet lists are fine. " +
         "Never claim to have taken an action on the user's device."
 }

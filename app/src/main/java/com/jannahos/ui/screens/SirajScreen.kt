@@ -109,6 +109,12 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
     var input by remember { mutableStateOf("") }
     var typing by remember { mutableStateOf(false) }
     var replyBySpeech by remember { mutableStateOf(false) }
+    // In-app listening (no Android popup) and a hands-free loop: listen, answer aloud, listen again.
+    var listening by remember { mutableStateOf(false) }
+    var partialSpeech by remember { mutableStateOf("") }
+    var handsFree by remember { mutableStateOf(false) }
+    val mainHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+    var listenAgain by remember { mutableStateOf<() -> Unit>({}) }
     var pendingDeviceAction by remember { mutableStateOf<SirajDeviceAction?>(null) }
     var pendingActionPlan by remember { mutableStateOf<SirajActionPlan?>(null) }
     var pendingActionPrompt by remember { mutableStateOf("") }
@@ -133,11 +139,34 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
         )
     }
 
-    fun speakLatestResponse() {
+    /** Religious questions: answered only from SIRAJ's bundled, graded sources, shown verbatim. */
+    fun runGrounded(question: String, replaceIndex: Int? = null) {
+        val index = replaceIndex ?: run { messages.add(SirajMessage("Thinking\u2026", false)); messages.lastIndex }
+        if (replaceIndex != null && index in messages.indices) messages[index] = SirajMessage("Looking in SIRAJ's sources\u2026", false)
+        isAiRequestRunning = true
+        aiRequestJob = scope.launch {
+            try {
+                val connected = runCatching { com.jannahos.siraj.ai.SirajProviderSettings.load(context) != null }.getOrDefault(false)
+                val reply = com.jannahos.siraj.knowledge.GroundedAnswer.answer(context, question, connected)
+                if (index in messages.indices) messages[index] = SirajMessage(reply, false)
+                if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (index in messages.indices) messages[index] = SirajMessage("Searching SIRAJ's sources failed. Try again.", false)
+            } finally {
+                isAiRequestRunning = false
+                aiRequestJob = null
+            }
+        }
+    }
+
+    fun speakLatestResponse(): Boolean {
         val latest = messages.lastOrNull { !it.fromUser }?.text
+            ?.replace("**", "")
             ?.take(4000)
             ?.takeIf { it.isNotBlank() }
-            ?: return
+            ?: return false
         val hasArabic = latest.any {
             Character.UnicodeScript.of(it.code) == Character.UnicodeScript.ARABIC
         }
@@ -162,7 +191,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                     false
                 )
             )
-            return
+            return false
         }
         textToSpeech.voice = offlineVoice
         textToSpeech.speak(
@@ -171,6 +200,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
             null,
             "siraj-last-response"
         )
+        return true
     }
 
     fun markLastUserMessageLocalOnly() {
@@ -347,12 +377,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
             is com.jannahos.siraj.core.SirajRoute.IslamicKnowledgeUnavailable -> {
                 pendingImageText = null
                 imageTextConsentGranted = false
-                messages.add(
-                    SirajMessage(
-                        "I won't generate a religious answer from a general-purpose model. SIRAJ's verified Islamic research workflow is not ready yet, so I won't guess or invent a source. I can still retrieve exact Arabic Quran references from the bundled text.",
-                        false
-                    )
-                )
+                runGrounded(request)
             }
 
             is com.jannahos.siraj.core.SirajRoute.GeneralConversation -> {
@@ -389,6 +414,10 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                     )
                     return
                 }
+                if (imageText == null && SirajConversationPolicy.isReligiousRequest(route.prompt)) {
+                    runGrounded(route.prompt)
+                    return
+                }
                 messages.add(SirajMessage("Thinking…", false))
                 val responseIndex = messages.lastIndex
                 activeAiResponseIndex = responseIndex
@@ -412,11 +441,19 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                                 )
                             ) + SirajConversationContext.build(conversation, providerPrompt)
                         )
+                        // A general answer that turns religious is redone from SIRAJ's sources
+                        // rather than shown unsourced.
+                        // (A short pleasantry like "alhamdulillah, I'm well" is left alone.)
+                        if (response is SirajInferenceResult.Success && (response.text.contains(SirajConversationPolicy.SOURCES_NEEDED) ||
+                                (response.text.length > 200 && SirajConversationPolicy.isReligiousRequest(response.text)))) {
+                            isAiRequestRunning = false
+                            aiRequestJob = null
+                            activeAiResponseIndex = -1
+                            runGrounded(route.prompt, replaceIndex = responseIndex)
+                            return@launch
+                        }
                         val reply = when (response) {
-                            is SirajInferenceResult.Success ->
-                                if (SirajConversationPolicy.isReligiousRequest(response.text)) {
-                                    "I blocked that response because it appears to make a religious claim. SIRAJ's verified Islamic research workflow is not ready yet, so I won't present it as guidance."
-                                } else response.text
+                            is SirajInferenceResult.Success -> response.text
                             is SirajInferenceResult.Failure -> response.message
                         }
                         if (responseIndex in messages.indices) {
@@ -729,7 +766,84 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
             }
     }
 
+    val recognizer = remember(context) {
+        if (android.speech.SpeechRecognizer.isRecognitionAvailable(context))
+            android.speech.SpeechRecognizer.createSpeechRecognizer(context) else null
+    }
+    DisposableEffect(recognizer) { onDispose { recognizer?.destroy() } }
+
+    fun listenNow() {
+        val r = recognizer ?: return
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        }
+        partialSpeech = ""
+        listening = true
+        runCatching { r.startListening(intent) }.onFailure { listening = false }
+    }
+
+    LaunchedEffect(recognizer) {
+        listenAgain = { listenNow() }
+        recognizer?.setRecognitionListener(object : android.speech.RecognitionListener {
+            override fun onReadyForSpeech(params: android.os.Bundle?) { listening = true }
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
+            override fun onPartialResults(partialResults: android.os.Bundle?) {
+                partialResults?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
+                    ?.firstOrNull()?.let { partialSpeech = it }
+            }
+            override fun onResults(results: android.os.Bundle?) {
+                listening = false
+                val heard = results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                partialSpeech = ""
+                if (!heard.isNullOrBlank()) { replyBySpeech = true; submit(heard) } else handsFree = false
+            }
+            override fun onError(error: Int) {
+                listening = false
+                partialSpeech = ""
+                // Silence ends the conversation instead of looping forever.
+                handsFree = false
+                if (error == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                    messages.add(SirajMessage("SIRAJ needs microphone access to listen. Allow it in the app's permissions.", false))
+                }
+            }
+        })
+        // When an answer has been read aloud, listen for the next question.
+        textToSpeech.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {}
+            override fun onDone(utteranceId: String?) { mainHandler.post { if (handsFree && !listening) listenAgain() } }
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) {}
+        })
+    }
+
+    val micPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) listenNow() else {
+            handsFree = false
+            messages.add(SirajMessage("Microphone access was declined, so SIRAJ can't listen. You can still type.", false))
+        }
+    }
+
+    fun stopVoice() {
+        handsFree = false
+        listening = false
+        partialSpeech = ""
+        runCatching { recognizer?.cancel() }
+        if (textToSpeech.isSpeaking) textToSpeech.stop()
+    }
+
     fun startVoiceInput() {
+        if (recognizer != null) {
+            val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (granted) listenNow() else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
         val speechIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak a request for SIRAJ")
@@ -1121,8 +1235,8 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
     LaunchedEffect(lastReply, replyBySpeech) {
         if (replyBySpeech && lastReply != null && lastReply != "Thinking…" && ttsReady) {
             replyBySpeech = false
-            val hasOfflineVoice = textToSpeech.voices.orEmpty().any { !it.isNetworkConnectionRequired }
-            if (hasOfflineVoice) speakLatestResponse()
+            val spoke = speakLatestResponse()
+            if (!spoke && handsFree) listenNow()
         }
     }
 
@@ -1192,9 +1306,12 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Spacer(Modifier.height(36.dp))
-                    MicOrb(tone = tone, size = 156.dp, onClick = { replyBySpeech = true; startVoiceInput() })
+                    MicOrb(tone = tone, size = 156.dp, onClick = { if (handsFree || listening) stopVoice() else { handsFree = true; replyBySpeech = true; startVoiceInput() } })
                     Spacer(Modifier.height(22.dp))
-                    Text("Tap and speak", style = JannahType.title, color = JannahColors.Ink)
+                    Text(
+                        when { listening && partialSpeech.isNotBlank() -> partialSpeech; listening -> "Listening\u2026"; else -> "Tap and talk" },
+                        style = JannahType.title, color = JannahColors.Ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    )
                     Spacer(Modifier.height(6.dp))
                     Text(
                         "Or hold the home button from any app.",
@@ -1248,7 +1365,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                                         .background(tone.accent)
                                 )
                                 Text(
-                                    message.text,
+                                    com.jannahos.ui.kit.MarkdownLite.render(message.text),
                                     style = JannahType.body,
                                     color = JannahColors.Body,
                                     lineHeight = 25.sp
@@ -1317,9 +1434,15 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                 ) {
                     Box(Modifier.weight(1f)) {
                         Text(
-                            "Type",
+                            when {
+                                listening && partialSpeech.isNotBlank() -> partialSpeech
+                                listening -> "Listening\u2026"
+                                handsFree -> "Tap mic to stop"
+                                else -> "Type"
+                            },
+                            maxLines = 2,
                             style = JannahType.button,
-                            color = JannahColors.Muted,
+                            color = if (listening) JannahColors.Orange else JannahColors.Muted,
                             modifier = Modifier
                                 .clip(RoundedCornerShape(50))
                                 .clickable { typing = true }
@@ -1327,7 +1450,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
                         )
                     }
                     if (!onlyIntro) {
-                        MicOrb(tone = tone, size = 72.dp, onClick = { replyBySpeech = true; startVoiceInput() })
+                        MicOrb(tone = tone, size = 72.dp, onClick = { if (handsFree || listening) stopVoice() else { handsFree = true; replyBySpeech = true; startVoiceInput() } })
                     }
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                         if (isAiRequestRunning) {
