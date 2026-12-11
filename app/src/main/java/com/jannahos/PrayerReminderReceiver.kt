@@ -13,6 +13,8 @@ class PrayerReminderReceiver : BroadcastReceiver() {
 
         // Keep the next day's alarms armed as today's alarms are delivered.
         runCatching { PrayerReminderScheduler.scheduleNextDay(context) }
+        // The lock-screen countdown moves on to the coming prayer.
+        runCatching { NextPrayerCard.refresh(context) }
 
         val adhanAt = intent.getLongExtra(EXTRA_ADHAN_AT, 0L)
         val iqamahAt = intent.getLongExtra(EXTRA_IQAMAH_AT, 0L)

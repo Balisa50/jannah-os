@@ -148,6 +148,11 @@ private fun SettingsScreen(onBack: () -> Unit) {
                 }
             )
         }
+        var nextCard by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(NextPrayerCard.enabled(ctx)) }
+        ListRow("Countdown on lock screen", "Always shows the next prayer and time left. Silent.", nextCard) {
+            nextCard = !nextCard
+            NextPrayerCard.setEnabled(ctx, nextCard)
+        }
         // Salah lock: every app is covered from adhan until the prayer window ends.
         var lockOn by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(SalahLock.enabled(ctx)) }
         var lockMinutes by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(SalahLock.minutes(ctx)) }
