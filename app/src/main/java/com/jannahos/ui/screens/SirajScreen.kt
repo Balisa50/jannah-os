@@ -115,6 +115,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
     var handsFree by remember { mutableStateOf(false) }
     val mainHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     var listenAgain by remember { mutableStateOf<() -> Unit>({}) }
+    var silentTries by remember { mutableIntStateOf(0) }
     var pendingDeviceAction by remember { mutableStateOf<SirajDeviceAction?>(null) }
     var pendingActionPlan by remember { mutableStateOf<SirajActionPlan?>(null) }
     var pendingActionPrompt by remember { mutableStateOf("") }
@@ -799,6 +800,7 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
             }
             override fun onResults(results: android.os.Bundle?) {
                 listening = false
+                silentTries = 0
                 val heard = results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                 partialSpeech = ""
                 if (!heard.isNullOrBlank()) { replyBySpeech = true; submit(heard) } else handsFree = false
@@ -806,7 +808,15 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
             override fun onError(error: Int) {
                 listening = false
                 partialSpeech = ""
-                // Silence ends the conversation instead of looping forever.
+                // A moment of silence just listens again; a few in a row end the conversation.
+                val silence = error == android.speech.SpeechRecognizer.ERROR_NO_MATCH ||
+                    error == android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                if (silence && handsFree && silentTries < 3) {
+                    silentTries++
+                    mainHandler.postDelayed({ if (handsFree && !listening) listenAgain() }, 300)
+                    return
+                }
+                silentTries = 0
                 handsFree = false
                 if (error == android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                     messages.add(SirajMessage("SIRAJ needs microphone access to listen. Allow it in the app's permissions.", false))
@@ -837,7 +847,20 @@ fun SirajScreen(onNavigate: (String) -> Unit = {}) {
         if (textToSpeech.isSpeaking) textToSpeech.stop()
     }
 
+    // Opening SIRAJ starts the conversation: it listens straight away, no tap needed.
+    LaunchedEffect(recognizer) {
+        if (recognizer != null && !handsFree) {
+            silentTries = 0
+            handsFree = true
+            replyBySpeech = true
+            val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (granted) listenNow() else micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
     fun startVoiceInput() {
+        silentTries = 0
         if (recognizer != null) {
             val granted = androidx.core.content.ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
                 android.content.pm.PackageManager.PERMISSION_GRANTED
