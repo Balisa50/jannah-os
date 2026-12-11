@@ -1,9 +1,9 @@
 package com.jannahos.ui
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -32,7 +32,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jannahos.CityStore
-import com.jannahos.R
 import com.jannahos.Settings
 import com.jannahos.ui.screens.CityPickerScreen
 import com.jannahos.ui.screens.GirihPattern
@@ -141,15 +140,15 @@ private fun Welcome() {
 @Composable
 private fun OutsideTheApp() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
-        Text("It works where\nyou already are.", style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink)
+        Text("Every prayer,\non time.", style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink)
         Spacer(Modifier.height(32.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Line(Icons.Default.Notifications, "Prayer on your lock screen", "A live countdown to adhan and iqamah, and a strong buzz 15 minutes before.")
-            Line(Icons.Default.PlayArrow, "Pray now, from anywhere", "A quick tile and a home-screen button. Notifications wait while you pray.")
-            Line(Icons.Default.Edit, "Quran and hadith in any app", "Select 2:255 in any chat, tap SIRAJ, and the ayah drops in.")
+            Line(Icons.Default.LocationOn, "Accurate for your city", "The official method for your country, worked out on your phone.")
+            Line(Icons.Default.Notifications, "A countdown on your lock screen", "15 minutes before each prayer, and at adhan and iqamah.")
+            Line(Icons.Default.Phone, "Felt, not heard", "A strong buzz like an incoming call. No adhan sound.")
         }
         Spacer(Modifier.height(32.dp))
-        Text("No streaks. No scores. Nothing leaves your phone unless you choose.",
+        Text("No accounts, no tracking. Your city stays on this phone.",
             style = JannahType.bodySmall, color = JannahColors.Muted)
     }
 }

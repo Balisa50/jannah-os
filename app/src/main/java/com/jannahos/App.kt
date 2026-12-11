@@ -19,6 +19,6 @@ class App : Application() {
         instance = this
         CrashLogger.install(this)
         // Older builds cached surahs (with copyrighted English) from an online API.
-        if (getDatabasePath(QuranCache.LEGACY_DB).exists()) deleteDatabase(QuranCache.LEGACY_DB)
+        if (getDatabasePath("jannah_quran.db").exists()) deleteDatabase("jannah_quran.db")
     }
 }

@@ -1,52 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- City search only; prayer times are calculated on the phone. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
-
-    <queries>
-        <intent>
-            <action android:name="android.speech.RecognitionService" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent>
-    </queries>
 
     <application
-        
         android:name=".App"
         android:label="SIRAJ"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
-        <meta-data
-            android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="ocr" />
-
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
         <activity android:name=".SettingsActivity" android:exported="false" />
-        <activity android:name=".BedtimeActivity" android:exported="false" />
-        <activity android:name=".QiblaActivity" android:exported="false" />
-
 
         <activity
             android:name=".PrayerAlarmActivity"
@@ -58,167 +36,15 @@
             android:launchMode="singleInstance"
             android:theme="@android:style/Theme.Material.NoActionBar" />
 
-        <activity
-            android:name=".TahajjudAlarmActivity"
-            android:exported="false"
-            android:showWhenLocked="true"
-            android:turnScreenOn="true"
-            android:excludeFromRecents="true"
-            android:taskAffinity=""
-            android:launchMode="singleInstance"
-            android:theme="@android:style/Theme.Material.NoActionBar" />
-
-        <service
-            android:name=".audio.QuranPlaybackService"
-            android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
-            <intent-filter>
-                <action android:name="androidx.media3.session.MediaSessionService" />
-            </intent-filter>
-        </service>
-        
-        <service
-            android:name=".keyboard.JannahInputMethodService"
-            android:label="SIRAJ Keyboard"
-            android:permission="android.permission.BIND_INPUT_METHOD"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.view.InputMethod" />
-            </intent-filter>
-            <meta-data
-                android:name="android.view.im"
-                android:resource="@xml/method" />
-        </service>
-
-        <receiver android:name=".BedtimeReceiver" android:exported="false" />
-        <receiver android:name=".RamadanAlarmReceiver" android:exported="false" />
-        <receiver android:name=".TahajjudAlarmReceiver" android:exported="false" />
-        <receiver android:name=".FridayKahfReceiver" android:exported="false" />
         <receiver android:name=".StopVibrationReceiver" android:exported="false" />
         <receiver android:name=".PrayerReminderReceiver" android:exported="false" />
-        
-        <receiver android:name=".siraj.actions.SirajReminderReceiver" android:exported="false" />
 
-        <!-- SIRAJ layer -->
-        <service
-            android:name=".siraj.layer.SalahShieldService"
-            android:label="SIRAJ Salah Shield"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
-            </intent-filter>
-        </service>
-
-        <receiver android:name=".siraj.layer.ShieldReleaseReceiver" android:exported="false" />
-        <receiver android:name=".siraj.flow.ParkReceiver" android:exported="false" />
-        <receiver android:name=".siraj.flow.ParkReturnReceiver" android:exported="false" />
-        <receiver android:name=".siraj.flow.FocusEndReceiver" android:exported="false" />
-        <receiver android:name=".siraj.flow.TermsReceiver" android:exported="false" />
-        <receiver android:name=".siraj.flow.IstikharaReceiver" android:exported="false" />
-        <receiver android:name=".siraj.flow.DeedReceiver" android:exported="false" />
-        <activity
-            android:name=".siraj.flow.ForwardCheckActivity"
-            android:label="Check source"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <intent-filter>
-                <action android:name="android.intent.action.PROCESS_TEXT" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-        </activity>
-        <activity
-            android:name=".siraj.flow.IstikharaActivity"
-            android:label="Istikhara"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <intent-filter>
-                <action android:name="android.intent.action.PROCESS_TEXT" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-        </activity>
-        <service
-            android:name=".siraj.flow.FocusTile"
-            android:label="Focus till salah"
-            android:icon="@drawable/ic_lamp_glyph"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
-
-        <!-- Home-screen widget: current prayer, countdown, Pray now / Note / Qibla -->
         <receiver android:name=".SirajWidget" android:exported="true" android:label="SIRAJ">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_siraj_info" />
         </receiver>
-
-        <service
-            android:name=".siraj.layer.PrayNowTileService"
-            android:label="Pray now"
-            android:icon="@drawable/ic_stat_prayer"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
-
-
-        <activity
-            android:name=".siraj.layer.SirajAssistActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:noHistory="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <intent-filter>
-                <action android:name="android.intent.action.ASSIST" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-
-        <activity
-            android:name=".siraj.layer.SirajShortcutActivity"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:noHistory="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <intent-filter>
-                <action android:name="app.siraj.SHORTCUT" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-
-        <!-- Summon Quran/hadith from the text-selection menu of any app -->
-        <activity
-            android:name=".siraj.notes.SummonTextActivity"
-            android:label="@string/summon_label"
-            android:exported="true"
-            android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <intent-filter>
-                <action android:name="android.intent.action.PROCESS_TEXT" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-        </activity>
 
         <receiver android:name=".BootReceiver" android:exported="false">
             <intent-filter>

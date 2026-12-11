@@ -14,21 +14,5 @@ object ScheduleRestorer {
         val appContext = context.applicationContext
 
         runCatching { PrayerReminderScheduler.scheduleAllForToday(appContext) }
-        runCatching { com.jannahos.siraj.actions.SirajReminderScheduler.restore(appContext) }
-
-        if (Settings.isBedtimeLockEnabled(appContext)) {
-            runCatching { BedtimeScheduler.schedule(appContext) }
-        }
-
-        if (Settings.isTahajjudEnabled(appContext)) {
-            runCatching {
-                TahajjudScheduler.scheduleAlarm(
-                    appContext,
-                    Settings.getTahajjudOffset(appContext)
-                )
-            }
-        }
-
-        runCatching { FridayKahfScheduler.scheduleAll(appContext) }
     }
 }

@@ -46,18 +46,6 @@ jobs:
           APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$APK"
           ASSETS="$(unzip -Z1 "$APK")"
-          grep -Fxq "assets/hadiths_merged.bin" <<< "$ASSETS" || {
-            echo "ERROR: compressed Hadith asset is missing from the APK"
-            exit 1
-          }
-          grep -Fxq "assets/hadeethenc_en.bin" <<< "$ASSETS" || {
-            echo "ERROR: HadeethEnc English asset is missing from the APK"
-            exit 1
-          }
-          if grep -Fxq "assets/hadiths_merged.json" <<< "$ASSETS"; then
-            echo "ERROR: raw Hadith JSON must not be packaged"
-            exit 1
-          fi
           echo "=== APK file size ==="
           du -h "$APK"
           echo "=== Largest packaged files ==="

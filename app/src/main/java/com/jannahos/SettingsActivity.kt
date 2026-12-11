@@ -66,8 +66,6 @@ private fun SettingsScreen(onBack: () -> Unit) {
         return
     }
 
-    var bedtimeLockOn by remember { mutableStateOf(Settings.isBedtimeLockEnabled(ctx)) }
-    var silentTahajjud by remember { mutableStateOf(Settings.isTahajjudSilent(ctx)) }
     var calculationMethod by remember { mutableStateOf(Settings.method(ctx)) }
     var showCalculationMethods by remember { mutableStateOf(false) }
 
@@ -85,9 +83,6 @@ private fun SettingsScreen(onBack: () -> Unit) {
                                 Settings.setMethod(ctx, value)
                                 ctx.getSharedPreferences("siraj_prayer_profile", Context.MODE_PRIVATE).edit().putBoolean("method_manual", true).apply()
                                 PrayerReminderScheduler.scheduleAllForToday(ctx)
-                                if (Settings.isTahajjudEnabled(ctx)) {
-                                    TahajjudScheduler.scheduleAlarm(ctx, Settings.getTahajjudOffset(ctx))
-                                }
                                 showCalculationMethods = false
                             },
                             modifier = Modifier.fillMaxWidth()
@@ -112,7 +107,7 @@ private fun SettingsScreen(onBack: () -> Unit) {
         com.jannahos.ui.kit.PageTitle(
             title = "Settings",
             eyebrow = "SIRAJ",
-            subtitle = "Prayer times, your masjid and the prompts around salah.",
+            subtitle = "Prayer times, your masjid and alerts.",
             onBack = onBack
         )
 
@@ -161,23 +156,8 @@ private fun SettingsScreen(onBack: () -> Unit) {
             ctx.sendBroadcast(intent)
         }
 
-        com.jannahos.ui.kit.SectionLabel("Around salah")
-        com.jannahos.ui.screens.DayPlanSection()
-        Divider()
-
-        com.jannahos.ui.kit.SectionLabel("Night")
-        ListRow("Bedtime reminder", "A quiet nudge to read Surah al-Mulk", bedtimeLockOn) {
-            bedtimeLockOn = !bedtimeLockOn
-            Settings.setBedtimeLockEnabled(ctx, bedtimeLockOn)
-            if (bedtimeLockOn) BedtimeScheduler.schedule(ctx) else BedtimeScheduler.cancel(ctx)
-        }
-        ListRow("Silent Tahajjud", "Vibrate only, no sound", silentTahajjud, showDivider = false) {
-            silentTahajjud = !silentTahajjud
-            Settings.setTahajjudSilent(ctx, silentTahajjud)
-        }
-
         com.jannahos.ui.kit.SectionLabel("System")
-        ListRow("Permissions & alarms", "Notifications, exact alarms, battery, Do Not Disturb", showDivider = false) { showPermissions = true }
+        ListRow("Permissions & alarms", "Notifications, exact alarms, battery", showDivider = false) { showPermissions = true }
 
         Spacer(Modifier.height(48.dp))
     }

@@ -125,18 +125,6 @@ fun PermissionSetupScreen(onAllSet: () -> Unit, onBack: (() -> Unit)? = null) {
             }
         }
 
-        Spacer(Modifier.height(JannahSpacing.m))
-
-        // 5. DND
-        PermissionCard(
-            title = "Digital Sanctuary",
-            description = "Optional: lets you enable Do Not Disturb during supported sessions.",
-            isGranted = dndOn,
-            actionText = if (dndOn) "Allowed" else "Allow"
-        ) {
-            ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-        }
-
         Spacer(Modifier.height(JannahSpacing.xxl))
 
         val allRequiredGranted = notificationsOn || onBack != null

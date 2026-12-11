@@ -8,8 +8,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
-import com.jannahos.siraj.layer.PrayNow
-import com.jannahos.siraj.layer.SirajShortcutActivity
 import com.jannahos.ui.screens.countdownText
 import com.jannahos.ui.screens.currentPrayerKey
 import com.jannahos.ui.theme.PrayerTone
@@ -90,16 +88,10 @@ class SirajWidget : AppWidgetProvider() {
                 }
             }
 
-            val praying = PrayNow.isActive(context, now)
-            views.setTextViewText(
-                R.id.widget_pray,
-                context.getString(if (praying) R.string.widget_back else R.string.shortcut_pray_short)
-            )
 
-            views.setOnClickPendingIntent(R.id.widget_pray, shortcut(context, 1) { putExtra(SirajShortcutActivity.EXTRA_ACTION, "pray_now") })
-            views.setOnClickPendingIntent(R.id.widget_note, shortcut(context, 2) { putExtra(SirajShortcutActivity.EXTRA_ROUTE, "notes") })
-            views.setOnClickPendingIntent(R.id.widget_qibla, shortcut(context, 3) { putExtra(SirajShortcutActivity.EXTRA_ACTION, "qibla") })
-            views.setOnClickPendingIntent(R.id.widget_body, shortcut(context, 4) { putExtra(SirajShortcutActivity.EXTRA_ROUTE, "today") })
+            // Prayer times only: the old Pray now / Note / Qibla buttons are hidden.
+            for (id in intArrayOf(R.id.widget_pray, R.id.widget_note, R.id.widget_qibla)) views.setViewVisibility(id, android.view.View.GONE)
+            views.setOnClickPendingIntent(R.id.widget_body, shortcut(context, 4) { })
             return views
         }
 
@@ -112,7 +104,7 @@ class SirajWidget : AppWidgetProvider() {
         }
 
         private fun shortcut(context: Context, code: Int, extras: Intent.() -> Unit): PendingIntent {
-            val intent = Intent(context, SirajShortcutActivity::class.java)
+            val intent = Intent(context, MainActivity::class.java)
                 .setAction("app.siraj.SHORTCUT")
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .apply(extras)

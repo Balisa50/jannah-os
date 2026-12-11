@@ -1,33 +1,9 @@
 import java.util.Properties
-import java.util.zip.GZIPOutputStream
 
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
-}
-
-// Hadith data is kept as readable JSON in data/ and gzipped into the APK at build time.
-// hadiths_merged: Arabic of the seven collections. hadeethenc_en: HadeethEnc.com English (licensed).
-val hadithSources = mapOf(
-    "hadiths_merged.bin" to layout.projectDirectory.file("../data/hadiths_merged.json"),
-    "hadeethenc_en.bin" to layout.projectDirectory.file("../data/hadeethenc_en.json")
-)
-val compressedHadithAssets = layout.buildDirectory.dir("generated/hadith-assets")
-val compressHadithAsset by tasks.registering {
-    hadithSources.values.forEach { inputs.file(it) }
-    outputs.dir(compressedHadithAssets)
-    doLast {
-        hadithSources.forEach { (name, source) ->
-            val output = compressedHadithAssets.get().file(name).asFile
-            output.parentFile.mkdirs()
-            source.asFile.inputStream().use { input ->
-                GZIPOutputStream(output.outputStream().buffered()).use { gzip ->
-                    input.copyTo(gzip)
-                }
-            }
-        }
-    }
 }
 
 // Release signing (upload key). Never stored in git.
@@ -59,11 +35,6 @@ android {
     }
 
 
-    sourceSets {
-        getByName("main") {
-            assets.srcDir(compressedHadithAssets)
-        }
-    }
 
     signingConfigs {
         // One fixed debug key for every test build, so each new APK installs over the last.
@@ -129,19 +100,9 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.9.2")
-    implementation("androidx.navigation:navigation-compose:2.7.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.6")
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("com.batoulapps.adhan:adhan:1.2.1")
-    implementation("net.zetetic:sqlcipher-android:4.5.4")
-    implementation("androidx.sqlite:sqlite-ktx:2.4.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0")
-    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
-    implementation("androidx.exifinterface:exifinterface:1.3.7")
-    implementation("androidx.media3:media3-exoplayer:1.5.1")
-    implementation("androidx.media3:media3-session:1.5.1")
-    implementation("androidx.media3:media3-datasource:1.5.1")
-    implementation("androidx.media3:media3-database:1.5.1")
 
     testImplementation("junit:junit:4.13.2")
 
@@ -167,9 +128,6 @@ tasks.withType<Test>().configureEach {
 }
 
 
-tasks.named("preBuild").configure {
-    dependsOn(compressHadithAsset)
-}
 
 // Show full assertion messages in CI logs (e.g. every prayer-time mismatch).
 tasks.withType<Test>().configureEach {

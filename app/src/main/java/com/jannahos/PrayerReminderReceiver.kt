@@ -45,26 +45,19 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             }
 
             "reminder" -> {
-                // Already standing in prayer (Pray now): don't buzz.
-                if (!com.jannahos.siraj.layer.PrayNow.isActive(context)) PrayerVibration.play(context, PrayerVibration.Strength.SHORT)
+                PrayerVibration.play(context, PrayerVibration.Strength.SHORT)
                 PrayerNotifications.post(
                     context, prayer, PrayerNotifications.Stage.REMINDER, adhanAt, iqamahAt, openApp
                 )
             }
 
             "iqamah" -> {
-                if (!com.jannahos.siraj.layer.PrayNow.isActive(context)) PrayerVibration.play(context, PrayerVibration.Strength.SHORT)
+                PrayerVibration.play(context, PrayerVibration.Strength.SHORT)
                 // Background receivers cannot reliably launch activities. Deliver a
                 // high-priority notification; the user opens the alarm screen explicitly.
                 PrayerNotifications.post(
                     context, prayer, PrayerNotifications.Stage.IQAMAH, adhanAt, iqamahAt,
                     openIntent(context, PrayerAlarmActivity::class.java, prayer, notificationId)
-                )
-                // After Fajr and Isha: morning terms / evening account, once the prayer is over.
-                com.jannahos.siraj.flow.DailyTerms.scheduleAfter(
-                    context, prayer,
-                    (if (iqamahAt > 0) iqamahAt else System.currentTimeMillis()) +
-                        com.jannahos.siraj.layer.LayerSettings.config(context).afterPrayerMinutes * 60_000L
                 )
             }
         }

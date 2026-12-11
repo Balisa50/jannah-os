@@ -7,7 +7,6 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
-import com.jannahos.R
 
 /** Barlow (SIL OFL 1.1, licenses/Barlow-OFL.txt): one family for every Latin string. */
 val Barlow = FontFamily(

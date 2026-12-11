@@ -3,6 +3,7 @@ package com.jannahos.ui.screens
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
@@ -62,19 +63,10 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.foundation.layout.offset
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.jannahos.HijriDate
-import com.jannahos.QiblaActivity
-import com.jannahos.QuranReaderPrefs
-import com.jannahos.R
 import com.jannahos.SalahScheduler
 import com.jannahos.SalahTracker
 import com.jannahos.Settings
 import com.jannahos.SettingsActivity
-import com.jannahos.siraj.layer.LayerSettings
-import com.jannahos.siraj.layer.PrayNow
-import com.jannahos.siraj.layer.PrayerWindows
-import com.jannahos.siraj.layer.ProtectedWindow
-import com.jannahos.siraj.layer.ShieldLedger
-import com.jannahos.siraj.notes.SurahCatalog
 import com.jannahos.siraj.prayer.PrayerProfile
 import com.jannahos.ui.theme.Barlow
 import com.jannahos.ui.theme.JannahColors
@@ -115,7 +107,7 @@ internal fun currentPrayerKey(times: Map<String, Long>, now: Long): String =
  * iqamah), the shape of the day, and four things to do. No cards, no scores.
  */
 @Composable
-fun HomeScreen(onNavigate: (String) -> Unit) {
+fun HomeScreen(onOpenSettings: () -> Unit) {
     val ctx = LocalContext.current
     var now by remember { mutableLongStateOf(com.jannahos.SirajClock.now()) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -141,12 +133,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             SalahScheduler.timesForDate(ctx, Settings.lat(ctx), Settings.lon(ctx), c)["fajr"]
         }.getOrNull()
     }
-    val window = remember(now, refresh) { runCatching { PrayerWindows.active(ctx, now) }.getOrNull() }
-    val shieldOn = remember(refresh) { LayerSettings.shieldEnabled(ctx) }
-    val held = remember(now, refresh) { runCatching { ShieldLedger.pending(ctx, now) }.getOrDefault(0) }
-    var praying by remember(refresh, now) { mutableStateOf(PrayNow.isActive(ctx, now)) }
     val hijri = remember(dayKey) { runCatching { HijriDate.today() }.getOrDefault("") }
-    val lastSurah = remember(refresh) { SurahCatalog.byNumber(QuranReaderPrefs.lastSurah(ctx)) }
     val clock = remember { android.text.format.DateFormat.getTimeFormat(ctx) }
 
     val currentKey = currentPrayerKey(times, now)
@@ -171,11 +158,15 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             val greg = SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(Date(now))
-            Text(
-                if (hijri.isNotBlank()) "$greg \u00B7 $hijri" else greg,
-                style = JannahType.caption, color = JannahColors.Muted,
-                modifier = Modifier.padding(top = 22.dp)
-            )
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (hijri.isNotBlank()) "$greg \u00B7 $hijri" else greg,
+                    style = JannahType.caption, color = JannahColors.Muted, modifier = Modifier.weight(1f)
+                )
+                androidx.compose.material3.IconButton(onClick = onOpenSettings) {
+                    androidx.compose.material3.Icon(Icons.Default.Settings, contentDescription = "Settings", tint = JannahColors.Muted)
+                }
+            }
 
             if (times.isEmpty()) {
                 TodayCard {
@@ -238,23 +229,10 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 }
             }
 
-            if (shieldOn && (window != null || held > 0)) {
-                Row(
-                    Modifier.clip(RoundedCornerShape(50)).background(JannahColors.OrangeSoft)
-                        .clickable { onNavigate("layer") }.padding(horizontal = 14.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(JannahColors.Orange))
-                    Spacer(Modifier.width(10.dp))
-                    val waiting = when (held) { 0 -> "nothing waiting"; 1 -> "1 notification waiting"; else -> "$held notifications waiting" }
-                    Text("Shield on \u00B7 $waiting", style = JannahType.bodySmall, color = JannahColors.Ink)
-                }
-            }
-
             // The day at a glance.
             TodayCard(padding = 6.dp) {
                 prayerOrder.forEachIndexed { i, key ->
-                    val isNow = key == currentKey && !(window?.kind == ProtectedWindow.Kind.NIGHT)
+                    val isNow = key == currentKey
                     val past = (times[key] ?: Long.MAX_VALUE) <= now && !isNow
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
@@ -263,7 +241,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val color = when { isNow -> JannahColors.Orange; past -> JannahColors.Faint; else -> JannahColors.Ink }
-                        Text(SalahTracker.label(key) + if (isNow && praying) " \u00B7 praying" else "",
+                        Text(SalahTracker.label(key),
                             style = JannahType.body.copy(fontWeight = if (isNow) FontWeight.SemiBold else FontWeight.Normal),
                             color = color, modifier = Modifier.weight(1f))
                         Text(times[key]?.let { clock.format(Date(it)) } ?: "\u2013",
@@ -274,19 +252,7 @@ fun HomeScreen(onNavigate: (String) -> Unit) {
                 }
             }
 
-            Row(Modifier.fillMaxWidth().padding(bottom = 22.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                ActionTile(if (praying) Icons.Default.Check else Icons.Default.PlayArrow, if (praying) "I'm back" else "Pray now", strong = true) {
-                    if (praying) PrayNow.stop(ctx) else { LayerSettings.setShieldEnabled(ctx, true); PrayNow.start(ctx) }
-                    praying = PrayNow.isActive(ctx)
-                    refresh++
-                }
-                ActionTile(Icons.Default.Edit, "Write") { onNavigate("notes") }
-                ActionTile(painterResource(R.drawable.ic_tab_quran), "Quran") {
-                    if (lastSurah != null) onNavigate("read/${lastSurah.number}/${QuranReaderPrefs.lastAyah(ctx).coerceAtLeast(1)}")
-                    else onNavigate("quran")
-                }
-                ActionTile(Icons.Default.LocationOn, "Qibla") { ctx.startActivity(Intent(ctx, QiblaActivity::class.java)) }
-            }
+            Spacer(Modifier.height(22.dp))
         }
     }
 }
@@ -305,29 +271,6 @@ private fun PrimaryPill(label: String, onClick: () -> Unit) {
     Text(label, style = JannahType.button, color = JannahColors.OnOrange,
         modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(JannahColors.Orange).clickable(onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 12.dp))
-}
-
-@Composable
-private fun ActionTile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, strong: Boolean = false, onClick: () -> Unit) =
-    ActionTile(androidx.compose.ui.graphics.vector.rememberVectorPainter(icon), label, strong, onClick)
-
-@Composable
-private fun ActionTile(icon: androidx.compose.ui.graphics.painter.Painter, label: String, strong: Boolean = false, onClick: () -> Unit) {
-    Column(
-        Modifier.width(76.dp).clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            Modifier.size(54.dp).clip(RoundedCornerShape(18.dp))
-                .background(if (strong) JannahColors.Orange else JannahColors.OrangeSoft),
-            contentAlignment = Alignment.Center
-        ) {
-            androidx.compose.material3.Icon(icon, contentDescription = null,
-                tint = if (strong) JannahColors.OnOrange else JannahColors.Orange, modifier = Modifier.size(24.dp))
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(label, style = JannahType.caption, color = JannahColors.Body)
-    }
 }
 
 /** A faint eight-point star lattice over the canvas, 7% white. */
