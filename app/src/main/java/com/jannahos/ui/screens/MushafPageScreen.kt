@@ -1,7 +1,6 @@
 package com.jannahos.ui.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,15 +35,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jannahos.KhatmStore
-import com.jannahos.MushafImageStore
 import com.jannahos.siraj.notes.SurahCatalog
 import com.jannahos.ui.quran.MushafIndex
 import com.jannahos.ui.quran.QuranTypography
@@ -57,7 +54,7 @@ fun lastMushafPage(context: android.content.Context): Int =
     context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getInt("last_page", 1).coerceIn(1, MushafIndex.PAGES)
 
 /**
- * The page-image mushaf (604 Madani pages), read like a real mushaf:
+ * The mushaf (604 Madani pages) drawn from the Quran text, read like a real mushaf:
  * swipes right-to-left, always the whole Quran, opens on the page asked for,
  * shows the surah and juz of every page, and jumps to any surah from the header.
  * When [portionEnd] is set (Quran plan), today's portion ends on that page.
@@ -65,25 +62,39 @@ fun lastMushafPage(context: android.content.Context): Int =
 @Composable
 fun MushafPageScreen(startPage: Int, portionEnd: Int? = null, onBack: () -> Unit) {
     val ctx = LocalContext.current
-    var packReady by remember { mutableStateOf(com.jannahos.MushafPack.isReady(ctx)) }
-    if (!packReady) {
-        MushafDownload(onReady = { packReady = true }, onBack = onBack)
-        return
-    }
     val scope = rememberCoroutineScope()
+    var text by remember { mutableStateOf<Map<Pair<Int, Int>, com.jannahos.QuranTextStore.Ayah>>(emptyMap()) }
+    LaunchedEffect(Unit) {
+        text = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.jannahos.QuranTextStore.load(ctx).associateBy { it.surah to it.ayah }
+        }
+    }
+    val playback by com.jannahos.audio.PlaybackBus.state.collectAsState()
+    var tapped by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var pickingReciter by remember { mutableStateOf(false) }
+    var toast by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(toast) { if (toast != null) { kotlinx.coroutines.delay(1600); toast = null } }
     val pager = rememberPagerState(initialPage = (startPage.coerceIn(1, MushafIndex.PAGES) - 1)) { MushafIndex.PAGES }
     val page = pager.currentPage + 1
     var picker by remember { mutableStateOf(false) }
     var portionDone by remember { mutableStateOf(false) }
 
-    BackHandler { if (picker) picker = false else onBack() }
+    BackHandler { if (tapped != null) tapped = null else if (pickingReciter) pickingReciter = false else if (picker) picker = false else onBack() }
+
+    // Follow the recitation onto the page it is on.
+    LaunchedEffect(playback.surah, playback.ayah) {
+        if (playback.active && playback.ayah > 0) {
+            val target = com.jannahos.ui.quran.MushafPages.pageOf(playback.surah, playback.ayah) - 1
+            if (target != pager.currentPage) pager.animateScrollToPage(target)
+        }
+    }
 
     LaunchedEffect(page) {
         ctx.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().putInt("last_page", page).apply()
         if (portionEnd != null && page == portionEnd) portionDone = true
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFFFFFCF5))) {
+    Box(Modifier.fillMaxSize().background(JannahColors.Cream)) {
         Column(Modifier.fillMaxSize()) {
             // Header: where you are. Tap to jump to any surah.
             Row(
@@ -111,14 +122,18 @@ fun MushafPageScreen(startPage: Int, portionEnd: Int? = null, onBack: () -> Unit
                 modifier = Modifier.weight(1f).fillMaxWidth()
             ) { index ->
                 val p = index + 1
-                val bitmap = remember(p) { MushafImageStore.loadBitmap(ctx, p) }
-                if (bitmap != null) {
-                    Image(bitmap.asImageBitmap(), contentDescription = "Page $p, ${MushafIndex.label(p)}",
-                        modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                } else {
+                if (text.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Page $p could not be loaded.", style = JannahType.body, color = JannahColors.Muted)
+                        Text("Opening the mushaf\u2026", style = JannahType.body, color = JannahColors.Muted)
                     }
+                } else {
+                    com.jannahos.ui.quran.MushafTextPage(
+                        page = p,
+                        text = text,
+                        recitingId = if (playback.active && playback.ayah > 0) "${playback.surah}:${playback.ayah}" else null,
+                        fontSize = 24,
+                        onAyahTap = { s, a -> tapped = s to a }
+                    )
                 }
             }
 
@@ -130,6 +145,58 @@ fun MushafPageScreen(startPage: Int, portionEnd: Int? = null, onBack: () -> Unit
                         .windowInsetsPadding(WindowInsets.navigationBars).padding(vertical = 8.dp)
                 )
             }
+        }
+
+        if (playback.active || playback.error != null) {
+            com.jannahos.ui.quran.PlayerBar(
+                state = playback,
+                modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars),
+                onReciter = { pickingReciter = true }
+            )
+        }
+        if (pickingReciter) {
+            com.jannahos.ui.quran.ReciterPicker(onDismiss = { pickingReciter = false }) { r ->
+                com.jannahos.audio.Recitation.setCurrent(ctx, r)
+                pickingReciter = false
+                if (playback.active) com.jannahos.audio.QuranPlaybackService.play(ctx, playback.surah, playback.ayah.coerceAtLeast(1))
+            }
+        }
+        tapped?.let { (s, a) ->
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)).clickable { tapped = null }, contentAlignment = Alignment.BottomCenter) {
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(JannahColors.Surface)
+                        .clickable(enabled = false) {}.windowInsetsPadding(WindowInsets.navigationBars).padding(22.dp)
+                ) {
+                    Text("${SurahCatalog.byNumber(s)?.name.orEmpty()} $s:$a", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Play from here", style = JannahType.button, color = JannahColors.OnOrange,
+                            modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(JannahColors.Orange)
+                                .clickable { com.jannahos.audio.QuranPlaybackService.play(ctx, s, a); tapped = null }
+                                .padding(horizontal = 16.dp, vertical = 12.dp))
+                        Text("Copy", style = JannahType.button, color = JannahColors.Ink,
+                            modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(JannahColors.Card)
+                                .clickable {
+                                    val ayah = text[s to a]
+                                    val surah = SurahCatalog.byNumber(s)
+                                    if (ayah != null && surah != null) {
+                                        val block = com.jannahos.siraj.notes.NoteFormat.quran(surah, listOf(
+                                            com.jannahos.siraj.notes.NoteFormat.Ayah(a, com.jannahos.siraj.notes.QuranText.clean(ayah.arabic, s, a), ayah.english)))
+                                        val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                        cm.setPrimaryClip(android.content.ClipData.newPlainText("Quran", block))
+                                        toast = "Copied"
+                                    }
+                                    tapped = null
+                                }
+                                .padding(horizontal = 16.dp, vertical = 12.dp))
+                    }
+                }
+            }
+        }
+        toast?.let {
+            Text(it, style = JannahType.caption, color = JannahColors.Cream,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 110.dp).clip(RoundedCornerShape(50))
+                    .background(JannahColors.Ink).padding(horizontal = 18.dp, vertical = 10.dp))
         }
 
         if (picker) {
@@ -184,74 +251,3 @@ fun MushafPageScreen(startPage: Int, portionEnd: Int? = null, onBack: () -> Unit
         }
     }
 }
-
-/** Shown until the on-demand Mushaf pages are on the phone (about 80 MB, once). */
-@Composable
-private fun MushafDownload(onReady: () -> Unit, onBack: () -> Unit) {
-    val ctx = LocalContext.current
-    var state by remember { mutableStateOf<com.jannahos.MushafPack.State>(com.jannahos.MushafPack.State.NotDownloaded) }
-    var attempt by remember { mutableStateOf(0) }
-    val confirmLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult()
-    ) { }
-    BackHandler { onBack() }
-
-    androidx.compose.runtime.DisposableEffect(attempt) {
-        val stop = if (attempt > 0) com.jannahos.MushafPack.download(ctx) { s ->
-            state = s
-            if (s == com.jannahos.MushafPack.State.Ready) onReady()
-        } else ({})
-        onDispose { stop() }
-    }
-    LaunchedEffect(state) {
-        if (state == com.jannahos.MushafPack.State.NeedsConfirmation) com.jannahos.MushafPack.confirm(ctx, confirmLauncher)
-    }
-
-    Column(
-        Modifier.fillMaxSize().background(JannahColors.Cream).windowInsetsPadding(WindowInsets.statusBars).padding(24.dp)
-    ) {
-        Text("←", style = JannahType.title, color = JannahColors.Ink,
-            modifier = Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onBack).padding(vertical = 8.dp))
-        Spacer(Modifier.height(24.dp))
-        Text("The Mushaf", style = JannahType.title.copy(fontSize = 32.sp), color = JannahColors.Ink)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "The 604 Madani pages download once (about 80 MB), then work offline. " +
-                "The Quran reader is already on your phone and needs nothing.",
-            style = JannahType.body, color = JannahColors.Body
-        )
-        Spacer(Modifier.height(28.dp))
-        val s = state
-        when (s) {
-            is com.jannahos.MushafPack.State.Downloading -> {
-                val pct = if (s.total > 0) (s.downloaded * 100 / s.total).toInt() else 0
-                Text("Downloading · $pct%", style = JannahType.body.copy(fontWeight = FontWeight.SemiBold), color = JannahColors.OrangeDeep)
-                Spacer(Modifier.height(10.dp))
-                androidx.compose.material3.LinearProgressIndicator(
-                    progress = { pct / 100f },
-                    modifier = Modifier.fillMaxWidth(),
-                    color = JannahColors.Orange,
-                    trackColor = JannahColors.Border
-                )
-            }
-            com.jannahos.MushafPack.State.WaitingForWifi ->
-                Text("Waiting for Wi-Fi. Play will continue the download when you connect.", style = JannahType.body, color = JannahColors.Muted)
-            is com.jannahos.MushafPack.State.Failed -> {
-                Text(s.reason, style = JannahType.body, color = JannahColors.Danger)
-                Spacer(Modifier.height(16.dp))
-                DownloadButton("Try again") { state = com.jannahos.MushafPack.State.NotDownloaded; attempt++ }
-            }
-            else -> DownloadButton(if (attempt > 0) "Starting…" else "Download the Mushaf") { if (attempt == 0) attempt = 1 }
-        }
-    }
-}
-
-@Composable
-private fun DownloadButton(label: String, onClick: () -> Unit) {
-    Text(
-        label, style = JannahType.button, color = JannahColors.OnOrange, textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(JannahColors.Orange)
-            .clickable(onClick = onClick).padding(vertical = 16.dp)
-    )
-}
-

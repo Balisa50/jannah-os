@@ -346,7 +346,7 @@ private fun AyahActions(
 }
 
 @Composable
-private fun PlayerBar(state: com.jannahos.audio.PlaybackBus.State, modifier: Modifier, onReciter: () -> Unit) {
+internal fun PlayerBar(state: com.jannahos.audio.PlaybackBus.State, modifier: Modifier, onReciter: () -> Unit) {
     val ctx = LocalContext.current
     val svc = com.jannahos.audio.QuranPlaybackService
     val name = SurahCatalog.byNumber(state.surah)?.name.orEmpty()
@@ -382,7 +382,7 @@ private fun PlayerBar(state: com.jannahos.audio.PlaybackBus.State, modifier: Mod
 }
 
 @Composable
-private fun ReciterPicker(onDismiss: () -> Unit, onPick: (com.jannahos.audio.Recitation.Reciter) -> Unit) {
+internal fun ReciterPicker(onDismiss: () -> Unit, onPick: (com.jannahos.audio.Recitation.Reciter) -> Unit) {
     val ctx = LocalContext.current
     val current = com.jannahos.audio.Recitation.current(ctx)
     Box(Modifier.fillMaxSize().background(JannahColors.Ink.copy(alpha = 0.35f)).clickable(onClick = onDismiss), contentAlignment = Alignment.BottomCenter) {
