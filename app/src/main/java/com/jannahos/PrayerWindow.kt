@@ -99,6 +99,7 @@ object PrayerWindow {
             SalahFlow.respond(c, it.adhanAt)
             prefs(c).edit().putLong("prayed_adhan", it.adhanAt).apply()
             PrayerNotifications.clear(c, it.prayer)
+            Reward.give(c, it.adhanAt)
         }
         close(c)
         PrayerSound.stop(c)

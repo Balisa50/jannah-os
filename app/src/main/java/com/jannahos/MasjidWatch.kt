@@ -83,13 +83,8 @@ class MasjidWatch : Service(), SensorEventListener {
     }
 
     private fun finished() {
-        if (PrayerWindow.current(this)?.adhanAt == adhanAt) PrayerWindow.prayed(this)
-        val nm = getSystemService(NotificationManager::class.java)
-        runCatching {
-            nm.notify(DONE_ID, base().setContentTitle(tr("{0} at the masjid", prayer))
-                .setContentText(if (walked > 20) tr("{0} steps there", walked) else null)
-                .setAutoCancel(true).setTimeoutAfter(30 * 60_000L).build())
-        }
+        if (PrayerWindow.current(this)?.adhanAt == adhanAt) PrayerWindow.prayed(this) else Reward.give(this, adhanAt)
+        Reward.card(this, tr("{0} at the masjid", prayer), if (walked > 20) tr("{0} steps there", walked) else null)
         stopSelf()
     }
 
@@ -149,7 +144,6 @@ class MasjidWatch : Service(), SensorEventListener {
     companion object {
         private const val CHANNEL = "siraj_masjid"
         private const val ID = 7340
-        private const val DONE_ID = 7341
         private const val STOP = "app.siraj.MASJID_STOP"
         private const val GIVE_UP_MS = 75 * 60_000L
 

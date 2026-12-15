@@ -47,7 +47,8 @@ sensors, and learns the person so its lock fades as the habit forms.
 - Masjid mode: starts on "I'm going to pray", ends on leaving; place + steps + stay. While-in-use
   location only, never background (built, needs phone testing).
 - Fajr wake confirmation: phone-on-bed sensing that the person got up and walked.
-- Home mode: small on-device movement model (sequence and durations), gentle fallback.
+- Home mode: rak'ah pattern from a phone in the trouser pocket (rules, no training data yet), "I prayed"
+  as fallback (built, needs testing with real prayers, positions and clothing).
 
 ## Stage 5: delight
 - Private, variable rewards after verified prayers (verified sources only), fading over time.

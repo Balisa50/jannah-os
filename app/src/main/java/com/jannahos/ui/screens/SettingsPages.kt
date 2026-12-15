@@ -223,6 +223,7 @@ fun DuringPage(nav: Nav) {
     var release by remember { mutableIntStateOf(PrayerWindow.releaseAfter(ctx)) }
     var emergencies by remember { mutableIntStateOf(PrayerWindow.emergencyLimit(ctx)) }
     var strict by remember { mutableStateOf(PrayerLog.keepStrict(ctx)) }
+    var pocket by remember { mutableStateOf(com.jannahos.PocketWatch.enabled(ctx)) }
     var dialog by remember { mutableStateOf("") }
     val silenceAllowed = remember(resumes) { PrayerWindow.Silence.allowed(ctx) }
     val blockAllowed = remember(resumes) { AppBlocker.enabled(ctx) }
@@ -246,6 +247,9 @@ fun DuringPage(nav: Nav) {
         if (silence || block) Group {
             LinkRow(tr("Starts"), start.label) { dialog = "start" }
             LinkRow(tr("Ends"), ends(release)) { dialog = "end" }
+        }
+        Group {
+            SwitchRow(tr("Notice prayer from my pocket"), pocket) { pocket = it; com.jannahos.PocketWatch.setEnabled(ctx, it) }
         }
         if (block) Group {
             LinkRow(tr("Emergency unlocks"), tr("{0} a day", emergencies)) { dialog = "emergency" }

@@ -27,7 +27,7 @@ private val scheme = darkColorScheme(
 )
 
 private val defaults = Typography()
-private val typography = Typography(
+private val typography get() = Typography(
     displayLarge = defaults.displayLarge.copy(fontFamily = Barlow),
     displayMedium = defaults.displayMedium.copy(fontFamily = Barlow),
     displaySmall = defaults.displaySmall.copy(fontFamily = Barlow),

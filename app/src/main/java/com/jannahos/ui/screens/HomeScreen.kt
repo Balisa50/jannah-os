@@ -1,5 +1,10 @@
 package com.jannahos.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,12 +29,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,6 +48,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.Font
@@ -56,6 +64,8 @@ import com.jannahos.HealthCheck
 import com.jannahos.HijriDate
 import com.jannahos.Lang
 import com.jannahos.PrayerLog
+import com.jannahos.PrayerWindow
+import com.jannahos.Reward
 import com.jannahos.R
 import com.jannahos.SalahClock
 import com.jannahos.SalahScheduler
@@ -166,6 +176,12 @@ fun HomeScreen(go: (Route) -> Unit) {
 
         NextPrayer(head, now)
         Spacer(Modifier.height(14.dp))
+        // While a prayer window is open there is always a way to end it, whatever else is switched on.
+        val open by remember(resumes, fixed) { derivedStateOf { PrayerWindow.current(ctx, now.value) != null } }
+        AnimatedVisibility(open, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+            PrimaryButton(tr("I prayed"), Modifier.padding(bottom = 14.dp)) { PrayerWindow.prayed(ctx); fixed++ }
+        }
+        Gift(resumes + fixed)
         Problems(remember(resumes, fixed, Lang.current) { HealthCheck.items(ctx).filter { !it.ok } }, go) { fixed++ }
 
         Card(padding = 8.dp) {
@@ -232,6 +248,28 @@ private fun Countdown(head: Head, now: State<Long>) {
         style = JannahType.hero, fontSize = 58.sp, lineHeight = 72.sp, letterSpacing = (-1).sp, maxLines = 1, color = JannahColors.Ink,
         modifier = Modifier.clearAndSetSemantics { contentDescription = spoken }
     )
+}
+
+/** A verse that sometimes comes after a prayer. Only the person sees it; a tap puts it away. */
+@Composable
+private fun Gift(refresh: Int) {
+    val ctx = LocalContext.current
+    var shown by remember(refresh) { mutableStateOf(Reward.current(ctx) != null) }
+    val verse = remember(refresh) { Reward.current(ctx) }
+    AnimatedVisibility(shown && verse != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
+        if (verse != null) Column(Modifier.padding(bottom = 14.dp).fillMaxWidth().clip(Kit.Card).background(JannahColors.OrangeSoft)
+            .clickable(onClickLabel = tr("Close")) { Reward.dismiss(ctx); shown = false }.padding(20.dp)) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                Text(verse.arabic, fontFamily = AmiriQuran, fontSize = 22.sp, lineHeight = 44.sp, color = JannahColors.Ink, modifier = Modifier.fillMaxWidth())
+            }
+            if (!Lang.rtl) {
+                Spacer(Modifier.height(10.dp))
+                Text(verse.english, style = JannahType.bodySmall, color = JannahColors.Body)
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(tr("Quran {0}", "${verse.surah}:${verse.ayah}"), style = JannahType.caption, color = JannahColors.Muted)
+        }
+    }
 }
 
 /** Names exactly what is wrong; tapping a line opens the screen that fixes it. */

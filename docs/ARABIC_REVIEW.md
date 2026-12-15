@@ -46,6 +46,10 @@ especially the missed-prayer reasons, which people see at a sensitive moment. Ed
 | At the masjid | في المسجد | |
 | Going to {0} | في الطريق إلى {0} | |
 | Stop | إيقاف | |
+| {0} prayed | تمت صلاة {0} | |
+| Unhurried today | صلاة مطمئنة اليوم | |
+| Prayer time | وقت الصلاة | |
+| Phone in your pocket | الهاتف في جيبك | |
 | Test alert | تنبيه تجريبي | |
 | {0} is ending | وقت {0} ينتهي | |
 | {0} is now | حان الآن وقت {0} | |
@@ -79,7 +83,6 @@ especially the missed-prayer reasons, which people see at a sensitive moment. Ed
 | {0} · Adhan | {0} · الأذان | |
 | Iqamah at {0}. | الإقامة الساعة {0}. | |
 | Time to pray. | حان وقت الصلاة. | |
-| Prayer time | وقت الصلاة | |
 | {0} · Iqamah in {1} min | {0} · الإقامة بعد {1} دقيقة | |
 | {0} · Iqamah approaching | {0} · اقتربت الإقامة | |
 | Time to go. | حان وقت الذهاب. | |
@@ -144,6 +147,7 @@ especially the missed-prayer reasons, which people see at a sensitive moment. Ed
 | {0} iqamah | إقامة {0} | |
 | Iqamah {0} | الإقامة {0} | |
 | {0} in {1} | {0} بعد {1} | |
+| Quran {0} | القرآن {0} | |
 | Fix | إصلاح | |
 | My masjid | مسجدي | |
 | Can't find you. Try outside. | تعذّر تحديد موقعك. جرّب في الخارج. | |
@@ -152,7 +156,7 @@ especially the missed-prayer reasons, which people see at a sensitive moment. Ed
 | Remove | إزالة | |
 | I'm at my masjid now | أنا في مسجدي الآن | |
 | Finding you | جارٍ التحديد | |
-| Save | حفظ | |
+| Add | إضافة | |
 | Used only on your way to pray. Never leaves this phone. | يُستخدم في طريقك إلى الصلاة فقط. لا يغادر هذا الهاتف. | |
 | Remove this masjid? | إزالة هذا المسجد؟ | |
 | Cancel | إلغاء | |
@@ -161,6 +165,7 @@ especially the missed-prayer reasons, which people see at a sensitive moment. Ed
 | +{0} min | +{0} دقيقة | |
 | After adhan | بعد الأذان | |
 | Fixed time | وقت ثابت | |
+| Save | حفظ | |
 | That code isn't from SIRAJ | هذا الرمز ليس من سراج | |
 | Times updated | تم تحديث الأوقات | |
 | Scan masjid code | امسح رمز المسجد | |
@@ -207,6 +212,7 @@ especially the missed-prayer reasons, which people see at a sensitive moment. Ed
 | None | لا شيء | |
 | Starts | يبدأ | |
 | Ends | ينتهي | |
+| Notice prayer from my pocket | لاحظ صلاتي من جيبي | |
 | Emergency unlocks | الفتح الطارئ | |
 | {0} a day | {0} في اليوم | |
 | Never get lighter | لا تخفّف أبدًا | |

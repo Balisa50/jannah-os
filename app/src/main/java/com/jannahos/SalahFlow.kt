@@ -55,6 +55,14 @@ object SalahFlow {
         PrayerNotifications.clear(c, prayer)
     }
 
+    /** What should notice this prayer after the tap: the walk to the masjid, the pocket, or nothing. */
+    fun follower(c: Context, prayer: String, adhanAt: Long, iqamahAt: Long): android.content.Intent? = when {
+        adhanAt <= 0 -> null
+        Masjid.ready(c, prayer) -> MasjidWatch.intent(c, prayer, adhanAt, iqamahAt)
+        PocketWatch.enabled(c) -> PocketWatch.intent(c, prayer, adhanAt, going = true)
+        else -> null
+    }
+
     fun responded(c: Context, adhanAt: Long): Boolean = adhanAt > 0 && prefs(c).getBoolean("going:$adhanAt", false)
 
     /** Pure: response keys older than two days, to erase. */

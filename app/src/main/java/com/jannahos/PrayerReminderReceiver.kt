@@ -66,6 +66,9 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                     PrayerVibration.play(context, PrayerVibration.Strength.SHORT)
                     PrayerNotifications.post(context, prayer, PrayerNotifications.Stage.ADHAN, adhanAt, iqamahAt, openApp)
                     if (PrayerWindow.effectiveStart(context) == PrayerWindow.Start.ADHAN) PrayerWindow.open(context, prayer, adhanAt, iqamahAt)
+                    if (!Masjid.ready(context, prayer) && PocketWatch.enabled(context)) runCatching {
+                        androidx.core.content.ContextCompat.startForegroundService(context, PocketWatch.intent(context, prayer, adhanAt, going = false))
+                    }
                     return
                 }
                 PrayerVibration.play(context, PrayerVibration.Strength.ALERT)
@@ -176,12 +179,11 @@ class PrayerReminderReceiver : BroadcastReceiver() {
 
         /** The "I'm going to pray" button on prayer cards. */
         fun goingIntent(context: Context, prayer: String, adhanAt: Long, iqamahAt: Long): PendingIntent =
-            // To the masjid: the tap starts the walk directly, which is what lets it see the location.
-            if (Masjid.ready(context, prayer)) PendingIntent.getForegroundService(
-                context, PrayerNotifications.notificationId(prayer) + 6, MasjidWatch.intent(context, prayer, adhanAt, iqamahAt),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-            else PendingIntent.getBroadcast(
+            // The tap starts the watcher directly, which is what lets masjid mode see the location.
+            SalahFlow.follower(context, prayer, adhanAt, iqamahAt)?.let {
+                PendingIntent.getForegroundService(context, PrayerNotifications.notificationId(prayer) + 6, it,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            } ?: PendingIntent.getBroadcast(
                 context, PrayerNotifications.notificationId(prayer) + 5,
                 Intent(context, PrayerReminderReceiver::class.java)
                     .putExtra("prayer", prayer).putExtra("type", "going").putExtra(EXTRA_ADHAN_AT, adhanAt),

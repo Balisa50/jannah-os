@@ -171,6 +171,16 @@ class AppScreenshots {
         compose.onNodeWithText("Alert check").assertExists()
     }
 
+    /** A window is open and a verse is waiting: "I prayed" ends the window from Today. */
+    @Test fun todayDuringPrayer() {
+        val now = System.currentTimeMillis()
+        PrayerWindow.open(ctx, "Asr", now - 60_000L, now + 600_000L)
+        ctx.getSharedPreferences("siraj_reward", Context.MODE_PRIVATE).edit().putInt("verse", 1).putLong("at", now).commit()
+        shoot("03_today_window_and_verse") { HomeScreen(go = {}) }
+        clickText("I prayed"); settle(1_000)
+        org.junit.Assert.assertNull(PrayerWindow.current(ctx))
+    }
+
     @Test fun arabicToday() {
         Lang.set(ctx, Lang.Language.AR)
         atPrayer("asr")

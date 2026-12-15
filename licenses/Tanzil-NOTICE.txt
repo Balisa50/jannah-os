@@ -1,4 +1,4 @@
-Quran text: one verse (4:103) shown on SIRAJ's prayer screen in Arabic.
+Quran text: 4:103 on the prayer screen, and the whole ayahs in Verses.kt, in Arabic.
 
 Source: Tanzil Project, Uthmani, Version 1.1 (https://tanzil.net)
 License: Creative Commons Attribution 3.0

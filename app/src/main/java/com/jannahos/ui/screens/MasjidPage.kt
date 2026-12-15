@@ -83,7 +83,7 @@ private fun MasjidPlaces() {
 
     Group(tr("Location")) {
         places.forEachIndexed { i, p -> LinkRow(tr("Masjid {0}", i + 1), tr("Remove"), chevron = false) { removing = p } }
-        LinkRow(tr("I'm at my masjid now"), if (finding) tr("Finding you") else tr("Save"), valueColor = JannahColors.Orange, chevron = false) {
+        LinkRow(tr("I'm at my masjid now"), if (finding) tr("Finding you") else tr("Add"), valueColor = JannahColors.Orange, chevron = false) {
             if (!finding) {
                 if (Masjid.allowed(ctx)) save()
                 else ask.launch(listOfNotNull(

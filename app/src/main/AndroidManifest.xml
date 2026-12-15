@@ -91,6 +91,15 @@
         </service>
 
         <service
+            android:name=".PocketWatch"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="After the user says they are going to pray, reads the motion sensor to notice when the prayer is finished, then unlocks their phone" />
+        </service>
+
+        <service
             android:name=".WindowWatch"
             android:exported="false"
             android:foregroundServiceType="specialUse">
