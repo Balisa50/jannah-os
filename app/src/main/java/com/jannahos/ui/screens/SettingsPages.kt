@@ -241,7 +241,7 @@ fun DuringPage(nav: Nav) {
                 if (it && !blockAllowed) dialog = "blocker"
             }
             if (block && !blockAllowed) LinkRow(tr("Not allowed yet"), tr("Allow"), valueColor = JannahColors.Orange) { dialog = "blocker" }
-            if (block) LinkRow(tr("Keep open"), tr("{0} apps", PrayerWindow.allowed(ctx).size)) { nav.go(Route.APPS) }
+            if (block) LinkRow(tr("Keep open"), PrayerWindow.allowed(ctx).size.let { if (it == 0) tr("None") else "$it" }) { nav.go(Route.APPS) }
         }
         if (silence || block) Group {
             LinkRow(tr("Starts"), start.label) { dialog = "start" }

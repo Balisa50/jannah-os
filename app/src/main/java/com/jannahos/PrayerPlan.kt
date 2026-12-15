@@ -32,7 +32,7 @@ object PrayerPlan {
         MASJID, HOME, WORK, WHEREVER;
 
         val label: String get() = when (this) {
-            MASJID -> tr("Masjid"); HOME -> tr("Home"); WORK -> tr("Work or school"); WHEREVER -> tr("Anywhere")
+            MASJID -> tr("Masjid"); HOME -> tr("Home"); WORK -> tr("Work"); WHEREVER -> tr("Anywhere")
         }
         val phrase: String get() = when (this) {
             MASJID -> tr("at the masjid"); HOME -> tr("at home"); WORK -> tr("at work or school"); WHEREVER -> tr("wherever you are")

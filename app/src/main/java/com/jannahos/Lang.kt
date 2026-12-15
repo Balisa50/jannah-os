@@ -22,7 +22,7 @@ object Lang {
         private set(v) { state.value = v }
 
     val locale: java.util.Locale
-        get() = if (current == Language.AR) java.util.Locale("ar")
+        get() = if (current == Language.AR) java.util.Locale.forLanguageTag("ar-u-nu-latn")
         else java.util.Locale.getDefault().let { if (it.language == "ar") java.util.Locale.ENGLISH else it }
 
     fun load(c: Context) {

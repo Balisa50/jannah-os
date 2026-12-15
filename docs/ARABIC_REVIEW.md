@@ -98,7 +98,7 @@ especially the missed-prayer reasons, which people see at a sensitive moment. Ed
 | {0} min | {0} دقيقة | |
 | Masjid | المسجد | |
 | Home | البيت | |
-| Work or school | العمل أو المدرسة | |
+| Work | العمل | |
 | Anywhere | أي مكان | |
 | at the masjid | في المسجد | |
 | at home | في البيت | |
@@ -189,7 +189,7 @@ especially the missed-prayer reasons, which people see at a sensitive moment. Ed
 | Allow | سماح | |
 | Pause apps | إيقاف التطبيقات | |
 | Keep open | تبقى مفتوحة | |
-| {0} apps | {0} تطبيقات | |
+| None | لا شيء | |
 | Starts | يبدأ | |
 | Ends | ينتهي | |
 | Emergency unlocks | الفتح الطارئ | |
