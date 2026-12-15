@@ -14,14 +14,18 @@ object PrayerLog {
     private const val KEEP_MS = 90L * 24 * 60 * 60_000L
     private const val DAY_MS = 24L * 60 * 60_000L
 
-    enum class Reason(val label: String) {
-        ASLEEP(tr("I was asleep")),
-        WORK(tr("I was at work or studying")),
-        TRAVEL(tr("I was travelling or on the road")),
-        FAMILY(tr("I was busy with family or home")),
-        UNWELL(tr("I was unwell or exhausted")),
-        FORGOT(tr("I forgot")),
-        CHOSE(tr("I chose not to pray"))
+    enum class Reason {
+        ASLEEP, WORK, TRAVEL, FAMILY, UNWELL, FORGOT, CHOSE;
+
+        val label: String get() = when (this) {
+            ASLEEP -> tr("I was asleep")
+            WORK -> tr("I was at work or studying")
+            TRAVEL -> tr("I was travelling or on the road")
+            FAMILY -> tr("I was busy with family or home")
+            UNWELL -> tr("I was unwell or exhausted")
+            FORGOT -> tr("I forgot")
+            CHOSE -> tr("I chose not to pray")
+        }
     }
 
     data class Miss(val prayer: String, val at: Long, val reason: Reason?)
@@ -57,6 +61,9 @@ object PrayerLog {
 
     fun setPending(c: Context, prayer: String, adhanAt: Long) =
         prefs(c).edit().putString("pending_prayer", prayer).putLong("pending_at", adhanAt).apply()
+
+    /** Answered after all (from a card): don't ask what happened. */
+    fun clearPendingFor(c: Context, adhanAt: Long) { if (pending(c)?.adhanAt == adhanAt) clearPending(c) }
 
     private fun clearPending(c: Context) = prefs(c).edit().remove("pending_prayer").remove("pending_at").apply()
 
@@ -120,11 +127,8 @@ object PrayerLog {
 
     // ---- Strictness ladder: strong at first, lighter as the habit holds, back up after a miss.
 
-    enum class Level(val label: String, val description: String) {
-        STRONG(tr("Strong"), tr("Apps pause from adhan until release.")),
-        STEADY(tr("Steady"), tr("You've answered 30 prayers in a row: apps pause from 5 minutes before iqamah.")),
-        SETTLED(tr("Settled"), tr("100 in a row: apps pause only for the prayer you find hardest."))
-    }
+    /** STRONG: the person's own settings. STEADY: from 5 min before iqamah. SETTLED: only the hardest prayer. */
+    enum class Level { STRONG, STEADY, SETTLED }
 
     /** Pure. */
     fun level(inARow: Int): Level = when {

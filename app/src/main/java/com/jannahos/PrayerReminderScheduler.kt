@@ -10,14 +10,43 @@ import java.util.Calendar
 object PrayerReminderScheduler {
     private val orderedPrayers = listOf("fajr", "dhuhr", "asr", "maghrib", "isha")
 
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    /** The screens' way in: arming ~100 alarms on the main thread made taps stutter. */
+    fun reschedule(ctx: Context) {
+        val app = ctx.applicationContext
+        worker.execute {
+            runCatching { scheduleAllForToday(app) }
+            runCatching { SirajWidget.refreshAll(app) }
+        }
+    }
+
+    @Synchronized
     fun scheduleAllForToday(ctx: Context) {
         cancelLegacyAlarmsOnce(ctx)
+        // Yesterday too: Isha's time can run past midnight.
+        scheduleDate(ctx, Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) })
         scheduleDate(ctx, Calendar.getInstance())
         scheduleNextDay(ctx)
     }
 
+    /** Every alarm slot a prayer can use; cancelled before each re-arm so nothing switched off still fires. */
+    internal val SLOTS: List<Int> = listOf(0, 1) + (10..13) + (20..31) + listOf(90) + (94..99)
+
+    private fun cancelDate(ctx: Context, dateKey: Int) {
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(ctx, PrayerReminderReceiver::class.java)
+        for (index in orderedPrayers.indices) for (code in SLOTS) {
+            val pi = PendingIntent.getBroadcast(ctx, requestCode(dateKey, index, code), intent,
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE) ?: continue
+            am.cancel(pi)
+            pi.cancel()
+        }
+    }
+
     // Called by alarm receivers as a rolling horizon, so schedules remain
     // populated even when the user does not reopen the app every day.
+    @Synchronized
     fun scheduleNextDay(ctx: Context) {
         val tomorrow = Calendar.getInstance().apply {
             add(Calendar.DAY_OF_YEAR, 1)
@@ -35,6 +64,8 @@ object PrayerReminderScheduler {
         val now = System.currentTimeMillis()
         val dateKey = dateKey(date)
         val isFriday = date.get(Calendar.DAY_OF_WEEK) == Calendar.FRIDAY
+        val since = Settings.onboardedAt(ctx)
+        cancelDate(ctx, dateKey)
 
         if (SalahFlow.tahajjudOn(ctx)) {
             val fajr = times["fajr"]
@@ -50,7 +81,9 @@ object PrayerReminderScheduler {
 
         for ((index, key) in orderedPrayers.withIndex()) {
             val adhanTime = times[key] ?: continue
-            if (adhanTime > now) {
+            val windowEnd = SalahFlow.windowEnd(key, times, nextFajr)
+            // A prayer still to come, or one running now (its iqamah and last warning are still ahead).
+            if (adhanTime > now || (windowEnd != null && windowEnd > now && adhanTime >= since)) {
                 schedulePrayerSequence(
                     ctx = ctx,
                     prayerName = SalahTracker.label(key),
@@ -58,7 +91,7 @@ object PrayerReminderScheduler {
                     isJummah = key == "dhuhr" && isFriday,
                     dateKey = dateKey,
                     prayerIndex = index,
-                    windowEnd = SalahFlow.windowEnd(key, times, nextFajr)
+                    windowEnd = windowEnd
                 )
             }
         }
@@ -85,7 +118,7 @@ object PrayerReminderScheduler {
         // person has been missing (for work, forgetting, or often) also gets one at 45 minutes.
         val adapt = PrayerLog.adapt(ctx, prayerKey)
         // The first reminder's time is learned per person (60, 45 or 30 minutes before).
-        val first = Learner.leadFor(ctx, prayerKey, adhanTime)
+        val first = if (adhanTime > System.currentTimeMillis()) Learner.leadFor(ctx, prayerKey, adhanTime) else PRE_MINUTES.first()
         val pre = (listOf(first) + (if (adapt.early && first < 45) listOf(45) else emptyList()) + PRE_MINUTES.drop(1)).distinct().sortedDescending()
         pre.forEachIndexed { i, minutes ->
             val at = adhanTime - minutes * 60_000L
@@ -98,7 +131,7 @@ object PrayerReminderScheduler {
             if (early > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, early, "jumuah", dateKey, prayerIndex, 96, times)
         }
 
-        setAlarm(ctx, alarmManager, prayerName, adhanTime, "adhan", dateKey, prayerIndex, 1, times)
+        if (adhanTime > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, adhanTime, "adhan", dateKey, prayerIndex, 1, times)
 
         // Forgetting this prayer lately: a nudge every 5 minutes until iqamah.
         if (adapt.nudges) {
@@ -109,18 +142,11 @@ object PrayerReminderScheduler {
             }
         }
 
-        // A soft chime through the last minutes before iqamah (unless you've already gone).
-        val dingMinutes = SalahFlow.dingMinutes(ctx)
-        val dingAt = maxOf(adhanTime + 60_000L, iqamahTime - dingMinutes * 60_000L)
-        if (dingMinutes > 0 && dingAt < iqamahTime && dingAt > System.currentTimeMillis()) {
-            setAlarm(ctx, alarmManager, prayerName, dingAt, "ding", dateKey, prayerIndex, 95, times)
-        }
-
         // If the window is set to open before iqamah rather than at adhan.
         val lockAt = iqamahTime - LOCK_LEAD_MINUTES * 60_000L
         if (lockAt > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, lockAt, "lock", dateKey, prayerIndex, 98, times)
 
-        setAlarm(ctx, alarmManager, prayerName, iqamahTime, "iqamah", dateKey, prayerIndex, 99, times)
+        if (iqamahTime > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, iqamahTime, "iqamah", dateKey, prayerIndex, 99, times)
 
         // If you never said you were going: a last warning before the time runs out,
         // then, once it has passed, the lost-time screen waits for you.

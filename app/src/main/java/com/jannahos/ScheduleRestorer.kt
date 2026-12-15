@@ -14,6 +14,7 @@ object ScheduleRestorer {
         val appContext = context.applicationContext
 
         runCatching { PrayerReminderScheduler.scheduleAllForToday(appContext) }
+        runCatching { PrayerWindow.heal(appContext) }
         runCatching { Weather.refreshIfStale(appContext) }
     }
 }

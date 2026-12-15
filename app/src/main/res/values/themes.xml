@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window starts in the app's own colour, so opening a screen never flashes grey. -->
+    <style name="Theme.Siraj" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0D0F12</item>
+        <item name="android:colorBackground">#161A1F</item>
+        <item name="android:colorAccent">#2FBF8F</item>
+        <item name="android:statusBarColor">#00000000</item>
+        <item name="android:navigationBarColor">#0D0F12</item>
+    </style>
+</resources>

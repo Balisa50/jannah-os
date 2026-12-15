@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -20,11 +21,15 @@ import com.jannahos.CityStore
 import com.jannahos.PrayerAlarmActivity
 import com.jannahos.SalahScheduler
 import com.jannahos.Settings
-import com.jannahos.SettingsActivity
+import com.jannahos.Lang
+import com.jannahos.LostTimeActivity
+import com.jannahos.PrayerLog
+import com.jannahos.PrayerWindow
 import com.jannahos.SirajClock
+import com.jannahos.ui.AppShell
 import com.jannahos.ui.OnboardingFlow
+import com.jannahos.ui.rememberNav
 import com.jannahos.ui.screens.HomeScreen
-import com.jannahos.ui.screens.PermissionSetupScreen
 import com.jannahos.ui.theme.JannahColors
 import com.jannahos.ui.theme.JannahTheme
 import org.junit.After
@@ -72,6 +77,7 @@ class AppScreenshots {
     @After
     fun reset() {
         SirajClock.override = null
+        Lang.set(ctx, Lang.Language.EN)
     }
 
     private fun settle(ms: Long = 1_500) {
@@ -110,23 +116,68 @@ class AppScreenshots {
     }
 
     @Test fun onboarding() {
-        ctx.getSharedPreferences("jannah_settings", Context.MODE_PRIVATE).edit().putBoolean("onboarded", false).apply()
-        shoot("01_onboarding_1_welcome") { OnboardingFlow(onDone = {}) }
-        clickText("Begin"); capture("01_onboarding_2_features")
-        clickText("Continue"); capture("01_onboarding_3_name")
-        clickText("Continue"); capture("01_onboarding_4_city")
+        shoot("01_setup_1_welcome") { OnboardingFlow(onDone = {}) }
+        clickText("Begin"); capture("01_setup_2_city")
+        clickText("Continue"); capture("01_setup_3_masjid")
+        clickText("Continue"); capture("01_setup_4_plan")
+        clickText("Continue"); capture("01_setup_5_allow")
     }
 
-    @Test fun permissions() = shoot("02_permissions") { PermissionSetupScreen(onAllSet = {}) }
+    /** Opens a page through the real navigation, so the routes and transitions are exercised too. */
+    private fun page(name: String, vararg taps: String) {
+        shoot(name) { AppShell(rememberNav()) }
+        compose.onNodeWithContentDescription("Settings").performClick()
+        settle(800)
+        taps.forEach { clickText(it) }
+        capture(name)
+    }
+    @Test fun settings() = page("04_settings")
+    @Test fun times() = page("04_settings_times", "Prayer times")
+    @Test fun city() = page("04_settings_city", "Prayer times", "City")
+    @Test fun method() = page("04_settings_method", "Prayer times", "Method")
+    @Test fun masjid() = page("04_settings_masjid", "My masjid")
+    @Test fun alerts() = page("04_settings_alerts", "Alerts")
+    @Test fun during() {
+        PrayerWindow.setBlockOn(ctx, true)
+        page("04_settings_during", "During prayer")
+    }
+    @Test fun plan() = page("04_settings_plan", "Where I pray")
+    @Test fun health() = page("04_settings_check", "Alert check")
 
-    private fun today(key: String) { atPrayer(key); shoot("03_today_$key") { HomeScreen(onOpenSettings = {}) } }
+    @Test fun masjidEditDialog() {
+        page("04_settings_masjid_edit", "My masjid")
+        clickText("Asr")
+        compose.onNodeWithText("Save").assertExists()
+        clickText("Save")
+    }
+
+    /** Tapping a language changes the page in place, right to left, and back again. */
+    @Test fun languageSwitch() {
+        page("06_arabic_settings")
+        clickText("العربية"); settle(1_000)
+        compose.onNodeWithText("الإعدادات").assertExists()
+        capture("06_arabic_settings")
+        clickText("English"); settle(1_000)
+        compose.onNodeWithText("Alert check").assertExists()
+    }
+
+    @Test fun arabicToday() {
+        Lang.set(ctx, Lang.Language.AR)
+        atPrayer("asr")
+        shoot("06_arabic_today") { HomeScreen(go = {}) }
+    }
+
+    @Test fun lostTime() {
+        PrayerLog.setPending(ctx, "Fajr", System.currentTimeMillis() - 3 * 3_600_000L)
+        shootActivity("07_missed", LostTimeActivity::class.java)
+    }
+
+    private fun today(key: String) { atPrayer(key); shoot("03_today_$key") { HomeScreen(go = {}) } }
     @Test fun todayFajr() = today("fajr")
     @Test fun todayDhuhr() = today("dhuhr")
     @Test fun todayAsr() = today("asr")
     @Test fun todayMaghrib() = today("maghrib")
     @Test fun todayIsha() = today("isha")
-
-    @Test fun settings() = shootActivity("04_settings", SettingsActivity::class.java)
 
     @Test fun prayerAlarm() {
         shadowOf(ctx.getSystemService(android.app.KeyguardManager::class.java)).setKeyguardLocked(true)

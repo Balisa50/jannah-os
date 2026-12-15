@@ -1,12 +1,7 @@
 package com.jannahos
 
-import android.app.KeyguardManager
-import android.content.Context
 import android.os.Build
 import android.os.Bundle
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -33,8 +28,6 @@ import com.jannahos.ui.theme.JannahTheme
 import com.jannahos.ui.theme.JannahType
 
 class PrayerAlarmActivity : ComponentActivity(), android.hardware.SensorEventListener {
-    private var vibrator: Vibrator? = null
-
     // Fajr walk: the ring stops only after this many rhythmic steps (or the safe fallback).
     private val detector = StepDetector()
     private var steps by mutableIntStateOf(0)
@@ -56,8 +49,6 @@ class PrayerAlarmActivity : ComponentActivity(), android.hardware.SensorEventLis
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        overridePendingTransition(0, 0)
-        
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
@@ -91,13 +82,11 @@ class PrayerAlarmActivity : ComponentActivity(), android.hardware.SensorEventLis
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text(tr("PRAYER ALARM"), style = JannahType.eyebrow, color = JannahColors.Orange)
-                    Spacer(Modifier.height(16.dp))
-                    Text(tr("{0} is now", prayer), fontFamily = com.jannahos.ui.theme.Serif, fontSize = 48.sp, fontWeight = FontWeight.Medium, color = com.jannahos.ui.theme.JannahColors.Ink)
+                    Text(if (prayer == "Test") tr("Test alert") else tr("{0} is now", prayer), fontFamily = com.jannahos.ui.theme.Serif, fontSize = 48.sp, fontWeight = FontWeight.Medium, color = com.jannahos.ui.theme.JannahColors.Ink)
                     if (iqamahAt > now) {
                         Spacer(Modifier.height(12.dp))
                         Text(tr("Iqamah in"), style = JannahType.caption, color = Color.White.copy(alpha = 0.6f))
-                        Text(SalahClock.hms(iqamahAt - now), fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 56.sp,
+                        Text(SalahClock.hms(iqamahAt - now), style = JannahType.hero, fontSize = 56.sp,
                             fontWeight = FontWeight.Light, color = JannahColors.Orange)
                     }
                     Spacer(Modifier.height(24.dp))
@@ -114,16 +103,13 @@ class PrayerAlarmActivity : ComponentActivity(), android.hardware.SensorEventLis
                             Box(Modifier.fillMaxWidth((steps.toFloat() / SalahFlow.FAJR_STEPS).coerceIn(0f, 1f)).height(8.dp)
                                 .clip(RoundedCornerShape(50)).background(JannahColors.Orange))
                         }
-                        Spacer(Modifier.height(10.dp))
-                        Text(tr("Get up and walk with the phone in your hand or pocket."), style = JannahType.caption,
-                            color = JannahColors.Muted, textAlign = TextAlign.Center)
                         if (now - openedAt > 60_000L) {
                             Spacer(Modifier.height(32.dp))
                             var holding by remember { mutableStateOf(false) }
                             LaunchedEffect(holding) {
                                 if (holding) { kotlinx.coroutines.delay(5_000); stopVibration(); finishAndRemoveTask() }
                             }
-                            Text(if (holding) tr("Keep holding…") else tr("Can't walk right now? Hold 5 seconds"),
+                            Text(if (holding) tr("Keep holding…") else tr("Can't walk? Hold 5 seconds"),
                                 style = JannahType.caption, color = Color.White.copy(alpha = 0.6f), textAlign = TextAlign.Center,
                                 modifier = Modifier.clip(RoundedCornerShape(50)).background(JannahColors.Card)
                                     .pointerInput(Unit) {
@@ -133,7 +119,7 @@ class PrayerAlarmActivity : ComponentActivity(), android.hardware.SensorEventLis
                         return@Column
                     }
                     if (walked) {
-                        Text(tr("You're up. Make wudu and pray."), style = JannahType.title, color = JannahColors.Ink, textAlign = TextAlign.Center)
+                        Text(tr("You're up. Make wudu."), style = JannahType.title, color = JannahColors.Ink, textAlign = TextAlign.Center)
                         Spacer(Modifier.height(24.dp))
                     }
                     Box(
@@ -156,39 +142,23 @@ class PrayerAlarmActivity : ComponentActivity(), android.hardware.SensorEventLis
         }
     }
 
-    private fun startVibration() {
-        vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
-            vm.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-        }
-        val pattern = longArrayOf(0, 1000, 500, 1000, 500, 1000)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            vibrator?.vibrate(VibrationEffect.createWaveform(pattern, 1))
-        } else {
-            @Suppress("DEPRECATION")
-            vibrator?.vibrate(pattern, 1)
-        }
-    }
-
     private fun stopVibration() {
-        vibrator?.cancel()
         PrayerVibration.stop(this)
         PrayerSound.stop(this)
-        // Clear the notification when the alarm is dismissed
-        val notificationId = intent.getIntExtra("notification_id", -1)
-        if (notificationId >= 0) {
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
-            nm.cancel(notificationId)
-        }
+        PrayerNotifications.clear(this, intent.getStringExtra("card") ?: intent.getStringExtra("prayer") ?: "Fajr")
+    }
+
+    /** Iqamah arriving while the adhan screen is still up: show the new one. */
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        recreate()
     }
 
     override fun onDestroy() {
         getSystemService(android.hardware.SensorManager::class.java)?.unregisterListener(this)
         // A Fajr walk alarm keeps ringing (up to 10 minutes) if the screen is closed without walking.
-        if (!walkMode || walked) stopVibration()
+        if (isFinishing && (!walkMode || walked)) stopVibration()
         super.onDestroy()
     }
 

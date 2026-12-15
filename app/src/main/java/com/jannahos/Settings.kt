@@ -24,27 +24,11 @@ object Settings {
             .putString(KEY_METHOD, method).apply()
     }
 
-    fun displayName(context: Context): String = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("name", "") ?: ""
-    fun setDisplayName(context: Context, name: String) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("name", name.trim()).apply() }
-
     fun onboardingComplete(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("onboarded", false)
-    fun setOnboardingComplete(context: Context) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("onboarded", true).apply() }
+    fun setOnboardingComplete(context: Context) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("onboarded", true).putLong("onboarded_at", System.currentTimeMillis()).apply() }
 
-    fun setupComplete(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("setup_done", false)
-    fun setSetupComplete(context: Context) { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("setup_done", true).apply() }
+    /** When setup finished: prayers from before then are never called missed. */
+    fun onboardedAt(context: Context): Long = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("onboarded_at", 0L)
 
     fun getIqamahGap(ctx: Context): Int = ctx.getSharedPreferences("jannah_prefs", Context.MODE_PRIVATE).getInt("iqamah_gap", 15)
-    fun setIqamahGap(ctx: Context, minutes: Int) { ctx.getSharedPreferences("jannah_prefs", Context.MODE_PRIVATE).edit().putInt("iqamah_gap", minutes).apply() }
-
-    fun isTahajjudEnabled(ctx: Context): Boolean = ctx.getSharedPreferences("jannah_prefs", Context.MODE_PRIVATE).getBoolean("tahajjud_enabled", false)
-    fun setTahajjudEnabled(ctx: Context, enabled: Boolean) { ctx.getSharedPreferences("jannah_prefs", Context.MODE_PRIVATE).edit().putBoolean("tahajjud_enabled", enabled).apply() }
-    fun getTahajjudOffset(ctx: Context): Int = ctx.getSharedPreferences("jannah_prefs", Context.MODE_PRIVATE).getInt("tahajjud_offset", 60)
-    fun setTahajjudOffset(ctx: Context, minutes: Int) { ctx.getSharedPreferences("jannah_prefs", Context.MODE_PRIVATE).edit().putInt("tahajjud_offset", minutes).apply() }
-
-    fun isTahajjudSilent(ctx: Context): Boolean = ctx.getSharedPreferences("jannah_prefs", Context.MODE_PRIVATE).getBoolean("tahajjud_silent", false)
-    fun setTahajjudSilent(ctx: Context, silent: Boolean) { ctx.getSharedPreferences("jannah_prefs", Context.MODE_PRIVATE).edit().putBoolean("tahajjud_silent", silent).apply() }
-
-    fun isBedtimeLockEnabled(ctx: Context): Boolean = ctx.getSharedPreferences("jannah_prefs", Context.MODE_PRIVATE).getBoolean("bedtime_lock_enabled", false)
-    fun setBedtimeLockEnabled(ctx: Context, enabled: Boolean) { ctx.getSharedPreferences("jannah_prefs", Context.MODE_PRIVATE).edit().putBoolean("bedtime_lock_enabled", enabled).apply() }
-
 }

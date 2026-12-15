@@ -18,7 +18,11 @@ object PrayerWindow {
     val RELEASE_CHOICES = listOf(0, 10, 15, 20, 30)
     val EMERGENCY_CHOICES = listOf(2, 3)
 
-    enum class Start(val label: String) { ADHAN(tr("At adhan")), BEFORE_IQAMAH(tr("5 minutes before iqamah")) }
+    enum class Start {
+        ADHAN, BEFORE_IQAMAH;
+
+        val label: String get() = when (this) { ADHAN -> tr("At adhan"); BEFORE_IQAMAH -> tr("5 min before iqamah") }
+    }
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -65,12 +69,21 @@ object PrayerWindow {
     /** Opens the window (called by the adhan or the "before iqamah" alarm). */
     fun open(c: Context, prayer: String, adhanAt: Long, iqamahAt: Long) {
         val until = releaseAt(iqamahAt, releaseAfter(c))
-        if (until <= System.currentTimeMillis() || SalahFlow.responded(c, adhanAt)) return
+        // "I'm going to pray" doesn't skip this: the phone stays quiet while they pray. "I prayed" does.
+        if (until <= System.currentTimeMillis() || prefs(c).getLong("prayed_adhan", -1L) == adhanAt) return
         prefs(c).edit().putString("open_prayer", prayer).putLong("open_adhan", adhanAt).putLong("open_until", until)
             .putBoolean("open_blocks", blocksFor(c, prayer)).apply()
         if (silenceOn(c)) Silence.on(c)
         WindowWatch.start(c)
         scheduleClose(c, until)
+        // Catch the app that is already open, not only the next one.
+        AppBlocker.refresh()
+    }
+
+    /** After a restart: re-arm a running window's end, or undo a silence left behind. */
+    fun heal(c: Context) {
+        val open = current(c)
+        if (open != null) scheduleClose(c, open.until) else Silence.restore(c)
     }
 
     /** Closes the window: on time, or early when the person says they prayed. */
@@ -78,10 +91,15 @@ object PrayerWindow {
         prefs(c).edit().putLong("open_until", 0L).apply()
         Silence.restore(c)
         WindowWatch.stop(c)
+        AppBlocker.refresh()
     }
 
     fun prayed(c: Context) {
-        current(c)?.let { SalahFlow.respond(c, it.adhanAt) }
+        current(c)?.let {
+            SalahFlow.respond(c, it.adhanAt)
+            prefs(c).edit().putLong("prayed_adhan", it.adhanAt).apply()
+            PrayerNotifications.clear(c, it.prayer)
+        }
         close(c)
         PrayerSound.stop(c)
         PrayerVibration.stop(c)
@@ -137,7 +155,9 @@ object PrayerWindow {
             val p = prefs(c)
             if (!p.contains("dnd_before")) return
             val before = p.getInt("dnd_before", NotificationManager.INTERRUPTION_FILTER_ALL)
-            if (nm.isNotificationPolicyAccessGranted) runCatching { nm.setInterruptionFilter(before) }
+            // Android 15+ keeps our silence as a rule of our own: "all" removes it and leaves the person's mode alone.
+            val target = if (Build.VERSION.SDK_INT >= 35) NotificationManager.INTERRUPTION_FILTER_ALL else before
+            if (nm.isNotificationPolicyAccessGranted) runCatching { nm.setInterruptionFilter(target) }
             p.edit().remove("dnd_before").apply()
         }
     }

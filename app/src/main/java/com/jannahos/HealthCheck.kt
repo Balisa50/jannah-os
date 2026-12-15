@@ -15,7 +15,8 @@ import androidx.core.app.NotificationCompat
  * update SIRAJ checks again and asks the person to fix anything that was switched off.
  */
 object HealthCheck {
-    data class Item(val title: String, val why: String, val ok: Boolean, val fix: Intent?)
+    /** [problem] says what is wrong in plain words; [fix] opens the exact Android screen (null: the city page). */
+    data class Item(val title: String, val problem: String, val ok: Boolean, val fix: Intent?)
 
     private fun app(c: Context) = Uri.parse("package:${c.packageName}")
 
@@ -24,25 +25,41 @@ object HealthCheck {
         val am = c.getSystemService(AlarmManager::class.java)
         val pm = c.getSystemService(PowerManager::class.java)
         val list = mutableListOf<Item>()
-        list += Item(tr("City"), tr("Prayer times need your city once"),
-            !(Settings.lat(c) == 0.0 && Settings.lon(c) == 0.0), null)
-        list += Item(tr("Notifications"), tr("Prayer alerts are notifications"),
-            NotificationAccess.canPost(c),
+        list += Item(tr("City"), tr("No city set"), !(Settings.lat(c) == 0.0 && Settings.lon(c) == 0.0), null)
+        list += Item(tr("Notifications"), tr("Notifications are off"),
+            NotificationAccess.canPost(c) && nm?.areNotificationsEnabled() != false,
             Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, c.packageName))
-        if (Build.VERSION.SDK_INT >= 31) list += Item(tr("Exact timing"), tr("So alerts come on the minute, not late"),
+        if (Build.VERSION.SDK_INT >= 31) list += Item(tr("On-time alerts"), tr("Alerts may come late"),
             am?.canScheduleExactAlarms() == true,
             Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, app(c)))
-        if (Build.VERSION.SDK_INT >= 34) list += Item(tr("Show over the lock screen"), tr("So adhan lights up a locked phone"),
+        if (Build.VERSION.SDK_INT >= 34) list += Item(tr("Lock screen alerts"), tr("Alerts can't light up a locked phone"),
             nm?.canUseFullScreenIntent() == true,
             Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, app(c)))
-        list += Item(tr("Battery saver"), tr("Stops your phone killing SIRAJ in the background"),
+        list += Item(tr("Battery"), tr("Battery saver can stop alerts"),
             pm?.isIgnoringBatteryOptimizations(c.packageName) == true,
             Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app(c)))
-        if (PrayerWindow.silenceOn(c)) list += Item(tr("Do Not Disturb access"), tr("So SIRAJ can silence the phone at prayer"),
+        if (PrayerWindow.silenceOn(c)) list += Item(tr("Silence during prayer"), tr("Silence isn't allowed yet"),
             PrayerWindow.Silence.allowed(c), Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-        if (PrayerWindow.blockOn(c)) list += Item(tr("App blocker"), tr("So chosen apps pause during prayer"),
-            AppBlocker.enabled(c), Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        if (PrayerWindow.blockOn(c)) list += Item(tr("App blocking"), tr("App blocking isn't allowed yet"),
+            AppBlocker.enabled(c), blockerSettings(c))
         return list
+    }
+
+    /** Android's accessibility list, scrolled to SIRAJ where the phone supports it. */
+    fun blockerSettings(c: Context): Intent {
+        val name = android.content.ComponentName(c, AppBlocker::class.java).flattenToString()
+        return Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            .putExtra(":settings:fragment_args_key", name)
+            .putExtra(":settings:show_fragment_args", android.os.Bundle().apply { putString(":settings:fragment_args_key", name) })
+    }
+
+    /** Opens [intent]; some phones lack a given screen, so fall back to SIRAJ's own App info. */
+    fun launch(c: Context, intent: Intent) {
+        runCatching { c.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure {
+            runCatching {
+                c.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app(c)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+        }
     }
 
     fun problems(c: Context) = items(c).count { !it.ok }
@@ -56,12 +73,12 @@ object HealthCheck {
         val nm = c.getSystemService(NotificationManager::class.java) ?: return
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(
             android.app.NotificationChannel("siraj_health", "SIRAJ check", NotificationManager.IMPORTANCE_DEFAULT))
-        val open = android.app.PendingIntent.getActivity(c, 7320, Intent(c, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        val open = android.app.PendingIntent.getActivity(c, 7320, Intent(c, MainActivity::class.java).putExtra(MainActivity.EXTRA_ROUTE, "health").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(c, "siraj_health")
             .setSmallIcon(R.drawable.ic_stat_prayer)
-            .setContentTitle(tr("Your phone updated. Check SIRAJ still works"))
-            .setContentText(tr("Some settings were switched off. Tap to fix them so you don't miss a prayer."))
+            .setContentTitle(tr("Your phone updated"))
+            .setContentText(tr("Tap to switch your prayer alerts back on."))
             .setContentIntent(open).setAutoCancel(true).build()
         runCatching { nm.notify(7320, n) }
     }

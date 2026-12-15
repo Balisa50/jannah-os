@@ -1,6 +1,5 @@
 package com.jannahos
 
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -17,13 +16,12 @@ class PrayerReminderReceiver : BroadcastReceiver() {
         val endsAt = intent.getLongExtra(EXTRA_ENDS_AT, 0L)
 
         when (type) {
-            // "I prayed" / "I'm going to pray": stop everything for this prayer.
+            // "I'm going to pray": stop the alerts. Silence and paused apps stay until "I prayed" or the end.
             "going" -> {
                 SalahFlow.respond(context, adhanAt)
-                if (PrayerWindow.current(context)?.adhanAt == adhanAt) PrayerWindow.close(context)
                 PrayerVibration.stop(context)
                 PrayerSound.stop(context)
-                (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(notificationId)
+                PrayerNotifications.clear(context, prayer)
                 return
             }
             "window_close" -> { PrayerWindow.close(context); return }
@@ -41,11 +39,10 @@ class PrayerReminderReceiver : BroadcastReceiver() {
         when (type) {
             "test" -> {
                 PrayerVibration.play(context, PrayerVibration.Strength.ALERT)
-                PrayerSound.ring(context, PrayerSound.ADHAN_RING_MS, loud = false)
                 PrayerNotifications.post(
                     context, prayer, PrayerNotifications.Stage.TEST, 0L, 0L,
-                    openApp, id = notificationId + 9,
-                    fullScreen = openIntent(context, PrayerAlarmActivity::class.java, "Fajr", notificationId + 9, 0L, 0L)
+                    openApp,
+                    fullScreen = openIntent(context, PrayerAlarmActivity::class.java, "Test", notificationId + 9, 0L, 0L)
                 )
             }
 
@@ -53,7 +50,6 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             "pre" -> {
                 if (going) return
                 PrayerVibration.play(context, PrayerVibration.Strength.FULL)
-                if (SalahFlow.reminderSound(context)) PrayerSound.ring(context, PrayerSound.REMINDER_RING_MS, loud = false)
                 PrayerNotifications.post(context, prayer, PrayerNotifications.Stage.SOON, adhanAt, iqamahAt, openApp)
             }
 
@@ -64,13 +60,17 @@ class PrayerReminderReceiver : BroadcastReceiver() {
 
             // The main alert: forceful, over the lock screen, until you respond.
             "adhan" -> {
+                if (going) {
+                    // Already on their way: a tap on the shoulder, not an alarm.
+                    PrayerVibration.play(context, PrayerVibration.Strength.SHORT)
+                    PrayerNotifications.post(context, prayer, PrayerNotifications.Stage.ADHAN, adhanAt, iqamahAt, openApp)
+                    if (PrayerWindow.effectiveStart(context) == PrayerWindow.Start.ADHAN) PrayerWindow.open(context, prayer, adhanAt, iqamahAt)
+                    return
+                }
                 PrayerVibration.play(context, PrayerVibration.Strength.ALERT)
                 val fajr = prayer == "Fajr"
-                val loud = fajr || PrayerLog.adapt(context, prayer).loud
                 val walk = fajr && SalahFlow.fajrWalk(context)
-                if ((fajr && SalahFlow.fajrSound(context)) || (!fajr && SalahFlow.alertSound(context))) {
-                    PrayerSound.ring(context, if (walk) SalahFlow.FAJR_RING_MS else PrayerSound.ADHAN_RING_MS, loud = loud)
-                }
+                if (fajr && SalahFlow.fajrSound(context)) PrayerSound.wake(context, if (walk) SalahFlow.FAJR_RING_MS else PrayerSound.WAKE_MS)
                 PrayerNotifications.post(
                     context, prayer, PrayerNotifications.Stage.ADHAN, adhanAt, iqamahAt, if (walk) alarmScreen else openApp,
                     fullScreen = alarmScreen
@@ -80,11 +80,6 @@ class PrayerReminderReceiver : BroadcastReceiver() {
 
             // The window can instead open shortly before iqamah (a setting).
             "lock" -> if (PrayerWindow.effectiveStart(context) == PrayerWindow.Start.BEFORE_IQAMAH) PrayerWindow.open(context, prayer, adhanAt, iqamahAt)
-
-            // Last minutes before iqamah: a soft chime, unless you've already gone.
-            "ding" -> if (!going && iqamahAt > System.currentTimeMillis()) {
-                PrayerSound.ding(context, iqamahAt, SalahFlow.dingTone(context))
-            }
 
             "reminder" -> {
                 if (going) return
@@ -103,7 +98,6 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             "lastchance" -> {
                 if (going || endsAt <= System.currentTimeMillis()) return
                 PrayerVibration.play(context, PrayerVibration.Strength.ALERT)
-                PrayerSound.ring(context, PrayerSound.REMINDER_RING_MS * 2, loud = false)
                 PrayerNotifications.post(
                     context, prayer, PrayerNotifications.Stage.LAST_CHANCE, adhanAt, endsAt, openApp,
                     fullScreen = alarmScreen
@@ -126,7 +120,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             // Tahajjud: wakes like Fajr, at the time the person chose.
             "tahajjud" -> {
                 PrayerVibration.play(context, PrayerVibration.Strength.ALERT)
-                PrayerSound.ring(context, PrayerSound.ADHAN_RING_MS, loud = true)
+                if (SalahFlow.fajrSound(context)) PrayerSound.wake(context, PrayerSound.WAKE_MS)
                 PrayerNotifications.post(
                     context, "Tahajjud", PrayerNotifications.Stage.TAHAJJUD, adhanAt, 0L, openApp,
                     fullScreen = openIntent(context, PrayerAlarmActivity::class.java, "Tahajjud", notificationId, adhanAt, 0L)

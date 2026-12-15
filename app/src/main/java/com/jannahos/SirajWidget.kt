@@ -61,7 +61,7 @@ class SirajWidget : AppWidgetProvider() {
                 views.setInt(R.id.widget_root, "setBackgroundResource", R.drawable.widget_bg_isha)
                 views.setTextViewText(R.id.widget_prayer, "SIRAJ")
                 views.setTextViewText(R.id.widget_countdown, "–")
-                views.setTextViewText(R.id.widget_until, context.getString(R.string.widget_set_city))
+                views.setTextViewText(R.id.widget_until, tr("Set your city"))
                 views.setTextViewText(R.id.widget_arabic, "سِرَاج")
             } else {
                 val current = currentPrayerKey(times, now)
@@ -71,7 +71,6 @@ class SirajWidget : AppWidgetProvider() {
                     val c = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
                     SalahScheduler.timesForDate(context, Settings.lat(context), Settings.lon(context), c)["fajr"]
                 }.getOrNull()
-                val clock = android.text.format.DateFormat.getTimeFormat(context)
 
                 views.setInt(R.id.widget_root, "setBackgroundResource", background(tone))
                 views.setTextViewText(R.id.widget_prayer, tr(SalahTracker.label(current)).uppercase())
@@ -80,7 +79,7 @@ class SirajWidget : AppWidgetProvider() {
                     views.setTextViewText(R.id.widget_countdown, countdownText(nextAt, now))
                     views.setTextViewText(
                         R.id.widget_until,
-                        tr("until {0} · {1}", SalahTracker.label(nextKey ?: "fajr"), clock.format(java.util.Date(nextAt)))
+                        tr("until {0} · {1}", SalahTracker.label(nextKey ?: "fajr"), Fmt.time(context, nextAt))
                     )
                 } else {
                     views.setTextViewText(R.id.widget_countdown, "–")

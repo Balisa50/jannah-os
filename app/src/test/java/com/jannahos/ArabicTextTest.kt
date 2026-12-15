@@ -16,15 +16,13 @@ class ArabicTextTest {
         }
     }
 
-    private val notText = setOf("SIRAJ1|fajr=a:20|...")
-
     @Test
     fun everyStringOnScreenHasArabic() {
         val src = File("src/main/java")
         assertTrue("run from the app module", src.isDirectory)
         val keys = src.walk().filter { it.extension == "kt" }.flatMap { f ->
             Regex("""\btr\("((?:[^"\\]|\\.)*)"""").findAll(f.readText()).map { unescape(it.groupValues[1]) }
-        }.toSet() - notText
+        }.toSet()
         val missing = keys.filter { it !in ArabicText.map }
         assertEquals("Strings without Arabic: $missing", emptyList<String>(), missing)
     }

@@ -16,8 +16,14 @@ object Lang {
 
     private const val PREFS = "siraj_language"
 
-    @Volatile var current: Language = Language.EN
-        private set
+    private val state = androidx.compose.runtime.mutableStateOf(Language.EN)
+    var current: Language
+        get() = state.value
+        private set(v) { state.value = v }
+
+    val locale: java.util.Locale
+        get() = if (current == Language.AR) java.util.Locale("ar")
+        else java.util.Locale.getDefault().let { if (it.language == "ar") java.util.Locale.ENGLISH else it }
 
     fun load(c: Context) {
         current = runCatching {

@@ -1,33 +1,40 @@
 package com.jannahos.ui.screens
 
-import com.jannahos.tr
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.jannahos.CitySearchApi
 import com.jannahos.CityStore
 import com.jannahos.PrayerReminderScheduler
 import com.jannahos.Settings
-import com.jannahos.ui.TopBar
-import com.jannahos.ui.pressClickable
+import com.jannahos.tr
+import com.jannahos.ui.kit.Kit
+import com.jannahos.ui.kit.LinkRow
+import com.jannahos.ui.kit.PageBar
 import com.jannahos.ui.theme.JannahColors
-import com.jannahos.ui.theme.JannahSpacing
 import com.jannahos.ui.theme.JannahType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -35,114 +42,72 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @Composable
-fun CityPickerScreen(onBack: () -> Unit, onPicked: (String, String) -> Unit) {
-    BackHandler(onBack = onBack)
-    val ctx = LocalContext.current
+fun CityPage(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().background(JannahColors.Cream)) {
+        PageBar(tr("City"), onBack)
+        CityList(onPicked = onBack)
+    }
+}
 
-    var query by remember { mutableStateOf("") }
-    var results by remember { mutableStateOf<List<CitySearchApi.Result>>(emptyList()) }
+private data class Place(val name: String, val country: String, val region: String, val lat: Double, val lon: Double)
+
+/** Search any city, or pick a common one. Picking saves it and re-times every alert. */
+@Composable
+fun CityList(onPicked: () -> Unit) {
+    val ctx = LocalContext.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    var query by rememberSaveable { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<Place>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
-    var searchError by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val common = remember { CityStore.suggestions.map { Place(it.name, it.country, "", it.lat, it.lon) } }
 
     LaunchedEffect(query) {
-        if (query.length < 2) {
-            results = emptyList()
-            searchError = null
-            loading = false
-            return@LaunchedEffect
-        }
+        message = null
+        if (query.trim().length < 2) { results = emptyList(); loading = false; return@LaunchedEffect }
+        delay(350)
         loading = true
-        searchError = null
-        delay(400)
         try {
-            results = withContext(Dispatchers.IO) { CitySearchApi.search(query) }
-            loading = false
-        } catch (cancelled: CancellationException) {
-            throw cancelled
+            // The old results stay up while searching, so the list doesn't blink.
+            results = withContext(Dispatchers.IO) { CitySearchApi.search(query.trim()) }
+                .map { Place(it.name, it.country, it.admin1.orEmpty(), it.lat, it.lon) }
+            if (results.isEmpty()) message = tr("No city found")
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             results = emptyList()
-            searchError = tr("City search is unavailable right now. Check your connection or clear the search to browse suggested cities.")
-            loading = false
+            message = tr("No connection. Pick a city below.")
         }
+        loading = false
     }
 
-    Column(Modifier.fillMaxSize().background(JannahColors.Cream)) {
-        TopBar(tr("Choose City"), onBack = onBack)
+    fun pick(p: Place) {
+        keyboard?.hide()
+        Settings.set(ctx, p.lat, p.lon, Settings.method(ctx))
+        CityStore.set(ctx, p.name, p.country)
+        PrayerReminderScheduler.reschedule(ctx)
+        onPicked()
+    }
 
-        LazyColumn(Modifier.fillMaxSize().weight(1f).padding(horizontal = JannahSpacing.gutter)) {
-            item {
-                Spacer(Modifier.height(JannahSpacing.s))
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text(tr("Search any city worldwide"), fontSize = 12.sp) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(JannahSpacing.m))
-            }
-
-            if (loading) {
-                item {
-                    Box(Modifier.fillMaxWidth().padding(JannahSpacing.l), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = JannahColors.Orange)
-                    }
-                }
-            } else if (searchError != null) {
-                item {
-                    Text(searchError!!, style = JannahType.bodySmall, color = JannahColors.Danger, modifier = Modifier.padding(vertical = JannahSpacing.m))
-                }
-            } else if (query.length >= 2 && results.isEmpty()) {
-                item {
-                    Text(tr("No matches found. Try a different spelling."), style = JannahType.caption, color = JannahColors.Muted)
-                }
-            } else if (query.length < 2) {
-                item {
-                    Text(tr("QUICK PICK"), style = JannahType.eyebrow, color = JannahColors.OrangeDeep, modifier = Modifier.padding(bottom = 8.dp))
-                }
-                itemsIndexed(CityStore.suggestions, key = { _, c -> "${c.name}|${c.country}" }) { _, city ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(JannahColors.Card)
-                            .pressClickable {
-                                // Save coordinates immediately
-                                Settings.set(ctx, city.lat, city.lon, Settings.method(ctx))
-                                CityStore.set(ctx, city.name, city.country)
-                                PrayerReminderScheduler.scheduleAllForToday(ctx)
-                                onPicked(city.name, city.country)
-                            }
-                            .padding(horizontal = JannahSpacing.m, vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(city.name, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = JannahColors.Ink)
-                        }
-                        Text(city.country, style = JannahType.caption, color = JannahColors.Muted)
-                    }
-                    Spacer(Modifier.height(6.dp))
-                }
-            } else {
-                item {
-                    Text(tr("SEARCH RESULTS"), style = JannahType.eyebrow, color = JannahColors.OrangeDeep, modifier = Modifier.padding(bottom = 8.dp))
-                }
-                itemsIndexed(results, key = { i, r -> "res|${i}|${r.name}|${r.country}" }) { _, r ->
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(JannahColors.Card)
-                            .pressClickable {
-                                // Use lat/lon from API
-                                Settings.set(ctx, r.lat, r.lon, Settings.method(ctx))
-                                CityStore.set(ctx, r.name, r.country)
-                                PrayerReminderScheduler.scheduleAllForToday(ctx)
-                                onPicked(r.name, r.country)
-                            }
-                            .padding(horizontal = JannahSpacing.m, vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(r.name, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 17.sp, fontWeight = FontWeight.Medium, color = JannahColors.Ink)
-                            r.admin1?.let { if (it.isNotBlank()) Text(it, style = JannahType.caption, color = JannahColors.Muted) }
-                        }
-                        Text(r.country, style = JannahType.caption, color = JannahColors.Muted)
-                    }
-                    Spacer(Modifier.height(6.dp))
+    Column(Modifier.fillMaxSize().padding(horizontal = Kit.Gutter)) {
+        OutlinedTextField(
+            value = query, onValueChange = { query = it }, singleLine = true,
+            placeholder = { Text(tr("Search"), style = JannahType.body, color = JannahColors.Faint) },
+            textStyle = JannahType.body, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = JannahColors.Ink, unfocusedTextColor = JannahColors.Ink, cursorColor = JannahColors.Orange,
+                focusedBorderColor = JannahColors.Orange, unfocusedBorderColor = JannahColors.Border)
+        )
+        // Always the same height, so results don't jump when the bar appears.
+        Box(Modifier.fillMaxWidth().padding(vertical = 8.dp).height(2.dp)) {
+            if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().height(2.dp), color = JannahColors.Orange, trackColor = JannahColors.Border)
+        }
+        message?.let { Text(it, style = JannahType.bodySmall, color = JannahColors.Muted, modifier = Modifier.padding(start = 4.dp, bottom = 10.dp)) }
+        val list = if (query.trim().length < 2 || message != null) common else results
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().clip(Kit.Card)) {
+            items(list) { p ->
+                Column(Modifier.background(JannahColors.Card)) {
+                    LinkRow(p.name, listOf(p.region, p.country).filter { it.isNotBlank() }.joinToString(", "), chevron = false) { pick(p) }
                 }
             }
         }

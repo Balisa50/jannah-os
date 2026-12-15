@@ -16,17 +16,17 @@ sensors, and learns the person so its lock fades as the habit forms.
 
 ## Stage 1: reliable core (build first)
 - Prayer times with local mosque adjustment (done).
-- Reminders 30, 10 and 5 minutes before: nudge only, labelled "Asr in 10 min", ~10 s each.
-- Main alert at prayer time: alarm-tagged, repeating forceful vibration and ringtone-strength
-  sound for 30 s or more, over the lock screen.
-- Soft ding through the last 5 minutes between adhan and iqamah (adjustable, a few sounds).
+- Vibration only, violent, for every prayer (owner, 15 Dec 2026): people may be in class or a
+  meeting. No ringtone, no chime. Only the Fajr and Tahajjud wake-up may ring, with a switch.
+- Reminders before each prayer: nudge only, labelled "Asr in 10 min". Main alert over the lock screen.
+- Screens say as little as possible; settings are split into small pages, never one long list.
 - Live countdown in hours, minutes and seconds.
 - Prayer-time silence via Do Not Disturb for the prayer window.
 - System-wide app blocking at prayer time: user-chosen apps (default all), released after
   iqamah or the user's set duration. Calls stay available.
 - Emergency limited to 3 a day (2 or 3 in settings), remaining count shown. "I prayed" on
   every lock state, including Fajr.
-- Fajr uses the phone's own ringtone; Tahajjud settings.
+- Fajr wake-up alarm (walk to stop); Tahajjud settings.
 - Self-healing health check with a test alarm; re-prompt after system updates.
 - New font system and type scale (clean warm sans + elegant serif), Arabic counterpart.
 - Done when: on a cheap phone, silent and DND, the alert wakes the person five days in a row;

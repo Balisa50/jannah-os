@@ -26,6 +26,13 @@ jobs:
           java-version: "17"
           cache: gradle
 
+      # Robolectric fetches its Android images itself; keep them, or Maven Central rate-limits us (429).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: robolectric-${{ hashFiles('app/build.gradle.kts') }}
+          restore-keys: robolectric-
+
       - run: chmod +x ./gradlew
 
       - name: Render every page

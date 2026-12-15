@@ -11,20 +11,21 @@ import android.os.Vibrator
 import android.os.VibratorManager
 
 /**
- * Prayer alerts are felt, not heard: no adhan audio, only vibration strong enough to make
- * you pick up the phone, like an incoming call or a heavy message. Sent as an alarm-type
+ * Prayer alerts are felt, not heard: no ringtone and no adhan, so they never disturb a class
+ * or a meeting, only vibration strong enough to make you pick up the phone. Sent as an alarm-type
  * vibration so it still comes through when the phone is on silent.
  */
 object PrayerVibration {
-    enum class Style(val label: String, val description: String) {
-        CALL(tr("Like a call"), tr("Strong, ring-like pulses for about 10 seconds.")),
-        HEAVY_TEXT(tr("Heavy text"), tr("Three hard bursts, twice.")),
-        GENTLE(tr("Gentle"), tr("One soft pulse.")),
-        OFF(tr("Off"), tr("No vibration. The card still appears on the lock screen."))
+    /** Names are stored in settings; CALL is the default. */
+    enum class Style {
+        CALL, HEAVY_TEXT, GENTLE, OFF;
+
+        val label: String get() = when (this) {
+            CALL -> tr("Violent"); HEAVY_TEXT -> tr("Strong bursts"); GENTLE -> tr("Gentle"); OFF -> tr("Off")
+        }
     }
 
-    /** The approach (15 min before) and the adhan get the full pattern; reminders a short one. */
-    /** ALERT: the adhan, ~45 s of call-like pulses. FULL: early reminders, ~10 s. SHORT: a quick burst. */
+    /** ALERT: the adhan, ~45 s. FULL: early reminders, ~6 s. SHORT: a quick burst. */
     enum class Strength { ALERT, FULL, SHORT }
 
     data class Pattern(val timings: LongArray, val amplitudes: IntArray) {
@@ -46,6 +47,7 @@ object PrayerVibration {
         return pattern(*list.toTypedArray())
     }
 
+    private val slam = arrayOf(90L to MAX, 50L to 0, 90L to MAX, 50L to 0, 90L to MAX, 50L to 0, 1_400L to MAX)
     private val heavyBurst = arrayOf(300L to MAX, 150L to 0, 300L to MAX, 150L to 0, 600L to MAX)
 
     /** Pure: the waveform for a style at a given strength. Starts immediately (no lead-in). */
@@ -57,11 +59,11 @@ object PrayerVibration {
             Strength.FULL -> rings(2, 1_000L, *heavyBurst)
             Strength.SHORT -> pattern(*heavyBurst)
         }
-        // An incoming call: one-second buzzes with short pauses.
+        // Full power with almost no rest: a hard rattle, then a long slam.
         Style.CALL -> when (strength) {
-            Strength.ALERT -> rings(25, 800L, 1_000L to MAX)
-            Strength.FULL -> rings(6, 800L, 1_000L to MAX)
-            Strength.SHORT -> pattern(*heavyBurst)
+            Strength.ALERT -> rings(22, 250L, *slam)
+            Strength.FULL -> rings(3, 250L, *slam)
+            Strength.SHORT -> pattern(*slam)
         }
     }
 

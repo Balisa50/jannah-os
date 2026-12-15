@@ -27,8 +27,8 @@ class SalahFlowTest {
     @Test
     fun responsesAreForgottenAfterTwoDays() {
         val now = 10L * 24 * 60 * m
-        val keys = listOf("going:${now - 60 * m}", "going:${now - 3L * 24 * 60 * m}", "fajr_sound")
-        assertEquals(listOf("going:${now - 3L * 24 * 60 * m}"), SalahFlow.stale(keys, now))
+        val keys = listOf("going:${now - 60 * m}", "going:${now - 3L * 24 * 60 * m}", "fajr_sound", "iqamah:${now - 3L * 24 * 60 * m}")
+        assertEquals(listOf("going:${now - 3L * 24 * 60 * m}", "iqamah:${now - 3L * 24 * 60 * m}"), SalahFlow.stale(keys, now))
     }
 
     @Test
@@ -45,14 +45,14 @@ class SalahFlowTest {
         assertEquals(1015 * m, PrayerWindow.releaseAt(1000 * m, 15))
     }
 
+    /** Classes and meetings: the only ring in the app is the Fajr and Tahajjud wake-up. */
     @Test
-    fun theChimeIsASoftDecayingNote() {
-        val pcm = PrayerSound.chime(880.0)
-        assertEquals((22_050 * 0.9).toInt(), pcm.size)
-        val early = pcm.take(4000).maxOf { kotlin.math.abs(it.toInt()) }
-        val late = pcm.takeLast(2000).maxOf { kotlin.math.abs(it.toInt()) }
-        assert(early < Short.MAX_VALUE * 0.5) { "too loud: $early" }
-        assert(late < early / 5) { "doesn't fade: $late vs $early" }
+    fun nothingButTheWakeUpEverRings() {
+        val receiver = java.io.File("src/main/java/com/jannahos/PrayerReminderReceiver.kt").readText()
+        val rings = receiver.lines().filter { "PrayerSound.wake" in it }
+        assertEquals(2, rings.size)
+        assert(rings.all { "SalahFlow.fajrSound(context)" in it })
+        assert(rings.any { "fajr &&" in it })
     }
 
     @Test

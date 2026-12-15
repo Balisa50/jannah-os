@@ -9,7 +9,7 @@ object HijriDate {
     fun today(): String {
         return try {
             val h = HijrahDate.from(LocalDate.now())
-            val fmt = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.US)
+            val fmt = DateTimeFormatter.ofPattern("d MMMM yyyy", Lang.locale)
             h.format(fmt)
         } catch (e: Exception) {
             ""

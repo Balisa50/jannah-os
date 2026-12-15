@@ -40,10 +40,10 @@ fun CrashReportScreen(trace: String, onDismiss: () -> Unit) {
     ) {
         Spacer(Modifier.height(JannahSpacing.xl))
 
-        Text(tr("SIRAJ · DIAGNOSTICS"), style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
+        Text(tr("Error report"), style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
         Spacer(Modifier.height(JannahSpacing.s))
 
-        Text(tr("We hit a problem"),
+        Text(tr("SIRAJ closed unexpectedly"),
             fontFamily = com.jannahos.ui.theme.Barlow,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
@@ -51,7 +51,7 @@ fun CrashReportScreen(trace: String, onDismiss: () -> Unit) {
 
         Spacer(Modifier.height(JannahSpacing.s))
 
-        Text(tr("The app closed unexpectedly. Select the diagnostic trace below to copy it when reporting the issue."),
+        Text(tr("Copy this if you report it."),
             style = JannahType.bodySmall,
             color = JannahColors.Muted,
             lineHeight = 20.sp)

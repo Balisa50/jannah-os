@@ -39,6 +39,15 @@ object PrayerNotifications {
 
     fun notificationId(prayer: String): Int = 10_000 + (prayer.lowercase().hashCode() and 0x7fff)
 
+    /** One id per stage: Android lights up the screen only for a new notification, never an updated one. */
+    private fun stageId(prayer: String, stage: Stage): Int = notificationId(prayer) + (stage.ordinal + 1) * 100_000
+
+    /** Removes every card for [prayer]. */
+    fun clear(context: Context, prayer: String) {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        Stage.values().forEach { runCatching { nm.cancel(stageId(prayer, it)) } }
+    }
+
     fun ensureChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
@@ -75,12 +84,12 @@ object PrayerNotifications {
         adhanAt: Long,
         iqamahAt: Long,
         contentIntent: PendingIntent?,
-        id: Int = notificationId(prayer),
         note: String? = null,
         fullScreen: PendingIntent? = null
     ) {
         if (!NotificationAccess.canPost(context)) return
         ensureChannels(context)
+        val id = stageId(prayer, stage)
         val place = PrayerPlan.place(context, prayer)
         val rain = (stage == Stage.SOON || stage == Stage.ADHAN) && place == PrayerPlan.Place.MASJID && adhanAt > 0 && Weather.rainLikely(context, adhanAt)
         val plan = if (stage == Stage.SOON || stage == Stage.ADHAN)
@@ -131,7 +140,9 @@ object PrayerNotifications {
                     fullScreen?.let { setFullScreenIntent(it, true) }
                     // Saying you're going stops the nudges for this prayer (nothing is recorded).
                     if (stage in setOf(Stage.SOON, Stage.ADHAN, Stage.REMINDER, Stage.LAST_CHANCE, Stage.PICKED_UP) && adhanAt > 0 &&
-                        !SalahFlow.responded(context, adhanAt)) {
+                        !SalahFlow.responded(context, adhanAt) &&
+                        // The Fajr walk can't be skipped from the card.
+                        !(stage == Stage.ADHAN && prayer == "Fajr" && SalahFlow.fajrWalk(context))) {
                         addAction(R.drawable.ic_stat_prayer, tr("I'm going to pray"), PrayerReminderReceiver.goingIntent(context, prayer, adhanAt))
                     }
                     // Swiping the card away stops its vibration.
@@ -149,6 +160,7 @@ object PrayerNotifications {
             .build()
 
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        Stage.values().filter { it != stage }.forEach { runCatching { nm.cancel(stageId(prayer, it)) } }
         runCatching { nm.notify(id, notification) }
     }
 
@@ -166,6 +178,7 @@ object PrayerNotifications {
             rv.setViewVisibility(R.id.prayer_now, android.view.View.GONE)
         } else {
             rv.setViewVisibility(R.id.prayer_count, android.view.View.GONE)
+            rv.setTextViewText(R.id.prayer_now, tr("Now"))
             rv.setViewVisibility(R.id.prayer_now, android.view.View.VISIBLE)
         }
         return rv
@@ -190,7 +203,7 @@ object PrayerNotifications {
         now: Long
     ): Content {
         val fmt: (Long) -> String = { t ->
-            if (context != null) android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(t))
+            if (context != null) Fmt.time(context, t)
             else java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).format(java.util.Date(t))
         }
         val minutesTo = { t: Long -> ((t - now + 59_999L) / 60_000L).coerceAtLeast(0L) }
@@ -200,10 +213,8 @@ object PrayerNotifications {
             Stage.SOON -> Content(
                 title = if (adhanAt > 0) tr("{0} in {1} min", prayer, minutesTo(adhanAt)) else tr("{0} is approaching", prayer),
                 body = buildString {
-                    append(tr("Finish what you are doing and make wudu."))
-                    if (adhanAt > 0) append(tr(" Adhan at {0}", fmt(adhanAt)))
-                    if (iqamahAt > 0) append(tr(", iqamah at {0}", fmt(iqamahAt)))
-                    if (adhanAt > 0) append(".")
+                    append(tr("Time to make wudu."))
+                    if (iqamahAt > 0) append(tr(" Iqamah at {0}.", fmt(iqamahAt)))
                 },
                 subText = tr("Prayer approaching"),
                 countdownTo = adhanAt.takeIf { it > now } ?: 0L,
@@ -212,8 +223,8 @@ object PrayerNotifications {
 
             Stage.ADHAN -> Content(
                 title = tr("{0} · Adhan", prayer),
-                body = if (iqamahAt > now) tr("It is time for {0}. Iqamah at {1}.", prayer, fmt(iqamahAt))
-                else tr("It is time for {0}.", prayer),
+                body = if (iqamahAt > now) tr("Iqamah at {0}.", fmt(iqamahAt))
+                else tr("Time to pray."),
                 subText = tr("Prayer time"),
                 countdownTo = iqamahAt.takeIf { it > now } ?: 0L,
                 timeoutMs = if (iqamahAt > now) iqamahAt - now + fiveMin else fiveMin
@@ -222,7 +233,7 @@ object PrayerNotifications {
             Stage.REMINDER -> Content(
                 title = if (iqamahAt > now) tr("{0} · Iqamah in {1} min", prayer, minutesTo(iqamahAt))
                 else tr("{0} · Iqamah approaching", prayer),
-                body = tr("Put the phone down and prepare for prayer."),
+                body = tr("Time to go."),
                 subText = tr("Prayer time"),
                 countdownTo = iqamahAt.takeIf { it > now } ?: 0L,
                 timeoutMs = if (iqamahAt > now) iqamahAt - now + fiveMin else fiveMin
@@ -230,7 +241,7 @@ object PrayerNotifications {
 
             Stage.IQAMAH -> Content(
                 title = tr("{0} · Iqamah now", prayer),
-                body = tr("Stand for prayer. Tap to open the prayer screen."),
+                body = tr("Stand for prayer."),
                 subText = tr("Prayer time"),
                 countdownTo = 0L,
                 timeoutMs = 2 * fiveMin
@@ -239,7 +250,7 @@ object PrayerNotifications {
             // For LAST_CHANCE, [iqamahAt] carries the moment the prayer's time ends.
             Stage.LAST_CHANCE -> Content(
                 title = if (iqamahAt > now) tr("{0} ends in {1} min", prayer, minutesTo(iqamahAt)) else tr("{0} time is ending", prayer),
-                body = if (iqamahAt > now) tr("The time for {0} ends at {1}. Pray now.", prayer, fmt(iqamahAt)) else tr("Pray {0} now.", prayer),
+                body = if (iqamahAt > now) tr("Until {0}. Pray now.", fmt(iqamahAt)) else tr("Pray now."),
                 subText = tr("Last chance"),
                 countdownTo = iqamahAt.takeIf { it > now } ?: 0L,
                 timeoutMs = if (iqamahAt > now) iqamahAt - now + 60_000L else fiveMin
@@ -247,8 +258,8 @@ object PrayerNotifications {
 
             // For PICKED_UP, [iqamahAt] carries when the prayer window closes.
             Stage.PICKED_UP -> Content(
-                title = tr("You picked up your phone. It's {0}.", prayer),
-                body = tr("Put it down and go and pray. Tap I'm going to pray to stop these."),
+                title = tr("It's time for {0}", prayer),
+                body = tr("Put the phone down and pray."),
                 subText = tr("Prayer time"),
                 countdownTo = 0L,
                 timeoutMs = 5 * 60_000L
@@ -256,15 +267,15 @@ object PrayerNotifications {
 
             Stage.MISSED -> Content(
                 title = tr("The time for {0} has passed", prayer),
-                body = tr("Tap to tell SIRAJ what happened. You can still make it up."),
-                subText = tr("When you're ready"),
+                body = tr("What happened?"),
+                subText = tr("Missed"),
                 countdownTo = 0L,
                 timeoutMs = null
             )
 
             Stage.TAHAJJUD -> Content(
                 title = tr("Tahajjud"),
-                body = tr("The last part of the night. Get up for a few rak'ahs before Fajr."),
+                body = tr("Time to get up."),
                 subText = tr("Night prayer"),
                 countdownTo = 0L,
                 timeoutMs = 30 * 60_000L
@@ -274,9 +285,7 @@ object PrayerNotifications {
                 title = if (adhanAt > now) tr("Jumu'ah in {0}", untilWords(adhanAt - now)) else tr("Jumu'ah"),
                 body = buildString {
                     append(tr("Go early."))
-                    if (adhanAt > 0) append(tr(" Adhan at {0}", fmt(adhanAt)))
-                    if (iqamahAt > 0) append(tr(", salah at {0}", fmt(iqamahAt)))
-                    if (adhanAt > 0) append(".")
+                    if (iqamahAt > 0) append(tr(" Salah at {0}.", fmt(iqamahAt)))
                 },
                 subText = tr("Friday"),
                 countdownTo = adhanAt.takeIf { it > now } ?: 0L,
@@ -284,8 +293,8 @@ object PrayerNotifications {
             )
 
             Stage.TEST -> Content(
-                title = tr("SIRAJ alarm test"),
-                body = tr("Notifications, vibration and lock-screen display are working."),
+                title = tr("Test alert"),
+                body = tr("Your prayer alerts work."),
                 subText = tr("Test"),
                 countdownTo = now + 60_000L,
                 timeoutMs = fiveMin
@@ -296,6 +305,6 @@ object PrayerNotifications {
     /** Pure: "1 h 5 min" / "45 min". */
     internal fun untilWords(ms: Long): String {
         val mins = ((ms + 59_999L) / 60_000L).coerceAtLeast(0L)
-        return if (mins >= 60) "${mins / 60} h" + (if (mins % 60 > 0) tr(" {0} min", mins % 60) else "") else tr("{0} min", mins)
+        return if (mins >= 60) tr("{0} h", mins / 60) + (if (mins % 60 > 0) tr(" {0} min", mins % 60) else "") else tr("{0} min", mins)
     }
 }

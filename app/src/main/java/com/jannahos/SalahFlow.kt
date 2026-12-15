@@ -34,9 +34,10 @@ object SalahFlow {
     fun respond(c: Context, adhanAt: Long, now: Long = System.currentTimeMillis()) {
         if (adhanAt > 0 && !responded(c, adhanAt)) {
             PrayerLog.answered(c)
-            val iqamah = PrayerProfile_iqamahFor(c, adhanAt)
+            val iqamah = iqamahFor(c, adhanAt)
             Learner.reward(c, adhanAt, if (iqamah == null || now <= iqamah + 60_000L) 1.0 else 0.5)
         }
+        PrayerLog.clearPendingFor(c, adhanAt)
         val p = prefs(c)
         val e = p.edit().putBoolean("going:$adhanAt", true)
         stale(p.all.keys, now).forEach { e.remove(it) }
@@ -47,18 +48,7 @@ object SalahFlow {
 
     /** Pure: response keys older than two days, to erase. */
     fun stale(keys: Collection<String>, now: Long): List<String> =
-        keys.filter { k -> k.substringAfter("going:", "").toLongOrNull()?.let { now - it > KEEP_MS } ?: false }
-
-    // Sound: every adhan rings (the phone's ringtone, as an alarm); early reminders ring briefly.
-    fun alertSound(c: Context) = prefs(c).getBoolean("alert_sound", true)
-    fun setAlertSound(c: Context, v: Boolean) = prefs(c).edit().putBoolean("alert_sound", v).apply()
-    fun reminderSound(c: Context) = prefs(c).getBoolean("reminder_sound", true)
-    fun setReminderSound(c: Context, v: Boolean) = prefs(c).edit().putBoolean("reminder_sound", v).apply()
-    /** Soft chime through the last N minutes before iqamah (0 = off). */
-    fun dingMinutes(c: Context) = prefs(c).getInt("ding_minutes", 5)
-    fun setDingMinutes(c: Context, v: Int) = prefs(c).edit().putInt("ding_minutes", v).apply()
-    fun dingTone(c: Context) = prefs(c).getInt("ding_tone", 0)
-    fun setDingTone(c: Context, v: Int) = prefs(c).edit().putInt("ding_tone", v).apply()
+        keys.filter { k -> k.takeIf { it.startsWith("going:") || it.startsWith("iqamah:") }?.substringAfter(':')?.toLongOrNull()?.let { now - it > KEEP_MS } ?: false }
 
     // Tahajjud: off by default; minutes before Fajr, or 0 for the start of the last third of the night.
     fun tahajjudOn(c: Context) = prefs(c).getBoolean("tahajjud", false)
@@ -77,13 +67,12 @@ object SalahFlow {
     fun fajrWalk(c: Context) = prefs(c).getBoolean("fajr_walk", true)
     fun setFajrWalk(c: Context, v: Boolean) = prefs(c).edit().putBoolean("fajr_walk", v).apply()
 
-    // Fajr rings loud by default (vibration alone rarely wakes anyone); other alerts are silent.
+    // Fajr and Tahajjud ring by default (vibration alone rarely wakes anyone); nothing else ever does.
     fun fajrSound(c: Context) = prefs(c).getBoolean("fajr_sound", true)
     fun setFajrSound(c: Context, v: Boolean) = prefs(c).edit().putBoolean("fajr_sound", v).apply()
 
     /** Iqamah for the prayer whose adhan was at [adhanAt], if a scheduled alarm recorded it. */
-    @Suppress("FunctionName")
-    private fun PrayerProfile_iqamahFor(c: Context, adhanAt: Long): Long? =
+    private fun iqamahFor(c: Context, adhanAt: Long): Long? =
         prefs(c).getLong("iqamah:$adhanAt", 0L).takeIf { it > 0 }
 
     fun rememberIqamah(c: Context, adhanAt: Long, iqamahAt: Long) {

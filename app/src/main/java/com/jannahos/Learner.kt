@@ -121,12 +121,15 @@ object Learner {
         p.edit().putStringSet("heavy_days", days.sorted().takeLast(7).toSet()).apply()
     }
 
+    /** The blocker has run at least once, so finding it off later means it was switched off. */
+    fun noteBlockerOn(c: Context) = prefs(c).edit().putBoolean("blocker_seen", true).apply()
+
     private fun signals(c: Context, now: Long): Signals {
         val fmt = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US)
         val lastWeek = (0..6).map { fmt.format(java.util.Date(now - it * DAY_MS)) }.toSet()
         val heavy = prefs(c).getStringSet("heavy_days", emptySet()).orEmpty().count { it in lastWeek }
         val chose = PrayerLog.misses(c).count { it.reason == PrayerLog.Reason.CHOSE && now - it.at < 7 * DAY_MS }
-        val off = PrayerWindow.blockOn(c) && !AppBlocker.enabled(c)
+        val off = PrayerWindow.blockOn(c) && prefs(c).getBoolean("blocker_seen", false) && !AppBlocker.enabled(c)
         return Signals(heavy, chose, off)
     }
 

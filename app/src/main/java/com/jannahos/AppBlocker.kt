@@ -28,18 +28,52 @@ import android.widget.Toast
  */
 class AppBlocker : AccessibilityService() {
     private var cover: View? = null
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** The app in front, kept in memory only, so the window can pause it the moment it opens. */
+    private var front: String? = null
+    private var essential: Set<String> = emptySet()
+    private var overlays: Set<String> = emptySet()
+
+    override fun onServiceConnected() {
+        instance = this
+        loadEssentials()
+        Learner.noteBlockerOn(this)
+    }
+
+    private fun loadEssentials() {
+        essential = essentials(this)
+        overlays = keyboards(this) + setOf("android", "com.android.systemui")
+    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        // The notification shade, the keyboard and our own cover sit on top of an app; they don't replace it.
+        if (pkg in overlays || (pkg == packageName && event.className?.startsWith("com.jannahos.") != true)) return
+        front = pkg
+        check()
+    }
+
+    private fun check() {
+        handler.removeCallbacksAndMessages(null)
         val open = PrayerWindow.current(this)
-        if (open == null || !PrayerWindow.blockOn(this) || !open.blocks) { hide(); return }
-        if (isBlocked(this, pkg)) show(open) else if (pkg != packageName) hide()
+        val pkg = front
+        if (open == null || pkg == null || !PrayerWindow.blockOn(this) || !open.blocks ||
+            pkg in essential || pkg in PrayerWindow.allowed(this)) { hide(); return }
+        show(open)
+        // Lift the cover the moment the window ends.
+        handler.postDelayed({ check() }, (open.until - System.currentTimeMillis()).coerceAtLeast(0L) + 500L)
     }
 
     override fun onInterrupt() {}
 
-    override fun onDestroy() { hide(); super.onDestroy() }
+    override fun onDestroy() {
+        instance = null
+        handler.removeCallbacksAndMessages(null)
+        hide()
+        super.onDestroy()
+    }
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
@@ -71,10 +105,12 @@ class AppBlocker : AccessibilityService() {
             isClickable = true
             layoutDirection = if (Lang.rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         }
+        // Fade in rather than snapping over the app.
+        root.alpha = 0f
+        root.animate().alpha(1f).setDuration(180L).start()
         val name = open.prayer.ifBlank { tr("Salah") }
         root.addView(label(tr("It's time for {0}", name), 32f, ink, serif = true))
-        root.addView(label(tr("This app is paused for prayer."), 18f, muted).apply { setPadding(0, dp(10f), 0, dp(24f)) })
-        root.addView(label(tr("Opens again in"), 14f, muted))
+        root.addView(label(tr("Opens again in"), 15f, muted).apply { setPadding(0, dp(20f), 0, 0) })
         root.addView(Chronometer(this).apply {
             setTextColor(green); setTextSize(TypedValue.COMPLEX_UNIT_SP, 52f); gravity = Gravity.CENTER
             base = SystemClock.elapsedRealtime() + (open.until - System.currentTimeMillis())
@@ -94,7 +130,7 @@ class AppBlocker : AccessibilityService() {
                 hide()
             }
         }, gap())
-        root.addView(button(tr("Go home"), card, muted) { performGlobalAction(GLOBAL_ACTION_HOME); hide() }, gap())
+        root.addView(button(tr("Go home"), card, muted) { performGlobalAction(GLOBAL_ACTION_HOME) }, gap())
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
@@ -121,13 +157,17 @@ class AppBlocker : AccessibilityService() {
             runCatching {
                 pm.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
             }.getOrNull()?.let { out += it }
-            runCatching { c.getSystemService(InputMethodManager::class.java)?.enabledInputMethodList?.map { it.packageName } }
-                .getOrNull()?.let { out += it }
-            return out
+            return out + keyboards(c)
         }
 
-        fun isBlocked(c: Context, pkg: String): Boolean =
-            pkg !in essentials(c) && pkg !in PrayerWindow.allowed(c)
+        private fun keyboards(c: Context): Set<String> =
+            runCatching { c.getSystemService(InputMethodManager::class.java)?.enabledInputMethodList?.map { it.packageName }?.toSet() }
+                .getOrNull().orEmpty()
+
+        @Volatile private var instance: AppBlocker? = null
+
+        /** The prayer window opened or closed: check the app already in front. */
+        fun refresh() { instance?.let { s -> s.handler.post { s.loadEssentials(); s.check() } } }
 
         fun enabled(c: Context): Boolean {
             val list = android.provider.Settings.Secure.getString(c.contentResolver, android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()

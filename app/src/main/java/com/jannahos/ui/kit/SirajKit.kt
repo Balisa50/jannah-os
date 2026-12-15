@@ -1,117 +1,167 @@
 package com.jannahos.ui.kit
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.jannahos.tr
+import com.jannahos.ui.pressClickable
 import com.jannahos.ui.theme.JannahColors
 import com.jannahos.ui.theme.JannahType
 
-/**
- * The SIRAJ design kit: one set of building blocks for every screen.
- * Editorial and calm: serif titles, small ember eyebrows, thin dividers,
- * soft cards only where something is actionable.
- */
+/** The building blocks every screen is made of, so they all look and behave the same. */
 object Kit {
-    val Gutter = 24.dp
-    val CardShape = RoundedCornerShape(20.dp)
-    val PillShape = RoundedCornerShape(50)
+    val Gutter = 20.dp
+    val Card = RoundedCornerShape(20.dp)
+}
+
+/** Title bar: the arrow points the right way in Arabic by itself. */
+@Composable
+fun PageBar(title: String, onBack: () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back"), tint = JannahColors.Ink)
+        }
+        Spacer(Modifier.width(4.dp))
+        Text(title, style = JannahType.title, color = JannahColors.Ink, maxLines = 1)
+    }
+}
+
+/** A page with a fixed title bar and scrolling content. */
+@Composable
+fun Page(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxSize().background(JannahColors.Cream)) {
+        PageBar(title, onBack)
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Kit.Gutter)) {
+            content()
+            Spacer(Modifier.height(32.dp))
+        }
+    }
+}
+
+/** A card of related rows, with a short label above when it helps. */
+@Composable
+fun Group(label: String? = null, content: @Composable ColumnScope.() -> Unit) {
+    if (label != null) {
+        Text(label, style = JannahType.caption, color = JannahColors.Muted, modifier = Modifier.padding(start = 16.dp, top = 22.dp, bottom = 8.dp))
+    } else Spacer(Modifier.height(14.dp))
+    Column(Modifier.fillMaxWidth().clip(Kit.Card).background(JannahColors.Card), content = content)
 }
 
 @Composable
-fun PageTitle(title: String, eyebrow: String? = null, subtitle: String? = null, onBack: (() -> Unit)? = null) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = Kit.Gutter).padding(top = if (onBack != null) 8.dp else 28.dp, bottom = 12.dp)) {
-        if (onBack != null) {
-            Text("←", style = JannahType.title, color = JannahColors.Ink,
-                modifier = Modifier.clip(Kit.PillShape).clickable(onClick = onBack).padding(end = 12.dp, top = 8.dp, bottom = 8.dp))
-            Spacer(Modifier.height(8.dp))
+private fun RowBody(title: String, modifier: Modifier, icon: ImageVector? = null, iconTint: Color = JannahColors.Orange, titleColor: Color = JannahColors.Ink, end: @Composable () -> Unit) {
+    Row(
+        modifier.fillMaxWidth().defaultMinSize(minHeight = 58.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(16.dp))
         }
-        if (eyebrow != null) {
-            Text(eyebrow.uppercase(), style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
-            Spacer(Modifier.height(6.dp))
+        Text(title, style = JannahType.body, color = titleColor, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(12.dp))
+        end()
+    }
+}
+
+/** A row that opens something. [value] shows the current choice. */
+@Composable
+fun LinkRow(title: String, value: String? = null, icon: ImageVector? = null, valueColor: Color = JannahColors.Muted, chevron: Boolean = true, onClick: () -> Unit) {
+    RowBody(title, Modifier.clickable(role = Role.Button, onClick = onClick), icon) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (value != null) Text(value, style = JannahType.bodySmall, color = valueColor, textAlign = TextAlign.End, maxLines = 2,
+                modifier = Modifier.padding(end = if (chevron) 4.dp else 0.dp))
+            if (chevron) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = JannahColors.Faint, modifier = Modifier.size(22.dp))
         }
-        Text(title, fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 36.sp, lineHeight = 42.sp, color = JannahColors.Ink)
-        if (subtitle != null) {
-            Spacer(Modifier.height(6.dp))
-            Text(subtitle, style = JannahType.bodySmall, color = JannahColors.Muted)
+    }
+}
+
+/** A row with a switch; the whole row toggles it. */
+@Composable
+fun SwitchRow(title: String, on: Boolean, onChange: (Boolean) -> Unit) {
+    RowBody(title, Modifier.toggleable(value = on, role = Role.Switch, onValueChange = onChange)) {
+        Switch(checked = on, onCheckedChange = null, colors = SwitchDefaults.colors(
+            checkedTrackColor = JannahColors.Orange, checkedThumbColor = JannahColors.OnOrange,
+            uncheckedTrackColor = JannahColors.SurfaceAlt, uncheckedThumbColor = JannahColors.Muted, uncheckedBorderColor = JannahColors.Border))
+    }
+}
+
+/** One of several choices; the chosen one carries a tick. */
+@Composable
+fun PickRow(title: String, chosen: Boolean, onClick: () -> Unit) {
+    RowBody(title, Modifier.selectable(selected = chosen, role = Role.RadioButton, onClick = onClick),
+        titleColor = if (chosen) JannahColors.Orange else JannahColors.Ink) {
+        // Always takes its space, so choosing doesn't shift the row.
+        Box(Modifier.size(22.dp)) {
+            if (chosen) Icon(Icons.Default.Check, contentDescription = null, tint = JannahColors.Orange)
         }
     }
 }
 
 @Composable
-fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), style = JannahType.eyebrow, color = JannahColors.OrangeDeep,
-        modifier = modifier.padding(horizontal = Kit.Gutter).padding(top = 28.dp, bottom = 4.dp))
-}
-
-/** A tappable row: title, optional detail underneath, optional value on the right. */
-@Composable
-fun NavRow(
-    title: String,
-    detail: String? = null,
-    value: String? = null,
-    valueColor: Color = JannahColors.Muted,
-    showDivider: Boolean = true,
-    onClick: () -> Unit
-) {
-    Column {
-        Row(
-            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = Kit.Gutter, vertical = 15.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = JannahType.body.copy(fontWeight = FontWeight.Medium), color = JannahColors.Ink)
-                if (detail != null) Text(detail, style = JannahType.caption, color = JannahColors.Muted)
-            }
-            if (value != null) {
-                Text(value, style = JannahType.caption.copy(fontWeight = FontWeight.SemiBold), color = valueColor,
-                    modifier = Modifier.padding(start = 12.dp))
-            }
-            Text("›", fontSize = 22.sp, color = JannahColors.Faint, modifier = Modifier.padding(start = 10.dp))
-        }
-        if (showDivider) HorizontalDivider(color = JannahColors.Divider, modifier = Modifier.padding(horizontal = Kit.Gutter))
+fun PrimaryButton(label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(18.dp))
+            .background(if (enabled) JannahColors.Orange else JannahColors.Card)
+            .pressClickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, style = JannahType.button, color = if (enabled) JannahColors.OnOrange else JannahColors.Faint)
     }
 }
 
+/** A small round badge, e.g. the number of things to fix. */
 @Composable
-fun Pill(label: String, filled: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Text(
-        label,
-        modifier = modifier.clip(Kit.PillShape)
-            .background(if (filled) JannahColors.Ink else Color.Transparent)
-            .border(1.dp, if (filled) JannahColors.Ink else JannahColors.Border, Kit.PillShape)
-            .clickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 12.dp),
-        style = JannahType.button, color = if (filled) JannahColors.Cream else JannahColors.Ink, textAlign = TextAlign.Center
-    )
-}
+fun Dot(color: Color, modifier: Modifier = Modifier) = Box(modifier.size(8.dp).clip(CircleShape).background(color))
 
+/** Pick one of a few values. */
 @Composable
-fun SurfaceCard(modifier: Modifier = Modifier, dark: Boolean = false, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(Kit.CardShape)
-            .background(if (dark) JannahColors.Ink else JannahColors.Surface)
-            .then(if (dark) Modifier else Modifier.border(1.dp, JannahColors.Border, Kit.CardShape))
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(22.dp),
-        content = content
+fun <T> PickDialog(title: String, options: List<Pair<T, String>>, selected: T, onPick: (T) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = JannahColors.Card,
+        title = { Text(title, style = JannahType.title, color = JannahColors.Ink) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                options.forEach { (v, label) -> PickRow(label, v == selected) { onPick(v); onDismiss() } }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Close"), color = JannahColors.Muted) } }
     )
 }

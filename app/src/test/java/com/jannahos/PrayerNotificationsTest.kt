@@ -48,7 +48,7 @@ class PrayerNotificationsTest {
         val day = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, 25) }
         repeat(14) {
             val key = PrayerReminderScheduler.dateKey(day)
-            for (index in 0..4) for (code in listOf(0, 1, 2, 3, 4, 99)) {
+            for (index in 0..4) for (code in PrayerReminderScheduler.SLOTS) {
                 assertTrue("duplicate code", seen.add(PrayerReminderScheduler.requestCode(key, index, code)))
             }
             day.add(Calendar.DAY_OF_YEAR, 1)

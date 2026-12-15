@@ -21,6 +21,14 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- So the home screen and keyboards are recognised and never paused. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+        <intent>
+            <action android:name="android.view.InputMethod" />
+        </intent>
     </queries>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -30,7 +38,7 @@
         android:label="SIRAJ"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@style/Theme.Siraj">
 
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
             <intent-filter>
@@ -39,13 +47,12 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".SettingsActivity" android:exported="false" />
         <activity
             android:name=".LostTimeActivity"
             android:exported="false"
             android:showWhenLocked="true"
             android:excludeFromRecents="true"
-            android:theme="@android:style/Theme.Material.NoActionBar" />
+            android:theme="@style/Theme.Siraj" />
 
         <activity
             android:name=".PrayerAlarmActivity"
@@ -55,7 +62,7 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:launchMode="singleInstance"
-            android:theme="@android:style/Theme.Material.NoActionBar" />
+            android:theme="@style/Theme.Siraj" />
 
 
         <service
@@ -64,7 +71,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Plays the prayer alert ring and the soft chime before iqamah, which the user chose" />
+                android:value="Rings the Fajr or Tahajjud wake-up alarm the user switched on" />
         </service>
 
         <service

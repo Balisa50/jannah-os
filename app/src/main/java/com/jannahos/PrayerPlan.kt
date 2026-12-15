@@ -28,11 +28,15 @@ import com.jannahos.ui.theme.JannahType
  * advance are followed far more often; every reminder repeats the person's own plan back.
  */
 object PrayerPlan {
-    enum class Place(val label: String, val phrase: String) {
-        MASJID(tr("At the masjid"), tr("at the masjid")),
-        HOME(tr("At home"), tr("at home")),
-        WORK(tr("At work or school"), tr("at work or school")),
-        WHEREVER(tr("Wherever I am"), tr("wherever you are"))
+    enum class Place {
+        MASJID, HOME, WORK, WHEREVER;
+
+        val label: String get() = when (this) {
+            MASJID -> tr("Masjid"); HOME -> tr("Home"); WORK -> tr("Work or school"); WHEREVER -> tr("Anywhere")
+        }
+        val phrase: String get() = when (this) {
+            MASJID -> tr("at the masjid"); HOME -> tr("at home"); WORK -> tr("at work or school"); WHEREVER -> tr("wherever you are")
+        }
     }
 
     private const val PREFS = "siraj_plan"
@@ -54,16 +58,18 @@ object PrayerPlan {
     fun Editor() {
         val ctx = LocalContext.current
         var version by remember { mutableIntStateOf(0) }
-        Column(Modifier.padding(horizontal = 24.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             PRAYERS.forEach { key ->
                 val chosen = remember(version) { place(ctx, key) }
-                Text(tr(SalahTracker.label(key)), style = JannahType.title, color = JannahColors.Ink, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Place.values().forEach { p ->
-                        val on = p == chosen
-                        Text(p.label, style = JannahType.bodySmall, color = if (on) JannahColors.OnOrange else JannahColors.Ink,
-                            modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) JannahColors.Orange else JannahColors.Card)
-                                .clickable { setPlace(ctx, key, p); version++ }.padding(horizontal = 14.dp, vertical = 9.dp))
+                Column {
+                    Text(tr(SalahTracker.label(key)), style = JannahType.body, color = JannahColors.Ink, modifier = Modifier.padding(bottom = 8.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Place.values().forEach { p ->
+                            val on = p == chosen
+                            Text(p.label, style = JannahType.bodySmall, color = if (on) JannahColors.OnOrange else JannahColors.Ink,
+                                modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) JannahColors.Orange else JannahColors.SurfaceAlt)
+                                    .clickable { setPlace(ctx, key, p); version++ }.padding(horizontal = 14.dp, vertical = 9.dp))
+                        }
                     }
                 }
             }
