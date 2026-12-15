@@ -40,6 +40,8 @@ object HealthCheck {
             Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app(c)))
         if (PrayerWindow.silenceOn(c)) list += Item(tr("Silence during prayer"), tr("Silence isn't allowed yet"),
             PrayerWindow.Silence.allowed(c), Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+        if (Masjid.places(c).isNotEmpty()) list += Item(tr("Location"), tr("SIRAJ can't see you reach the masjid"),
+            Masjid.allowed(c), Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app(c)))
         if (PrayerWindow.blockOn(c)) list += Item(tr("App blocking"), tr("App blocking isn't allowed yet"),
             AppBlocker.enabled(c), blockerSettings(c))
         return list

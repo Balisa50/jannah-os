@@ -44,7 +44,8 @@ sensors, and learns the person so its lock fades as the habit forms.
   uninstall risk shows. Reasons, routine and weather feed it. Event-based cues.
 
 ## Stage 4: sensor verification (one at a time, each tested)
-- Masjid mode: geofence + steps + activity recognition + dwell.
+- Masjid mode: starts on "I'm going to pray", ends on leaving; place + steps + stay. While-in-use
+  location only, never background (built, needs phone testing).
 - Fajr wake confirmation: phone-on-bed sensing that the person got up and walked.
 - Home mode: small on-device movement model (sequence and durations), gentle fallback.
 

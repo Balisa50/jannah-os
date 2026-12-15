@@ -2,6 +2,7 @@ package com.jannahos.ui.screens
 
 import com.jannahos.tr
 import com.jannahos.Fmt
+import com.jannahos.Masjid
 import com.jannahos.ui.kit.Group
 import com.jannahos.ui.kit.LinkRow
 import androidx.compose.ui.text.style.TextAlign
@@ -50,7 +51,58 @@ import java.util.Date
 
 @Composable
 fun MasjidPage(nav: com.jannahos.ui.Nav) {
-    com.jannahos.ui.kit.Page(tr("My masjid"), nav::back) { MasjidTimes() }
+    com.jannahos.ui.kit.Page(tr("My masjid"), nav::back) {
+        MasjidTimes()
+        MasjidPlaces()
+    }
+}
+
+/** Save a masjid by standing in it. Then "I'm going to pray" notices arriving and leaving. */
+@Composable
+private fun MasjidPlaces() {
+    val ctx = LocalContext.current
+    var places by remember { mutableStateOf(Masjid.places(ctx)) }
+    var removing by remember { mutableStateOf<Masjid.Place?>(null) }
+    var finding by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var cancel by remember { mutableStateOf<() -> Unit>({}) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { cancel() } }
+
+    fun save() {
+        finding = true
+        message = null
+        cancel = Masjid.locate(ctx) { here ->
+            finding = false
+            if (here == null) message = tr("Can't find you. Try outside.")
+            else { Masjid.add(ctx, here); places = Masjid.places(ctx) }
+        }
+    }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
+    ) { if (Masjid.allowed(ctx)) save() else message = tr("Allow precise location to save it") }
+
+    Group(tr("Location")) {
+        places.forEachIndexed { i, p -> LinkRow(tr("Masjid {0}", i + 1), tr("Remove"), chevron = false) { removing = p } }
+        LinkRow(tr("I'm at my masjid now"), if (finding) tr("Finding you") else tr("Save"), valueColor = JannahColors.Orange, chevron = false) {
+            if (!finding) {
+                if (Masjid.allowed(ctx)) save()
+                else ask.launch(listOfNotNull(
+                    android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION,
+                    if (android.os.Build.VERSION.SDK_INT >= 29) android.Manifest.permission.ACTIVITY_RECOGNITION else null).toTypedArray())
+            }
+        }
+    }
+    Text(message ?: tr("Used only on your way to pray. Never leaves this phone."), style = JannahType.caption,
+        color = if (message != null) JannahColors.OrangeDeep else JannahColors.Faint, modifier = Modifier.padding(start = 16.dp, top = 8.dp))
+
+    removing?.let { p ->
+        AlertDialog(
+            onDismissRequest = { removing = null }, containerColor = JannahColors.Card,
+            title = { Text(tr("Remove this masjid?"), style = JannahType.title, color = JannahColors.Ink) },
+            confirmButton = { TextButton(onClick = { Masjid.remove(ctx, p); places = Masjid.places(ctx); removing = null }) { Text(tr("Remove"), color = JannahColors.Danger) } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(tr("Cancel"), color = JannahColors.Muted) } }
+        )
+    }
 }
 
 /** The masjid's board: adhan and iqamah per prayer. Tap one to match it; every alarm re-times at once. */

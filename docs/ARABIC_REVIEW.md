@@ -27,6 +27,8 @@ especially the missed-prayer reasons, which people see at a sensitive moment. Ed
 | Battery saver can stop alerts | توفير البطارية قد يوقف التنبيهات | |
 | Silence during prayer | الصمت أثناء الصلاة | |
 | Silence isn't allowed yet | لم يُسمح بالصمت بعد | |
+| Location | الموقع | |
+| SIRAJ can't see you reach the masjid | لا يستطيع سراج معرفة وصولك إلى المسجد | |
 | App blocking | إيقاف التطبيقات | |
 | App blocking isn't allowed yet | لم يُسمح بإيقاف التطبيقات بعد | |
 | Your phone updated | تم تحديث هاتفك | |
@@ -38,6 +40,12 @@ especially the missed-prayer reasons, which people see at a sensitive moment. Ed
 | I did pray | بل صلّيت | |
 | You can still make it up now. | ما زال بإمكانك قضاؤها الآن. | |
 | Close | إغلاق | |
+| {0} at the masjid | {0} في المسجد | |
+| {0} steps there | {0} خطوة إليه | |
+| Masjid | المسجد | |
+| At the masjid | في المسجد | |
+| Going to {0} | في الطريق إلى {0} | |
+| Stop | إيقاف | |
 | Test alert | تنبيه تجريبي | |
 | {0} is ending | وقت {0} ينتهي | |
 | {0} is now | حان الآن وقت {0} | |
@@ -96,7 +104,6 @@ especially the missed-prayer reasons, which people see at a sensitive moment. Ed
 | {0} h | {0} س | |
 |  {0} min |  {0} دقيقة | |
 | {0} min | {0} دقيقة | |
-| Masjid | المسجد | |
 | Home | البيت | |
 | Work | العمل | |
 | Anywhere | أي مكان | |
@@ -139,13 +146,21 @@ especially the missed-prayer reasons, which people see at a sensitive moment. Ed
 | {0} in {1} | {0} بعد {1} | |
 | Fix | إصلاح | |
 | My masjid | مسجدي | |
+| Can't find you. Try outside. | تعذّر تحديد موقعك. جرّب في الخارج. | |
+| Allow precise location to save it | اسمح بالموقع الدقيق لحفظه | |
+| Masjid {0} | المسجد {0} | |
+| Remove | إزالة | |
+| I'm at my masjid now | أنا في مسجدي الآن | |
+| Finding you | جارٍ التحديد | |
+| Save | حفظ | |
+| Used only on your way to pray. Never leaves this phone. | يُستخدم في طريقك إلى الصلاة فقط. لا يغادر هذا الهاتف. | |
+| Remove this masjid? | إزالة هذا المسجد؟ | |
+| Cancel | إلغاء | |
 | Adhan | الأذان | |
 | Iqamah | الإقامة | |
 | +{0} min | +{0} دقيقة | |
 | After adhan | بعد الأذان | |
 | Fixed time | وقت ثابت | |
-| Save | حفظ | |
-| Cancel | إلغاء | |
 | That code isn't from SIRAJ | هذا الرمز ليس من سراج | |
 | Times updated | تم تحديث الأوقات | |
 | Scan masjid code | امسح رمز المسجد | |

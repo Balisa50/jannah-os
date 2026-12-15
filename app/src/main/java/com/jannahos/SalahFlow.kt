@@ -44,6 +44,17 @@ object SalahFlow {
         e.apply()
     }
 
+    /**
+     * "I'm going to pray", from a card or the prayer screen: the alerts stop. Silence and paused
+     * apps stay until "I prayed", leaving the masjid, or the end of the window.
+     */
+    fun going(c: Context, prayer: String, adhanAt: Long) {
+        respond(c, adhanAt)
+        PrayerVibration.stop(c)
+        PrayerSound.stop(c)
+        PrayerNotifications.clear(c, prayer)
+    }
+
     fun responded(c: Context, adhanAt: Long): Boolean = adhanAt > 0 && prefs(c).getBoolean("going:$adhanAt", false)
 
     /** Pure: response keys older than two days, to erase. */

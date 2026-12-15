@@ -18,10 +18,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
         when (type) {
             // "I'm going to pray": stop the alerts. Silence and paused apps stay until "I prayed" or the end.
             "going" -> {
-                SalahFlow.respond(context, adhanAt)
-                PrayerVibration.stop(context)
-                PrayerSound.stop(context)
-                PrayerNotifications.clear(context, prayer)
+                SalahFlow.going(context, prayer, adhanAt)
                 return
             }
             "window_close" -> { PrayerWindow.close(context); return }
@@ -178,8 +175,13 @@ class PrayerReminderReceiver : BroadcastReceiver() {
         }
 
         /** The "I'm going to pray" button on prayer cards. */
-        fun goingIntent(context: Context, prayer: String, adhanAt: Long): PendingIntent =
-            PendingIntent.getBroadcast(
+        fun goingIntent(context: Context, prayer: String, adhanAt: Long, iqamahAt: Long): PendingIntent =
+            // To the masjid: the tap starts the walk directly, which is what lets it see the location.
+            if (Masjid.ready(context, prayer)) PendingIntent.getForegroundService(
+                context, PrayerNotifications.notificationId(prayer) + 6, MasjidWatch.intent(context, prayer, adhanAt, iqamahAt),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            else PendingIntent.getBroadcast(
                 context, PrayerNotifications.notificationId(prayer) + 5,
                 Intent(context, PrayerReminderReceiver::class.java)
                     .putExtra("prayer", prayer).putExtra("type", "going").putExtra(EXTRA_ADHAN_AT, adhanAt),

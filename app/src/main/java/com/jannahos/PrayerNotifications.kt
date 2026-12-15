@@ -143,7 +143,9 @@ object PrayerNotifications {
                         !SalahFlow.responded(context, adhanAt) &&
                         // The Fajr walk can't be skipped from the card.
                         !(stage == Stage.ADHAN && prayer == "Fajr" && SalahFlow.fajrWalk(context))) {
-                        addAction(R.drawable.ic_stat_prayer, tr("I'm going to pray"), PrayerReminderReceiver.goingIntent(context, prayer, adhanAt))
+                        addAction(R.drawable.ic_stat_prayer, tr("I'm going to pray"), PrayerReminderReceiver.goingIntent(context, prayer, adhanAt,
+                            // Two stages use iqamahAt for something else.
+                            if (stage == Stage.LAST_CHANCE || stage == Stage.PICKED_UP) 0L else iqamahAt))
                     }
                     // Swiping the card away stops its vibration.
                     setDeleteIntent(PendingIntent.getBroadcast(

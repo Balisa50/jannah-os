@@ -149,7 +149,12 @@ class PrayerAlarmActivity : ComponentActivity(), android.hardware.SensorEventLis
                             .background(JannahColors.Orange)
                             .pressClickable {
                                 if (adhanAt > 0) SalahFlow.respond(this@PrayerAlarmActivity, adhanAt)
-                                stopVibration(); finishAndRemoveTask()
+                                stopVibration()
+                                if (adhanAt > 0 && Masjid.ready(this@PrayerAlarmActivity, prayer)) runCatching {
+                                    androidx.core.content.ContextCompat.startForegroundService(this@PrayerAlarmActivity,
+                                        MasjidWatch.intent(this@PrayerAlarmActivity, prayer, adhanAt, iqamahAt))
+                                }
+                                finishAndRemoveTask()
                             },
                         contentAlignment = Alignment.Center
                     ) {

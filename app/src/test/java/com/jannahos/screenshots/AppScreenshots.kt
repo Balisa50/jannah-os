@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.jannahos.CityStore
@@ -143,6 +144,15 @@ class AppScreenshots {
     }
     @Test fun plan() = page("04_settings_plan", "Where I pray")
     @Test fun health() = page("04_settings_check", "Alert check")
+
+    /** Scrolls to the saved-masjid rows at the bottom of the page. */
+    @Test fun masjidPlaces() {
+        com.jannahos.Masjid.add(ctx, com.jannahos.Masjid.Place(13.4549, -16.5790))
+        page("04_settings_masjid_place", "My masjid")
+        compose.onNodeWithText("I'm at my masjid now").performScrollTo()
+        compose.onNodeWithText("Masjid 1").assertExists()
+        capture("04_settings_masjid_place")
+    }
 
     @Test fun masjidEditDialog() {
         page("04_settings_masjid_edit", "My masjid")
