@@ -32,6 +32,7 @@ object SalahFlow {
 
     /** "I'm going to pray" for the prayer whose adhan was at [adhanAt]. */
     fun respond(c: Context, adhanAt: Long, now: Long = System.currentTimeMillis()) {
+        if (adhanAt > 0 && !responded(c, adhanAt)) PrayerLog.answered(c)
         val p = prefs(c)
         val e = p.edit().putBoolean("going:$adhanAt", true)
         stale(p.all.keys, now).forEach { e.remove(it) }

@@ -39,6 +39,8 @@ class MainActivity : ComponentActivity() {
         )
         // Rebuild prayer reminders when the app is opened again after a force-stop.
         ScheduleRestorer.restore(this)
+        // A missed prayer waits for its answer first.
+        if (PrayerLog.pending(this) != null) startActivity(android.content.Intent(this, LostTimeActivity::class.java))
 
         setContent {
             JannahTheme {

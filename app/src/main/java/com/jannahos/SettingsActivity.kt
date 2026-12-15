@@ -155,6 +155,10 @@ private fun SettingsScreen(onBack: () -> Unit) {
         com.jannahos.ui.screens.PrayerWindowSection()
         com.jannahos.ui.kit.SectionLabel("Tahajjud")
         com.jannahos.ui.screens.TahajjudSection()
+        com.jannahos.ui.kit.SectionLabel("Where I'll pray")
+        PrayerPlan.Editor()
+        com.jannahos.ui.kit.SectionLabel("Strictness")
+        com.jannahos.ui.screens.StrictnessSection()
         com.jannahos.ui.kit.SectionLabel("Check everything works")
         com.jannahos.ui.screens.HealthSection()
         // Android 14+ may need this switched on for the prayer screen to appear when locked.

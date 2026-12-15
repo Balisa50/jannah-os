@@ -23,7 +23,7 @@ import androidx.core.app.NotificationCompat
  */
 object PrayerNotifications {
 
-    enum class Stage { SOON, ADHAN, REMINDER, IQAMAH, TEST, JUMUAH, LAST_CHANCE, TAHAJJUD }
+    enum class Stage { SOON, ADHAN, REMINDER, IQAMAH, TEST, JUMUAH, LAST_CHANCE, TAHAJJUD, MISSED }
 
     /** Heads-up channel for adhan, reminders and iqamah. */
     const val ALERT_CHANNEL = "siraj_prayer_alerts_v2"
@@ -81,11 +81,13 @@ object PrayerNotifications {
     ) {
         if (!NotificationAccess.canPost(context)) return
         ensureChannels(context)
+        val plan = if (stage == Stage.SOON || stage == Stage.ADHAN) PrayerPlan.line(prayer, PrayerPlan.place(context, prayer)) else null
         val content = describe(context, prayer, stage, adhanAt, iqamahAt, System.currentTimeMillis())
+            .let { c -> if (plan != null) c.copy(body = c.body + "\n" + plan) else c }
             .let { if (note != null) it.copy(body = note) else it }
 
         fun builder(): NotificationCompat.Builder {
-            val channel = if (stage == Stage.SOON || stage == Stage.JUMUAH) SOON_CHANNEL else ALERT_CHANNEL
+            val channel = if (stage == Stage.SOON || stage == Stage.JUMUAH || stage == Stage.MISSED) SOON_CHANNEL else ALERT_CHANNEL
             return NotificationCompat.Builder(context, channel)
                 .setSmallIcon(R.drawable.ic_stat_prayer)
                 .setColor(Color.parseColor(ACCENT))
@@ -236,6 +238,14 @@ object PrayerNotifications {
                 subText = "Last chance",
                 countdownTo = iqamahAt.takeIf { it > now } ?: 0L,
                 timeoutMs = if (iqamahAt > now) iqamahAt - now + 60_000L else fiveMin
+            )
+
+            Stage.MISSED -> Content(
+                title = "The time for $prayer has passed",
+                body = "Tap to tell SIRAJ what happened. You can still make it up.",
+                subText = "When you're ready",
+                countdownTo = 0L,
+                timeoutMs = null
             )
 
             Stage.TAHAJJUD -> Content(

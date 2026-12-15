@@ -41,21 +41,33 @@ object PrayerWindow {
     /** Pure: when the window closes. */
     fun releaseAt(iqamahAt: Long, releaseAfterMinutes: Int): Long = iqamahAt + releaseAfterMinutes * 60_000L
 
+    /**
+     * The start actually used: the person's setting, eased by the strictness ladder once
+     * they've answered 30 prayers in a row (unless they chose to keep it strict).
+     */
+    fun effectiveStart(c: Context): Start =
+        if (PrayerLog.level(c) != PrayerLog.Level.STRONG) Start.BEFORE_IQAMAH else start(c)
+
+    /** Whether apps pause for this prayer: all prayers, or only the hardest one once settled. */
+    fun blocksFor(c: Context, prayer: String): Boolean =
+        blockOn(c) && (PrayerLog.level(c) != PrayerLog.Level.SETTLED || PrayerLog.weakPrayer(c) == prayer.lowercase())
+
     // State
-    data class Open(val prayer: String, val adhanAt: Long, val until: Long)
+    data class Open(val prayer: String, val adhanAt: Long, val until: Long, val blocks: Boolean = true)
 
     fun current(c: Context, now: Long = System.currentTimeMillis()): Open? {
         val p = prefs(c)
         val until = p.getLong("open_until", 0L)
         if (until <= now) return null
-        return Open(p.getString("open_prayer", "").orEmpty(), p.getLong("open_adhan", 0L), until)
+        return Open(p.getString("open_prayer", "").orEmpty(), p.getLong("open_adhan", 0L), until, p.getBoolean("open_blocks", true))
     }
 
     /** Opens the window (called by the adhan or the "before iqamah" alarm). */
     fun open(c: Context, prayer: String, adhanAt: Long, iqamahAt: Long) {
         val until = releaseAt(iqamahAt, releaseAfter(c))
         if (until <= System.currentTimeMillis() || SalahFlow.responded(c, adhanAt)) return
-        prefs(c).edit().putString("open_prayer", prayer).putLong("open_adhan", adhanAt).putLong("open_until", until).apply()
+        prefs(c).edit().putString("open_prayer", prayer).putLong("open_adhan", adhanAt).putLong("open_until", until)
+            .putBoolean("open_blocks", blocksFor(c, prayer)).apply()
         if (silenceOn(c)) Silence.on(c)
         scheduleClose(c, until)
     }

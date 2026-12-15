@@ -69,6 +69,27 @@ fun OnboardingFlow(onDone: () -> Unit) {
             }
             Box(
                 Modifier.padding(20.dp).fillMaxWidth().height(58.dp).clip(RoundedCornerShape(18.dp)).background(JannahColors.Orange)
+                    .pressClickable { step = 6 },
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Continue", style = JannahType.button.copy(fontSize = 16.sp), color = JannahColors.OnOrange)
+            }
+        }
+        return
+    }
+
+    // If-then plan: where each prayer will be prayed.
+    if (step == 6) {
+        Column(Modifier.fillMaxSize().background(JannahColors.Cream)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                Text("Where will you pray?", style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink,
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 36.dp))
+                Text("When each prayer comes in, where will you be? SIRAJ reminds you of your own plan.",
+                    style = JannahType.body, color = JannahColors.Muted, modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp))
+                com.jannahos.PrayerPlan.Editor()
+            }
+            Box(
+                Modifier.padding(20.dp).fillMaxWidth().height(58.dp).clip(RoundedCornerShape(18.dp)).background(JannahColors.Orange)
                     .pressClickable { step = 5 },
                 contentAlignment = Alignment.Center
             ) {

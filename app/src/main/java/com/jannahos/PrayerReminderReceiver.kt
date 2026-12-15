@@ -64,18 +64,19 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             "adhan" -> {
                 PrayerVibration.play(context, PrayerVibration.Strength.ALERT)
                 val fajr = prayer == "Fajr"
+                val loud = fajr || PrayerLog.adapt(context, prayer).loud
                 if ((fajr && SalahFlow.fajrSound(context)) || (!fajr && SalahFlow.alertSound(context))) {
-                    PrayerSound.ring(context, PrayerSound.ADHAN_RING_MS, loud = fajr)
+                    PrayerSound.ring(context, PrayerSound.ADHAN_RING_MS, loud = loud)
                 }
                 PrayerNotifications.post(
                     context, prayer, PrayerNotifications.Stage.ADHAN, adhanAt, iqamahAt, openApp,
                     fullScreen = alarmScreen
                 )
-                if (PrayerWindow.start(context) == PrayerWindow.Start.ADHAN) PrayerWindow.open(context, prayer, adhanAt, iqamahAt)
+                if (PrayerWindow.effectiveStart(context) == PrayerWindow.Start.ADHAN) PrayerWindow.open(context, prayer, adhanAt, iqamahAt)
             }
 
             // The window can instead open shortly before iqamah (a setting).
-            "lock" -> if (PrayerWindow.start(context) == PrayerWindow.Start.BEFORE_IQAMAH) PrayerWindow.open(context, prayer, adhanAt, iqamahAt)
+            "lock" -> if (PrayerWindow.effectiveStart(context) == PrayerWindow.Start.BEFORE_IQAMAH) PrayerWindow.open(context, prayer, adhanAt, iqamahAt)
 
             // Last minutes before iqamah: a soft chime, unless you've already gone.
             "ding" -> if (!going && iqamahAt > System.currentTimeMillis()) {
@@ -104,6 +105,19 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                     context, prayer, PrayerNotifications.Stage.LAST_CHANCE, adhanAt, endsAt, openApp,
                     fullScreen = alarmScreen
                 )
+            }
+
+            // The time ended with no answer: the lost-time screen waits over the lock screen
+            // (it doesn't light up the phone) until the person wakes or picks it up.
+            "missed" -> {
+                if (going || PrayerLog.pending(context) != null) return
+                PrayerLog.setPending(context, prayer, adhanAt)
+                val lost = PendingIntent.getActivity(
+                    context, notificationId + 7,
+                    Intent(context, LostTimeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
+                PrayerNotifications.post(context, prayer, PrayerNotifications.Stage.MISSED, adhanAt, 0L, lost, fullScreen = lost)
             }
 
             // Tahajjud: wakes like Fajr, at the time the person chose.

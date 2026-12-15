@@ -81,8 +81,11 @@ object PrayerReminderScheduler {
 
         val times = adhanTime to iqamahTime
 
-        // Nudges before the adhan: they say how long is left and never lock.
-        PRE_MINUTES.forEachIndexed { i, minutes ->
+        // Nudges before the adhan: they say how long is left and never lock. A prayer the
+        // person has been missing (for work, forgetting, or often) also gets one at 45 minutes.
+        val adapt = PrayerLog.adapt(ctx, prayerKey)
+        val pre = if (adapt.early) listOf(45) + PRE_MINUTES else PRE_MINUTES
+        pre.forEachIndexed { i, minutes ->
             val at = adhanTime - minutes * 60_000L
             if (at > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, at, "pre", dateKey, prayerIndex, 10 + i, times)
         }
@@ -94,6 +97,15 @@ object PrayerReminderScheduler {
         }
 
         setAlarm(ctx, alarmManager, prayerName, adhanTime, "adhan", dateKey, prayerIndex, 1, times)
+
+        // Forgetting this prayer lately: a nudge every 5 minutes until iqamah.
+        if (adapt.nudges) {
+            val gap = ((iqamahTime - adhanTime) / 60_000L).toInt()
+            (5 until gap step 5).take(12).forEachIndexed { i, m ->
+                val at = adhanTime + m * 60_000L
+                if (at > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, at, "reminder", dateKey, prayerIndex, 20 + i, times)
+            }
+        }
 
         // A soft chime through the last minutes before iqamah (unless you've already gone).
         val dingMinutes = SalahFlow.dingMinutes(ctx)
@@ -108,7 +120,11 @@ object PrayerReminderScheduler {
 
         setAlarm(ctx, alarmManager, prayerName, iqamahTime, "iqamah", dateKey, prayerIndex, 99, times)
 
-        // If you never said you were going: a last warning before the time runs out.
+        // If you never said you were going: a last warning before the time runs out,
+        // then, once it has passed, the lost-time screen waits for you.
+        if (windowEnd != null && windowEnd > System.currentTimeMillis()) {
+            setAlarm(ctx, alarmManager, prayerName, windowEnd, "missed", dateKey, prayerIndex, 94, times, endsAt = windowEnd)
+        }
         if (windowEnd != null) {
             val last = windowEnd - SalahFlow.LAST_CHANCE_MINUTES * 60_000L
             if (last > iqamahTime && last > System.currentTimeMillis()) {

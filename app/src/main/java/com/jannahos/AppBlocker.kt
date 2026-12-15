@@ -33,7 +33,7 @@ class AppBlocker : AccessibilityService() {
         if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         val open = PrayerWindow.current(this)
-        if (open == null || !PrayerWindow.blockOn(this)) { hide(); return }
+        if (open == null || !PrayerWindow.blockOn(this) || !open.blocks) { hide(); return }
         if (isBlocked(this, pkg)) show(open) else if (pkg != packageName) hide()
     }
 

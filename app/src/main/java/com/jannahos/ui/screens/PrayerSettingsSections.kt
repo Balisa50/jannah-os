@@ -237,3 +237,18 @@ fun HealthSection() {
         }
     }
 }
+
+/** The strictness ladder: where the person is, and the option to keep it strong. */
+@Composable
+fun StrictnessSection() {
+    val ctx = LocalContext.current
+    var keep by remember { mutableStateOf(com.jannahos.PrayerLog.keepStrict(ctx)) }
+    val level = remember(keep) { com.jannahos.PrayerLog.level(ctx) }
+    val inARow = remember { com.jannahos.PrayerLog.inARow(ctx) }
+    Column {
+        SettingRow("Now: ${level.label}", level.description + " Answered in a row: $inARow.") { }
+        SettingRow("Keep it strong", "Don't ease the lock as the habit grows", keep) {
+            keep = !keep; com.jannahos.PrayerLog.setKeepStrict(ctx, keep)
+        }
+    }
+}

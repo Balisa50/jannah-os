@@ -244,6 +244,13 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                 }
             }
 
+            // The prayer they've found hardest lately, said gently, with what SIRAJ is doing about it.
+            val weak = remember(refresh) { com.jannahos.PrayerLog.weakPrayer(ctx) }
+            if (weak != null) {
+                Text("${SalahTracker.label(weak)} has been the hardest this month. SIRAJ reminds you earlier and louder for it.",
+                    style = JannahType.bodySmall, color = JannahColors.Muted, modifier = Modifier.padding(horizontal = 4.dp))
+            }
+
             // The day at a glance.
             TodayCard(padding = 6.dp) {
                 prayerOrder.forEachIndexed { i, key ->

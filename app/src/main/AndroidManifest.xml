@@ -40,6 +40,12 @@
         </activity>
 
         <activity android:name=".SettingsActivity" android:exported="false" />
+        <activity
+            android:name=".LostTimeActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
 
         <activity
             android:name=".PrayerAlarmActivity"
