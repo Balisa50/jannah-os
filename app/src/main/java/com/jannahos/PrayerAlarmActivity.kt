@@ -11,6 +11,8 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -30,8 +32,27 @@ import com.jannahos.ui.theme.JannahColors
 import com.jannahos.ui.theme.JannahTheme
 import com.jannahos.ui.theme.JannahType
 
-class PrayerAlarmActivity : ComponentActivity() {
+class PrayerAlarmActivity : ComponentActivity(), android.hardware.SensorEventListener {
     private var vibrator: Vibrator? = null
+
+    // Fajr walk: the ring stops only after this many rhythmic steps (or the safe fallback).
+    private val detector = StepDetector()
+    private var steps by mutableIntStateOf(0)
+    private var walkMode = false
+    private var walked by mutableStateOf(false)
+
+    override fun onSensorChanged(e: android.hardware.SensorEvent) {
+        if (!walkMode || walked) return
+        steps = detector.add(e.timestamp / 1_000_000, e.values[0], e.values[1], e.values[2])
+        if (steps >= SalahFlow.FAJR_STEPS) {
+            walked = true
+            stopVibration()
+            val adhanAt = intent.getLongExtra(PrayerReminderReceiver.EXTRA_ADHAN_AT, 0L)
+            if (adhanAt > 0) SalahFlow.respond(this, adhanAt)
+        }
+    }
+
+    override fun onAccuracyChanged(sensor: android.hardware.Sensor?, accuracy: Int) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,6 +72,12 @@ class PrayerAlarmActivity : ComponentActivity() {
         val prayer = intent.getStringExtra("prayer") ?: "Fajr"
         val adhanAt = intent.getLongExtra(PrayerReminderReceiver.EXTRA_ADHAN_AT, 0L)
         val iqamahAt = intent.getLongExtra(PrayerReminderReceiver.EXTRA_IQAMAH_AT, 0L)
+        val sensors = getSystemService(android.hardware.SensorManager::class.java)
+        val accel = sensors?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER)
+        walkMode = prayer == "Fajr" && accel != null &&
+            ((adhanAt > 0 && SalahFlow.fajrWalk(this)) || intent.getBooleanExtra(EXTRA_WALK_TEST, false))
+        if (walkMode) sensors?.registerListener(this, accel, android.hardware.SensorManager.SENSOR_DELAY_GAME)
+        val openedAt = System.currentTimeMillis()
 
         setContent {
             JannahTheme {
@@ -77,7 +104,38 @@ class PrayerAlarmActivity : ComponentActivity() {
                     Text(tr("“Verily, the prayer is enjoined on the believers at fixed hours.”"), fontFamily = com.jannahos.ui.theme.Barlow, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = Color.White.copy(alpha = 0.7f), textAlign = TextAlign.Center)
                     Spacer(Modifier.height(8.dp))
                     Text(tr("Qur'an 4:103"), style = JannahType.caption, color = Color.White.copy(alpha = 0.4f))
-                    Spacer(Modifier.height(64.dp))
+                    Spacer(Modifier.height(48.dp))
+                    if (walkMode && !walked) {
+                        Text(tr("Walk to stop the alarm"), style = JannahType.title, color = JannahColors.Ink, textAlign = TextAlign.Center)
+                        Spacer(Modifier.height(8.dp))
+                        Text(tr("{0} of {1} steps", steps, SalahFlow.FAJR_STEPS), style = JannahType.body, color = JannahColors.Muted)
+                        Spacer(Modifier.height(12.dp))
+                        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)).background(JannahColors.Border)) {
+                            Box(Modifier.fillMaxWidth((steps.toFloat() / SalahFlow.FAJR_STEPS).coerceIn(0f, 1f)).height(8.dp)
+                                .clip(RoundedCornerShape(50)).background(JannahColors.Orange))
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text(tr("Get up and walk with the phone in your hand or pocket."), style = JannahType.caption,
+                            color = JannahColors.Muted, textAlign = TextAlign.Center)
+                        if (now - openedAt > 60_000L) {
+                            Spacer(Modifier.height(32.dp))
+                            var holding by remember { mutableStateOf(false) }
+                            LaunchedEffect(holding) {
+                                if (holding) { kotlinx.coroutines.delay(5_000); stopVibration(); finishAndRemoveTask() }
+                            }
+                            Text(if (holding) tr("Keep holding…") else tr("Can't walk right now? Hold 5 seconds"),
+                                style = JannahType.caption, color = Color.White.copy(alpha = 0.6f), textAlign = TextAlign.Center,
+                                modifier = Modifier.clip(RoundedCornerShape(50)).background(JannahColors.Card)
+                                    .pointerInput(Unit) {
+                                        detectTapGestures(onPress = { holding = true; tryAwaitRelease(); holding = false })
+                                    }.padding(horizontal = 18.dp, vertical = 14.dp))
+                        }
+                        return@Column
+                    }
+                    if (walked) {
+                        Text(tr("You're up. Make wudu and pray."), style = JannahType.title, color = JannahColors.Ink, textAlign = TextAlign.Center)
+                        Spacer(Modifier.height(24.dp))
+                    }
                     Box(
                         Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(50))
                             .background(JannahColors.Orange)
@@ -128,7 +186,13 @@ class PrayerAlarmActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        stopVibration()
+        getSystemService(android.hardware.SensorManager::class.java)?.unregisterListener(this)
+        // A Fajr walk alarm keeps ringing (up to 10 minutes) if the screen is closed without walking.
+        if (!walkMode || walked) stopVibration()
         super.onDestroy()
+    }
+
+    companion object {
+        const val EXTRA_WALK_TEST = "walk_test"
     }
 }

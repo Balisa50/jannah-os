@@ -71,6 +71,12 @@ object SalahFlow {
     fun tahajjudAt(previousMaghrib: Long, fajr: Long, beforeFajrMinutes: Int): Long =
         if (beforeFajrMinutes > 0) fajr - beforeFajrMinutes * 60_000L else fajr - (fajr - previousMaghrib) / 3
 
+    // Fajr: the alarm keeps ringing until the phone feels you walk FAJR_STEPS steps. On by default.
+    const val FAJR_STEPS = 20
+    const val FAJR_RING_MS = 10 * 60_000L
+    fun fajrWalk(c: Context) = prefs(c).getBoolean("fajr_walk", true)
+    fun setFajrWalk(c: Context, v: Boolean) = prefs(c).edit().putBoolean("fajr_walk", v).apply()
+
     // Fajr rings loud by default (vibration alone rarely wakes anyone); other alerts are silent.
     fun fajrSound(c: Context) = prefs(c).getBoolean("fajr_sound", true)
     fun setFajrSound(c: Context, v: Boolean) = prefs(c).edit().putBoolean("fajr_sound", v).apply()

@@ -92,6 +92,15 @@ fun SoundSection() {
         SettingRow(tr("Fajr wakes me loud"), tr("Fajr rings at full volume, again until you get up"), fajr) {
             fajr = !fajr; SalahFlow.setFajrSound(ctx, fajr)
         }
+        var walk by remember { mutableStateOf(SalahFlow.fajrWalk(ctx)) }
+        SettingRow(tr("Walk to stop the Fajr alarm"), tr("It keeps ringing until the phone feels you walk 20 steps. Can't walk? Hold a button for 5 seconds."), walk) {
+            walk = !walk; SalahFlow.setFajrWalk(ctx, walk)
+        }
+        if (walk) SettingRow(tr("Try the Fajr walk"), tr("Opens the Fajr screen without sound so you can try it")) {
+            ctx.startActivity(android.content.Intent(ctx, com.jannahos.PrayerAlarmActivity::class.java)
+                .putExtra("prayer", "Fajr").putExtra(com.jannahos.PrayerAlarmActivity.EXTRA_WALK_TEST, true)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
         SettingRow(tr("Ring the early reminders"), tr("A short ring 30, 10 and 5 minutes before. They never lock."), pre) {
             pre = !pre; SalahFlow.setReminderSound(ctx, pre)
         }

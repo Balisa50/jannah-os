@@ -299,3 +299,13 @@ especially the missed-prayer reasons, which people see at a sensitive moment. Ed
 | It looked like the lock was getting too much, so SIRAJ is lighter for 3 days. Keep it strong to stop this. | بدا أن القفل صار ثقيلًا عليك، فخفّفه سراج لثلاثة أيام. اختر «أبقِه قويًا» لإيقاف ذلك. | |
 | Rain warning | تنبيه المطر | |
 | If you plan to pray at the masjid and rain is likely, the reminder says so. Sends your rough area (about 10 km) to Open-Meteo for the forecast. | إن كنت تنوي الصلاة في المسجد ويُتوقع المطر، يخبرك التذكير بذلك. يرسل منطقتك التقريبية (نحو ١٠ كم) إلى Open-Meteo لمعرفة الطقس. | |
+| Walk to stop the alarm | امشِ لإيقاف المنبّه | |
+| {0} of {1} steps | {0} من {1} خطوة | |
+| Get up and walk with the phone in your hand or pocket. | قم وامشِ والهاتف في يدك أو جيبك. | |
+| Keep holding… | واصل الضغط… | |
+| Can't walk right now? Hold 5 seconds | لا تستطيع المشي الآن؟ اضغط ٥ ثوانٍ | |
+| You're up. Make wudu and pray. | استيقظت. توضأ وصلِّ. | |
+| Walk to stop the Fajr alarm | امشِ لإيقاف منبّه الفجر | |
+| It keeps ringing until the phone feels you walk 20 steps. Can't walk? Hold a button for 5 seconds. | يستمر الرنين حتى يشعر الهاتف بأنك مشيت ٢٠ خطوة. لا تستطيع المشي؟ اضغط زرًا ٥ ثوانٍ. | |
+| Try the Fajr walk | جرّب مشي الفجر | |
+| Opens the Fajr screen without sound so you can try it | يفتح شاشة الفجر دون صوت لتجربتها | |

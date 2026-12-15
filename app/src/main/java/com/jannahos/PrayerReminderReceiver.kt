@@ -67,11 +67,12 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                 PrayerVibration.play(context, PrayerVibration.Strength.ALERT)
                 val fajr = prayer == "Fajr"
                 val loud = fajr || PrayerLog.adapt(context, prayer).loud
+                val walk = fajr && SalahFlow.fajrWalk(context)
                 if ((fajr && SalahFlow.fajrSound(context)) || (!fajr && SalahFlow.alertSound(context))) {
-                    PrayerSound.ring(context, PrayerSound.ADHAN_RING_MS, loud = loud)
+                    PrayerSound.ring(context, if (walk) SalahFlow.FAJR_RING_MS else PrayerSound.ADHAN_RING_MS, loud = loud)
                 }
                 PrayerNotifications.post(
-                    context, prayer, PrayerNotifications.Stage.ADHAN, adhanAt, iqamahAt, openApp,
+                    context, prayer, PrayerNotifications.Stage.ADHAN, adhanAt, iqamahAt, if (walk) alarmScreen else openApp,
                     fullScreen = alarmScreen
                 )
                 if (PrayerWindow.effectiveStart(context) == PrayerWindow.Start.ADHAN) PrayerWindow.open(context, prayer, adhanAt, iqamahAt)
