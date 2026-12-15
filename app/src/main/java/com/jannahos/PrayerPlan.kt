@@ -29,10 +29,10 @@ import com.jannahos.ui.theme.JannahType
  */
 object PrayerPlan {
     enum class Place(val label: String, val phrase: String) {
-        MASJID("At the masjid", "at the masjid"),
-        HOME("At home", "at home"),
-        WORK("At work or school", "at work or school"),
-        WHEREVER("Wherever I am", "wherever you are")
+        MASJID(tr("At the masjid"), tr("at the masjid")),
+        HOME(tr("At home"), tr("at home")),
+        WORK(tr("At work or school"), tr("at work or school")),
+        WHEREVER(tr("Wherever I am"), tr("wherever you are"))
     }
 
     private const val PREFS = "siraj_plan"
@@ -46,7 +46,7 @@ object PrayerPlan {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(prayer.lowercase(), place.name).apply()
 
     /** Pure: the line shown on reminders. */
-    fun line(prayer: String, place: Place?): String? = place?.let { "Your plan: pray $prayer ${it.phrase}." }
+    fun line(prayer: String, place: Place?): String? = place?.let { tr("Your plan: pray {0} {1}.", prayer, it.phrase) }
 
     /** The five prayers, each with the four places to tap. */
     @OptIn(ExperimentalLayoutApi::class)
@@ -57,7 +57,7 @@ object PrayerPlan {
         Column(Modifier.padding(horizontal = 24.dp)) {
             PRAYERS.forEach { key ->
                 val chosen = remember(version) { place(ctx, key) }
-                Text(SalahTracker.label(key), style = JannahType.title, color = JannahColors.Ink, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+                Text(tr(SalahTracker.label(key)), style = JannahType.title, color = JannahColors.Ink, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Place.values().forEach { p ->
                         val on = p == chosen

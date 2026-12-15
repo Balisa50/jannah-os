@@ -18,7 +18,7 @@ object PrayerWindow {
     val RELEASE_CHOICES = listOf(0, 10, 15, 20, 30)
     val EMERGENCY_CHOICES = listOf(2, 3)
 
-    enum class Start(val label: String) { ADHAN("At adhan"), BEFORE_IQAMAH("5 minutes before iqamah") }
+    enum class Start(val label: String) { ADHAN(tr("At adhan")), BEFORE_IQAMAH(tr("5 minutes before iqamah")) }
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 

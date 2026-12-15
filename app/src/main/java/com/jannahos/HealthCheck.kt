@@ -24,23 +24,23 @@ object HealthCheck {
         val am = c.getSystemService(AlarmManager::class.java)
         val pm = c.getSystemService(PowerManager::class.java)
         val list = mutableListOf<Item>()
-        list += Item("City", "Prayer times need your city once",
+        list += Item(tr("City"), tr("Prayer times need your city once"),
             !(Settings.lat(c) == 0.0 && Settings.lon(c) == 0.0), null)
-        list += Item("Notifications", "Prayer alerts are notifications",
+        list += Item(tr("Notifications"), tr("Prayer alerts are notifications"),
             NotificationAccess.canPost(c),
             Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, c.packageName))
-        if (Build.VERSION.SDK_INT >= 31) list += Item("Exact timing", "So alerts come on the minute, not late",
+        if (Build.VERSION.SDK_INT >= 31) list += Item(tr("Exact timing"), tr("So alerts come on the minute, not late"),
             am?.canScheduleExactAlarms() == true,
             Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, app(c)))
-        if (Build.VERSION.SDK_INT >= 34) list += Item("Show over the lock screen", "So adhan lights up a locked phone",
+        if (Build.VERSION.SDK_INT >= 34) list += Item(tr("Show over the lock screen"), tr("So adhan lights up a locked phone"),
             nm?.canUseFullScreenIntent() == true,
             Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, app(c)))
-        list += Item("Battery saver", "Stops your phone killing SIRAJ in the background",
+        list += Item(tr("Battery saver"), tr("Stops your phone killing SIRAJ in the background"),
             pm?.isIgnoringBatteryOptimizations(c.packageName) == true,
             Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app(c)))
-        if (PrayerWindow.silenceOn(c)) list += Item("Do Not Disturb access", "So SIRAJ can silence the phone at prayer",
+        if (PrayerWindow.silenceOn(c)) list += Item(tr("Do Not Disturb access"), tr("So SIRAJ can silence the phone at prayer"),
             PrayerWindow.Silence.allowed(c), Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-        if (PrayerWindow.blockOn(c)) list += Item("App blocker", "So chosen apps pause during prayer",
+        if (PrayerWindow.blockOn(c)) list += Item(tr("App blocker"), tr("So chosen apps pause during prayer"),
             AppBlocker.enabled(c), Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
         return list
     }
@@ -60,8 +60,8 @@ object HealthCheck {
             android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(c, "siraj_health")
             .setSmallIcon(R.drawable.ic_stat_prayer)
-            .setContentTitle("Your phone updated. Check SIRAJ still works")
-            .setContentText("Some settings were switched off. Tap to fix them so you don't miss a prayer.")
+            .setContentTitle(tr("Your phone updated. Check SIRAJ still works"))
+            .setContentText(tr("Some settings were switched off. Tap to fix them so you don't miss a prayer."))
             .setContentIntent(open).setAutoCancel(true).build()
         runCatching { nm.notify(7320, n) }
     }

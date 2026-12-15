@@ -1,5 +1,6 @@
 package com.jannahos.ui.screens
 
+import com.jannahos.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,10 +40,10 @@ fun CrashReportScreen(trace: String, onDismiss: () -> Unit) {
     ) {
         Spacer(Modifier.height(JannahSpacing.xl))
 
-        Text("SIRAJ · DIAGNOSTICS", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
+        Text(tr("SIRAJ · DIAGNOSTICS"), style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
         Spacer(Modifier.height(JannahSpacing.s))
 
-        Text("We hit a problem",
+        Text(tr("We hit a problem"),
             fontFamily = com.jannahos.ui.theme.Barlow,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
@@ -50,7 +51,7 @@ fun CrashReportScreen(trace: String, onDismiss: () -> Unit) {
 
         Spacer(Modifier.height(JannahSpacing.s))
 
-        Text("The app closed unexpectedly. Select the diagnostic trace below to copy it when reporting the issue.",
+        Text(tr("The app closed unexpectedly. Select the diagnostic trace below to copy it when reporting the issue."),
             style = JannahType.bodySmall,
             color = JannahColors.Muted,
             lineHeight = 20.sp)
@@ -90,7 +91,7 @@ fun CrashReportScreen(trace: String, onDismiss: () -> Unit) {
                     .clickable(onClick = onDismiss),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Dismiss", style = JannahType.button, color = JannahColors.Muted)
+                Text(tr("Dismiss"), style = JannahType.button, color = JannahColors.Muted)
             }
         }
 

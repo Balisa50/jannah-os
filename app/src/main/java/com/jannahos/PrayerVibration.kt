@@ -17,10 +17,10 @@ import android.os.VibratorManager
  */
 object PrayerVibration {
     enum class Style(val label: String, val description: String) {
-        CALL("Like a call", "Strong, ring-like pulses for about 10 seconds."),
-        HEAVY_TEXT("Heavy text", "Three hard bursts, twice."),
-        GENTLE("Gentle", "One soft pulse."),
-        OFF("Off", "No vibration. The card still appears on the lock screen.")
+        CALL(tr("Like a call"), tr("Strong, ring-like pulses for about 10 seconds.")),
+        HEAVY_TEXT(tr("Heavy text"), tr("Three hard bursts, twice.")),
+        GENTLE(tr("Gentle"), tr("One soft pulse.")),
+        OFF(tr("Off"), tr("No vibration. The card still appears on the lock screen."))
     }
 
     /** The approach (15 min before) and the adhan get the full pattern; reminders a short one. */

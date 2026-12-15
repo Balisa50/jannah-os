@@ -69,11 +69,12 @@ class AppBlocker : AccessibilityService() {
             setBackgroundColor(Color.parseColor("#0D0F12"))
             setPadding(dp(28f), dp(40f), dp(28f), dp(40f))
             isClickable = true
+            layoutDirection = if (Lang.rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         }
-        val name = open.prayer.ifBlank { "Salah" }
-        root.addView(label("It's time for $name", 32f, ink, serif = true))
-        root.addView(label("This app is paused for prayer.", 18f, muted).apply { setPadding(0, dp(10f), 0, dp(24f)) })
-        root.addView(label("Opens again in", 14f, muted))
+        val name = open.prayer.ifBlank { tr("Salah") }
+        root.addView(label(tr("It's time for {0}", name), 32f, ink, serif = true))
+        root.addView(label(tr("This app is paused for prayer."), 18f, muted).apply { setPadding(0, dp(10f), 0, dp(24f)) })
+        root.addView(label(tr("Opens again in"), 14f, muted))
         root.addView(Chronometer(this).apply {
             setTextColor(green); setTextSize(TypedValue.COMPLEX_UNIT_SP, 52f); gravity = Gravity.CENTER
             base = SystemClock.elapsedRealtime() + (open.until - System.currentTimeMillis())
@@ -82,18 +83,18 @@ class AppBlocker : AccessibilityService() {
         })
         val gap = { LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12f) } }
         root.addView(View(this), LinearLayout.LayoutParams(1, dp(28f)))
-        root.addView(button("I prayed", green, Color.parseColor("#06140F")) {
+        root.addView(button(tr("I prayed"), green, Color.parseColor("#06140F")) {
             PrayerWindow.prayed(this); hide()
         }, gap())
         val left = PrayerWindow.emergenciesLeft(this)
-        root.addView(button(if (left > 0) "Emergency · $left left today" else "No emergencies left today", card, if (left > 0) ink else muted) {
+        root.addView(button(if (left > 0) tr("Emergency · {0} left today", left) else tr("No emergencies left today"), card, if (left > 0) ink else muted) {
             val remaining = PrayerWindow.useEmergency(this)
             if (remaining >= 0) {
-                Toast.makeText(this, if (remaining == 1) "Unlocked. You have 1 emergency left today." else "Unlocked. You have $remaining emergencies left today.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, if (remaining == 1) tr("Unlocked. You have 1 emergency left today.") else tr("Unlocked. You have {0} emergencies left today.", remaining), Toast.LENGTH_LONG).show()
                 hide()
             }
         }, gap())
-        root.addView(button("Go home", card, muted) { performGlobalAction(GLOBAL_ACTION_HOME); hide() }, gap())
+        root.addView(button(tr("Go home"), card, muted) { performGlobalAction(GLOBAL_ACTION_HOME); hide() }, gap())
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,

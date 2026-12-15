@@ -63,15 +63,15 @@ class LostTimeActivity : ComponentActivity() {
                         .padding(horizontal = 24.dp, vertical = 36.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    val prayer = pending.prayer.ifBlank { "the prayer" }
+                    val prayer = pending.prayer.ifBlank { tr("the prayer") }
                     if (answered == null) {
-                        Text("$prayer began", style = JannahType.body, color = JannahColors.Muted)
-                        Text(SalahClock.hms(now - pending.adhanAt) + " ago", fontFamily = Serif, fontSize = 44.sp,
+                        Text(tr("{0} began", prayer), style = JannahType.body, color = JannahColors.Muted)
+                        Text(SalahClock.hms(now - pending.adhanAt) + tr(" ago"), fontFamily = Serif, fontSize = 44.sp,
                             color = JannahColors.Ink)
-                        Text("The time for $prayer has passed. That's all right; what matters is the next one.",
+                        Text(tr("The time for {0} has passed. That's all right; what matters is the next one.", prayer),
                             style = JannahType.body, color = JannahColors.Body)
                         Spacer(Modifier.height(10.dp))
-                        Text("What happened?", style = JannahType.title, color = JannahColors.Ink)
+                        Text(tr("What happened?"), style = JannahType.title, color = JannahColors.Ink)
                         PrayerLog.Reason.values().forEach { r ->
                             Choice(r.label) {
                                 PrayerLog.recordMiss(this@LostTimeActivity, pending.prayer, pending.adhanAt, r)
@@ -79,23 +79,23 @@ class LostTimeActivity : ComponentActivity() {
                             }
                         }
                         Spacer(Modifier.height(8.dp))
-                        Choice("I did pray", strong = true) {
+                        Choice(tr("I did pray"), strong = true) {
                             PrayerLog.prayedAfterAll(this@LostTimeActivity)
                             finish()
                         }
                     } else {
-                        Text("Thank you for being honest.", style = JannahType.title, color = JannahColors.Ink)
+                        Text(tr("Thank you for being honest."), style = JannahType.title, color = JannahColors.Ink)
                         Text(
                             when (answered) {
                                 PrayerLog.Reason.ASLEEP -> "SIRAJ will make the wake-up for $prayer stronger."
                                 PrayerLog.Reason.WORK -> "SIRAJ will remind you earlier for $prayer."
                                 PrayerLog.Reason.FORGOT -> "SIRAJ will remind you earlier and more often."
-                                else -> "SIRAJ will keep helping you with $prayer."
-                            } + " You can still make it up now.",
+                                else -> tr("SIRAJ will keep helping you with {0}.", prayer)
+                            } + tr(" You can still make it up now."),
                             style = JannahType.body, color = JannahColors.Body
                         )
                         Spacer(Modifier.height(12.dp))
-                        Choice("Close", strong = true) { finish() }
+                        Choice(tr("Close"), strong = true) { finish() }
                     }
                 }
             }

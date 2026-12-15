@@ -1,5 +1,6 @@
 package com.jannahos.ui
 
+import com.jannahos.tr
 import com.jannahos.R
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
@@ -61,9 +62,9 @@ fun OnboardingFlow(onDone: () -> Unit) {
     if (step == 4) {
         Column(Modifier.fillMaxSize().background(JannahColors.Cream)) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                Text("Your masjid", style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink,
+                Text(tr("Your masjid"), style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink,
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 36.dp))
-                Text("Set each iqamah as it is on your masjid's board. Tap a prayer to change it. Your alerts and the lock follow these times.",
+                Text(tr("Set each iqamah as it is on your masjid's board. Tap a prayer to change it. Your alerts and the lock follow these times."),
                     style = JannahType.body, color = JannahColors.Muted, modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp))
                 com.jannahos.ui.screens.PrayerProfileSection()
             }
@@ -72,7 +73,7 @@ fun OnboardingFlow(onDone: () -> Unit) {
                     .pressClickable { step = 6 },
                 contentAlignment = Alignment.Center
             ) {
-                Text("Continue", style = JannahType.button.copy(fontSize = 16.sp), color = JannahColors.OnOrange)
+                Text(tr("Continue"), style = JannahType.button.copy(fontSize = 16.sp), color = JannahColors.OnOrange)
             }
         }
         return
@@ -82,9 +83,9 @@ fun OnboardingFlow(onDone: () -> Unit) {
     if (step == 6) {
         Column(Modifier.fillMaxSize().background(JannahColors.Cream)) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                Text("Where will you pray?", style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink,
+                Text(tr("Where will you pray?"), style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink,
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 36.dp))
-                Text("When each prayer comes in, where will you be? SIRAJ reminds you of your own plan.",
+                Text(tr("When each prayer comes in, where will you be? SIRAJ reminds you of your own plan."),
                     style = JannahType.body, color = JannahColors.Muted, modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp))
                 com.jannahos.PrayerPlan.Editor()
             }
@@ -93,7 +94,7 @@ fun OnboardingFlow(onDone: () -> Unit) {
                     .pressClickable { step = 5 },
                 contentAlignment = Alignment.Center
             ) {
-                Text("Continue", style = JannahType.button.copy(fontSize = 16.sp), color = JannahColors.OnOrange)
+                Text(tr("Continue"), style = JannahType.button.copy(fontSize = 16.sp), color = JannahColors.OnOrange)
             }
         }
         return
@@ -149,13 +150,13 @@ fun OnboardingFlow(onDone: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    when (step) { 0 -> "Begin"; 3 -> "Choose my city"; else -> "Continue" },
+                    when (step) { 0 -> tr("Begin"); 3 -> tr("Choose my city"); else -> tr("Continue") },
                     style = JannahType.button.copy(fontSize = 16.sp), color = com.jannahos.ui.theme.JannahColors.OnOrange
                 )
             }
             if (step > 0) {
                 Text(
-                    "Back", style = JannahType.button, color = JannahColors.Muted, textAlign = TextAlign.Center,
+                    tr("Back"), style = JannahType.button, color = JannahColors.Muted, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(50))
                         .pressClickable { step-- }.padding(vertical = 12.dp)
                 )
@@ -170,12 +171,13 @@ fun OnboardingFlow(onDone: () -> Unit) {
 @Composable
 private fun Welcome() {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+        LanguagePicker(Modifier.padding(bottom = 32.dp))
         Text("سِرَاج", fontFamily = Amiri, fontSize = 88.sp, lineHeight = 110.sp, color = JannahColors.Orange,
             textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
         Text("SIRAJ", style = JannahType.eyebrow.copy(fontSize = 16.sp, letterSpacing = 8.sp), color = JannahColors.Muted,
             textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(48.dp))
-        Text("A lamp for your day,\narranged around salah.", style = JannahType.display.copy(fontWeight = FontWeight.Light),
+        Text(tr("A lamp for your day,\narranged around salah."), style = JannahType.display.copy(fontWeight = FontWeight.Light),
             color = JannahColors.Ink)
     }
 }
@@ -183,15 +185,15 @@ private fun Welcome() {
 @Composable
 private fun OutsideTheApp() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
-        Text("Every prayer,\non time.", style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink)
+        Text(tr("Every prayer,\non time."), style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink)
         Spacer(Modifier.height(32.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Line(Icons.Default.LocationOn, "Accurate for your city", "The official method for your country, worked out on your phone.")
-            Line(Icons.Default.Notifications, "A countdown on your lock screen", "15 minutes before each prayer, and at adhan and iqamah.")
-            Line(Icons.Default.Phone, "Felt, not heard", "A strong buzz like an incoming call. No adhan sound.")
+            Line(Icons.Default.LocationOn, tr("Accurate for your city"), tr("The official method for your country, worked out on your phone."))
+            Line(Icons.Default.Notifications, tr("A countdown on your lock screen"), tr("30, 10 and 5 minutes before each prayer, and at adhan and iqamah."))
+            Line(Icons.Default.Phone, tr("Rings like a call"), tr("Your ringtone and a strong buzz, even on silent."))
         }
         Spacer(Modifier.height(32.dp))
-        Text("No accounts, no tracking. Your city stays on this phone.",
+        Text(tr("No accounts, no tracking. Your city stays on this phone."),
             style = JannahType.bodySmall, color = JannahColors.Muted)
     }
 }
@@ -217,12 +219,12 @@ private fun Line(icon: androidx.compose.ui.graphics.vector.ImageVector, title: S
 @Composable
 private fun AskName(current: String, onChange: (String) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
-        Text("What should\nSIRAJ call you?", style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink)
+        Text(tr("What should\nSIRAJ call you?"), style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink)
         Spacer(Modifier.height(8.dp))
-        Text("Optional. It stays on this phone.", style = JannahType.bodySmall, color = JannahColors.Muted)
+        Text(tr("Optional. It stays on this phone."), style = JannahType.bodySmall, color = JannahColors.Muted)
         Spacer(Modifier.height(28.dp))
         OutlinedTextField(
-            value = current, onValueChange = onChange, label = { Text("Name") },
+            value = current, onValueChange = onChange, label = { Text(tr("Name")) },
             modifier = Modifier.fillMaxWidth(), singleLine = true,
             textStyle = JannahType.body.copy(fontSize = 18.sp),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
@@ -240,11 +242,11 @@ private fun AskName(current: String, onChange: (String) -> Unit) {
 @Composable
 private fun AskLocation() {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
-        Text("Where do\nyou pray?", style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink)
+        Text(tr("Where do\nyou pray?"), style = JannahType.display.copy(fontWeight = FontWeight.Light), color = JannahColors.Ink)
         Spacer(Modifier.height(16.dp))
-        Text("Pick your city once. SIRAJ works out every prayer time on your phone and never tracks where you go.",
+        Text(tr("Pick your city once. SIRAJ works out every prayer time on your phone and never tracks where you go."),
             style = JannahType.body, color = JannahColors.Body)
         Spacer(Modifier.height(10.dp))
-        Text("You can set your masjid's iqamah times later.", style = JannahType.bodySmall, color = JannahColors.Muted)
+        Text(tr("You can set your masjid's iqamah times later."), style = JannahType.bodySmall, color = JannahColors.Muted)
     }
 }

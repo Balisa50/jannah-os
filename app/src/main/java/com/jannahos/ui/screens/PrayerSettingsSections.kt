@@ -1,5 +1,6 @@
 package com.jannahos.ui.screens
 
+import com.jannahos.tr
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -69,7 +70,7 @@ private fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, sele
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Close")) } }
     )
 }
 
@@ -85,21 +86,21 @@ fun SoundSection() {
     var pickDing by remember { mutableStateOf(false) }
     var pickTone by remember { mutableStateOf(false) }
     Column {
-        SettingRow("Ring at every adhan", "Your ringtone for 45 seconds, even on silent, until you respond", adhan) {
+        SettingRow(tr("Ring at every adhan"), tr("Your ringtone for 45 seconds, even on silent, until you respond"), adhan) {
             adhan = !adhan; SalahFlow.setAlertSound(ctx, adhan)
         }
-        SettingRow("Fajr wakes me loud", "Fajr rings at full volume, again until you get up", fajr) {
+        SettingRow(tr("Fajr wakes me loud"), tr("Fajr rings at full volume, again until you get up"), fajr) {
             fajr = !fajr; SalahFlow.setFajrSound(ctx, fajr)
         }
-        SettingRow("Ring the early reminders", "A short ring 30, 10 and 5 minutes before. They never lock.", pre) {
+        SettingRow(tr("Ring the early reminders"), tr("A short ring 30, 10 and 5 minutes before. They never lock."), pre) {
             pre = !pre; SalahFlow.setReminderSound(ctx, pre)
         }
-        SettingRow("Soft chime before iqamah", "A gentle chime every 15 seconds", value = if (ding == 0) "Off" else "Last $ding min") { pickDing = true }
-        if (ding > 0) SettingRow("Chime sound", "Tap to choose and hear it", value = PrayerSound.DING_TONES[tone].first) { pickTone = true }
+        SettingRow(tr("Soft chime before iqamah"), tr("A gentle chime every 15 seconds"), value = if (ding == 0) tr("Off") else tr("Last {0} min", ding)) { pickDing = true }
+        if (ding > 0) SettingRow(tr("Chime sound"), tr("Tap to choose and hear it"), value = PrayerSound.DING_TONES[tone].first) { pickTone = true }
     }
-    if (pickDing) ChoiceDialog("Soft chime before iqamah", listOf(0 to "Off", 3 to "Last 3 minutes", 5 to "Last 5 minutes", 10 to "Last 10 minutes"),
+    if (pickDing) ChoiceDialog(tr("Soft chime before iqamah"), listOf(0 to tr("Off"), 3 to tr("Last 3 minutes"), 5 to tr("Last 5 minutes"), 10 to tr("Last 10 minutes")),
         ding, { ding = it; SalahFlow.setDingMinutes(ctx, it); com.jannahos.PrayerReminderScheduler.scheduleAllForToday(ctx) }) { pickDing = false }
-    if (pickTone) ChoiceDialog("Chime sound", PrayerSound.DING_TONES.mapIndexed { i, t -> i to t.first }, tone, {
+    if (pickTone) ChoiceDialog(tr("Chime sound"), PrayerSound.DING_TONES.mapIndexed { i, t -> i to t.first }, tone, {
         tone = it; SalahFlow.setDingTone(ctx, it)
         PrayerSound.ding(ctx, System.currentTimeMillis() + 2_000L, it)
     }) { pickTone = false }
@@ -120,49 +121,49 @@ fun PrayerWindowSection() {
     var pickApps by remember { mutableStateOf(false) }
     var explainBlocker by remember { mutableStateOf(false) }
     Column {
-        SettingRow("Silence the phone", "Do Not Disturb during prayer. Starred contacts and alarms still come through.", silence) {
+        SettingRow(tr("Silence the phone"), tr("Do Not Disturb during prayer. Starred contacts and alarms still come through."), silence) {
             silence = !silence; PrayerWindow.setSilenceOn(ctx, silence)
             if (silence && !PrayerWindow.Silence.allowed(ctx)) runCatching {
                 ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
             }
         }
-        SettingRow("Block apps during prayer", "Chosen apps pause; calls and your home screen keep working", block) {
+        SettingRow(tr("Block apps during prayer"), tr("Chosen apps pause; calls and your home screen keep working"), block) {
             block = !block; PrayerWindow.setBlockOn(ctx, block)
             if (block && !AppBlocker.enabled(ctx)) explainBlocker = true
         }
-        if (block) SettingRow("Apps to leave open", "Everything else pauses", value = "${PrayerWindow.allowed(ctx).size} chosen") { pickApps = true }
-        SettingRow("Starts", "When silence and blocking begin", value = start.label) { pickStart = true }
-        SettingRow("Ends", "Or earlier, when you tap I prayed", value = if (release == 0) "At iqamah" else "$release min after iqamah") { pickRelease = true }
-        SettingRow("Emergency unlocks", "Per day; the count left is always shown", value = "$emergencies a day") { pickEmergency = true }
+        if (block) SettingRow(tr("Apps to leave open"), tr("Everything else pauses"), value = tr("{0} chosen", PrayerWindow.allowed(ctx).size)) { pickApps = true }
+        SettingRow(tr("Starts"), tr("When silence and blocking begin"), value = start.label) { pickStart = true }
+        SettingRow(tr("Ends"), tr("Or earlier, when you tap I prayed"), value = if (release == 0) tr("At iqamah") else tr("{0} min after iqamah", release)) { pickRelease = true }
+        SettingRow(tr("Emergency unlocks"), tr("Per day; the count left is always shown"), value = "$emergencies a day") { pickEmergency = true }
     }
-    if (pickStart) ChoiceDialog("Starts", PrayerWindow.Start.values().map { it to it.label }, start,
+    if (pickStart) ChoiceDialog(tr("Starts"), PrayerWindow.Start.values().map { it to it.label }, start,
         { start = it; PrayerWindow.setStart(ctx, it) }) { pickStart = false }
-    if (pickRelease) ChoiceDialog("Ends", PrayerWindow.RELEASE_CHOICES.map { it to if (it == 0) "At iqamah" else "$it minutes after iqamah" }, release,
+    if (pickRelease) ChoiceDialog(tr("Ends"), PrayerWindow.RELEASE_CHOICES.map { it to if (it == 0) tr("At iqamah") else tr("{0} minutes after iqamah", it) }, release,
         { release = it; PrayerWindow.setReleaseAfter(ctx, it) }) { pickRelease = false }
-    if (pickEmergency) ChoiceDialog("Emergency unlocks", PrayerWindow.EMERGENCY_CHOICES.map { it to "$it a day" }, emergencies,
+    if (pickEmergency) ChoiceDialog(tr("Emergency unlocks"), PrayerWindow.EMERGENCY_CHOICES.map { it to "$it a day" }, emergencies,
         { emergencies = it; PrayerWindow.setEmergencyLimit(ctx, it) }) { pickEmergency = false }
     if (pickApps) AppsToLeaveOpen { pickApps = false }
     if (explainBlocker) AlertDialog(
         onDismissRequest = { explainBlocker = false },
-        title = { Text("Allow SIRAJ to pause apps") },
+        title = { Text(tr("Allow SIRAJ to pause apps")) },
         text = {
-            Text("SIRAJ uses Android's Accessibility service only to see which app is in front during the prayer window, " +
-                "so it can pause the apps you chose. It doesn't read your screen or keep a list of apps you open.\n\n" +
-                "On the next screen: Installed apps, SIRAJ prayer blocker, switch it on. If Android says the setting is " +
-                "restricted, open SIRAJ's App info, tap the three dots, Allow restricted settings, then try again.",
+            Text(tr("SIRAJ uses Android's Accessibility service only to see which app is in front during the prayer window, ") +
+                tr("so it can pause the apps you chose. It doesn't read your screen or keep a list of apps you open.\n\n") +
+                tr("On the next screen: Installed apps, SIRAJ prayer blocker, switch it on. If Android says the setting is ") +
+                tr("restricted, open SIRAJ's App info, tap the three dots, Allow restricted settings, then try again."),
                 style = JannahType.body, color = JannahColors.Body)
         },
         confirmButton = {
             TextButton(onClick = {
                 explainBlocker = false
                 runCatching { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            }) { Text("Continue") }
+            }) { Text(tr("Continue")) }
         },
         dismissButton = {
             TextButton(onClick = {
                 explainBlocker = false
                 runCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))) }
-            }) { Text("Open App info") }
+            }) { Text(tr("Open App info")) }
         }
     )
 }
@@ -182,10 +183,10 @@ private fun AppsToLeaveOpen(onDismiss: () -> Unit) {
     var chosen by remember { mutableStateOf(PrayerWindow.allowed(ctx)) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Leave these open") },
+        title = { Text(tr("Leave these open")) },
         text = {
             Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState())) {
-                Text("Calls, your home screen and keyboard always work. Tick any other app to keep it open during prayer.",
+                Text(tr("Calls, your home screen and keyboard always work. Tick any other app to keep it open during prayer."),
                     style = JannahType.caption, color = JannahColors.Muted)
                 apps.forEach { (pkg, label) ->
                     Row(Modifier.fillMaxWidth().clickable {
@@ -198,8 +199,8 @@ private fun AppsToLeaveOpen(onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { PrayerWindow.setAllowed(ctx, chosen); onDismiss() }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        confirmButton = { TextButton(onClick = { PrayerWindow.setAllowed(ctx, chosen); onDismiss() }) { Text(tr("Save")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } }
     )
 }
 
@@ -210,14 +211,14 @@ fun TahajjudSection() {
     var on by remember { mutableStateOf(SalahFlow.tahajjudOn(ctx)) }
     var before by remember { mutableIntStateOf(SalahFlow.tahajjudBeforeFajr(ctx)) }
     var pick by remember { mutableStateOf(false) }
-    fun label(m: Int) = if (m == 0) "Last third of the night" else "$m min before Fajr"
+    fun label(m: Int) = if (m == 0) tr("Last third of the night") else tr("{0} min before Fajr", m)
     Column {
-        SettingRow("Wake me for Tahajjud", "Rings like Fajr. Off by default.", on) {
+        SettingRow(tr("Wake me for Tahajjud"), tr("Rings like Fajr. Off by default."), on) {
             on = !on; SalahFlow.setTahajjudOn(ctx, on); com.jannahos.PrayerReminderScheduler.scheduleAllForToday(ctx)
         }
-        if (on) SettingRow("When", "Choose when it rings", value = label(before)) { pick = true }
+        if (on) SettingRow(tr("When"), tr("Choose when it rings"), value = label(before)) { pick = true }
     }
-    if (pick) ChoiceDialog("Tahajjud", SalahFlow.TAHAJJUD_CHOICES.map { it to label(it) }, before, {
+    if (pick) ChoiceDialog(tr("Tahajjud"), SalahFlow.TAHAJJUD_CHOICES.map { it to label(it) }, before, {
         before = it; SalahFlow.setTahajjudBeforeFajr(ctx, it); com.jannahos.PrayerReminderScheduler.scheduleAllForToday(ctx)
     }) { pick = false }
 }
@@ -231,7 +232,7 @@ fun HealthSection() {
     val items = remember(refresh) { com.jannahos.HealthCheck.items(ctx) }
     Column {
         items.forEach { item ->
-            SettingRow(item.title, item.why, value = if (item.ok) "✓ OK" else "Fix") {
+            SettingRow(item.title, item.why, value = if (item.ok) tr("✓ OK") else tr("Fix")) {
                 if (!item.ok) item.fix?.let { runCatching { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
             }
         }
@@ -246,8 +247,8 @@ fun StrictnessSection() {
     val level = remember(keep) { com.jannahos.PrayerLog.level(ctx) }
     val inARow = remember { com.jannahos.PrayerLog.inARow(ctx) }
     Column {
-        SettingRow("Now: ${level.label}", level.description + " Answered in a row: $inARow.") { }
-        SettingRow("Keep it strong", "Don't ease the lock as the habit grows", keep) {
+        SettingRow(tr("Now: {0}", level.label), level.description + tr(" Answered in a row: {0}.", inARow)) { }
+        SettingRow(tr("Keep it strong"), tr("Don't ease the lock as the habit grows"), keep) {
             keep = !keep; com.jannahos.PrayerLog.setKeepStrict(ctx, keep)
         }
     }

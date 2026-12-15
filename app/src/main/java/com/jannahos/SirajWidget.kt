@@ -74,13 +74,13 @@ class SirajWidget : AppWidgetProvider() {
                 val clock = android.text.format.DateFormat.getTimeFormat(context)
 
                 views.setInt(R.id.widget_root, "setBackgroundResource", background(tone))
-                views.setTextViewText(R.id.widget_prayer, SalahTracker.label(current).uppercase())
+                views.setTextViewText(R.id.widget_prayer, tr(SalahTracker.label(current)).uppercase())
                 views.setTextViewText(R.id.widget_arabic, PrayerTone.arabicName[tone] ?: "")
                 if (nextAt != null) {
                     views.setTextViewText(R.id.widget_countdown, countdownText(nextAt, now))
                     views.setTextViewText(
                         R.id.widget_until,
-                        "until ${SalahTracker.label(nextKey ?: "fajr")} · ${clock.format(java.util.Date(nextAt))}"
+                        tr("until {0} · {1}", SalahTracker.label(nextKey ?: "fajr"), clock.format(java.util.Date(nextAt)))
                     )
                 } else {
                     views.setTextViewText(R.id.widget_countdown, "–")

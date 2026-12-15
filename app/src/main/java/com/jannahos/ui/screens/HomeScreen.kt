@@ -1,5 +1,6 @@
 package com.jannahos.ui.screens
 
+import com.jannahos.tr
 import com.jannahos.R
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -87,7 +88,7 @@ internal fun untilText(target: Long, now: Long): String {
     val mins = ((target - now) / 60_000L).coerceAtLeast(0L)
     return when {
         mins >= 60 -> "${mins / 60}h ${"%02d".format(mins % 60)}m"
-        mins >= 1 -> "$mins min"
+        mins >= 1 -> tr("{0} min", mins)
         else -> "now"
     }
 }
@@ -140,7 +141,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
     val currentKey = currentPrayerKey(times, now)
     val tone = PrayerTone.of(currentKey)
     val nextKey = prayerOrder.firstOrNull { (times[it] ?: 0L) > now }
-    val nextLabel = nextKey?.let { SalahTracker.label(it) } ?: "Fajr"
+    val nextLabel = nextKey?.let { SalahTracker.label(it) } ?: tr("Fajr")
     val nextAt = nextKey?.let { times[it] } ?: tomorrowFajr
 
     // Iqamah is the hero only when the user entered their masjid's time and it is still ahead.
@@ -165,18 +166,18 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                     style = JannahType.caption, color = JannahColors.Muted, modifier = Modifier.weight(1f)
                 )
                 androidx.compose.material3.IconButton(onClick = onOpenSettings) {
-                    androidx.compose.material3.Icon(Icons.Default.Settings, contentDescription = "Settings", tint = JannahColors.Muted)
+                    androidx.compose.material3.Icon(Icons.Default.Settings, contentDescription = tr("Settings"), tint = JannahColors.Muted)
                 }
             }
 
             if (times.isEmpty()) {
                 TodayCard {
-                    Text("Set your city", style = JannahType.title, color = JannahColors.Ink)
+                    Text(tr("Set your city"), style = JannahType.title, color = JannahColors.Ink)
                     Spacer(Modifier.height(6.dp))
-                    Text("SIRAJ works out prayer times on your phone. It needs your city once.",
+                    Text(tr("SIRAJ works out prayer times on your phone. It needs your city once."),
                         style = JannahType.body, color = JannahColors.Muted)
                     Spacer(Modifier.height(16.dp))
-                    PrimaryPill("Set city") { ctx.startActivity(Intent(ctx, SettingsActivity::class.java)) }
+                    PrimaryPill(tr("Set city")) { ctx.startActivity(Intent(ctx, SettingsActivity::class.java)) }
                 }
                 return@Column
             }
@@ -189,23 +190,23 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                         .clickable(onClick = onOpenSettings).padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(if (problems == 1) "1 setting could stop your prayer alerts" else "$problems settings could stop your prayer alerts",
+                    Text(if (problems == 1) tr("1 setting could stop your prayer alerts") else tr("{0} settings could stop your prayer alerts", problems),
                         style = JannahType.body, color = JannahColors.Ink, modifier = Modifier.weight(1f))
-                    Text("Fix", style = JannahType.button, color = JannahColors.Orange)
+                    Text(tr("Fix"), style = JannahType.button, color = JannahColors.Orange)
                 }
             }
 
             // The one thing that matters: the next prayer and how long until it.
             TodayCard {
                 Text(
-                    if (city.isNotBlank()) "Next prayer \u00B7 $city" else "Next prayer",
+                    if (city.isNotBlank()) tr("Next prayer \u00B7 {0}", city) else tr("Next prayer"),
                     style = JannahType.caption, color = JannahColors.Muted
                 )
                 Spacer(Modifier.height(6.dp))
                 val headKey = if (showIqamah) currentKey else (nextKey ?: "fajr")
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        SalahTracker.label(headKey) + if (showIqamah) " \u00B7 iqamah" else "",
+                        tr(SalahTracker.label(headKey)) + if (showIqamah) tr(" \u00B7 iqamah") else "",
                         style = JannahType.title, color = JannahColors.Ink, modifier = Modifier.weight(1f)
                     )
                     Text(
@@ -219,7 +220,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                     fontFamily = Barlow, fontSize = 58.sp, lineHeight = 66.sp, fontWeight = FontWeight.Light,
                     color = JannahColors.Ink,
                     modifier = Modifier.semantics {
-                        contentDescription = if (target != null) "${SalahTracker.label(headKey)} in ${untilText(target, now)}" else ""
+                        contentDescription = if (target != null) tr("{0} in {1}", SalahTracker.label(headKey), untilText(target, now)) else ""
                     }
                 )
                 val detail = when {
@@ -247,7 +248,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             // The prayer they've found hardest lately, said gently, with what SIRAJ is doing about it.
             val weak = remember(refresh) { com.jannahos.PrayerLog.weakPrayer(ctx) }
             if (weak != null) {
-                Text("${SalahTracker.label(weak)} has been the hardest this month. SIRAJ reminds you earlier and louder for it.",
+                Text(tr("{0} has been the hardest this month. SIRAJ reminds you earlier and louder for it.", SalahTracker.label(weak)),
                     style = JannahType.bodySmall, color = JannahColors.Muted, modifier = Modifier.padding(horizontal = 4.dp))
             }
 
@@ -263,7 +264,7 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val color = when { isNow -> JannahColors.Orange; past -> JannahColors.Faint; else -> JannahColors.Ink }
-                        Text(SalahTracker.label(key),
+                        Text(tr(SalahTracker.label(key)),
                             style = JannahType.body.copy(fontWeight = if (isNow) FontWeight.SemiBold else FontWeight.Normal),
                             color = color, modifier = Modifier.weight(1f))
                         Text(times[key]?.let { clock.format(Date(it)) } ?: "\u2013",

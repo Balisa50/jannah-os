@@ -64,19 +64,19 @@ class PrayerAlarmActivity : ComponentActivity() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text("PRAYER ALARM", style = JannahType.eyebrow, color = JannahColors.Orange)
+                    Text(tr("PRAYER ALARM"), style = JannahType.eyebrow, color = JannahColors.Orange)
                     Spacer(Modifier.height(16.dp))
-                    Text("$prayer is now", fontFamily = com.jannahos.ui.theme.Serif, fontSize = 48.sp, fontWeight = FontWeight.Medium, color = com.jannahos.ui.theme.JannahColors.Ink)
+                    Text(tr("{0} is now", prayer), fontFamily = com.jannahos.ui.theme.Serif, fontSize = 48.sp, fontWeight = FontWeight.Medium, color = com.jannahos.ui.theme.JannahColors.Ink)
                     if (iqamahAt > now) {
                         Spacer(Modifier.height(12.dp))
-                        Text("Iqamah in", style = JannahType.caption, color = Color.White.copy(alpha = 0.6f))
+                        Text(tr("Iqamah in"), style = JannahType.caption, color = Color.White.copy(alpha = 0.6f))
                         Text(SalahClock.hms(iqamahAt - now), fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 56.sp,
                             fontWeight = FontWeight.Light, color = JannahColors.Orange)
                     }
                     Spacer(Modifier.height(24.dp))
-                    Text("“Verily, the prayer is enjoined on the believers at fixed hours.”", fontFamily = com.jannahos.ui.theme.Barlow, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = Color.White.copy(alpha = 0.7f), textAlign = TextAlign.Center)
+                    Text(tr("“Verily, the prayer is enjoined on the believers at fixed hours.”"), fontFamily = com.jannahos.ui.theme.Barlow, fontStyle = FontStyle.Italic, fontSize = 18.sp, color = Color.White.copy(alpha = 0.7f), textAlign = TextAlign.Center)
                     Spacer(Modifier.height(8.dp))
-                    Text("Qur'an 4:103", style = JannahType.caption, color = Color.White.copy(alpha = 0.4f))
+                    Text(tr("Qur'an 4:103"), style = JannahType.caption, color = Color.White.copy(alpha = 0.4f))
                     Spacer(Modifier.height(64.dp))
                     Box(
                         Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(50))
@@ -87,10 +87,10 @@ class PrayerAlarmActivity : ComponentActivity() {
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("I'm going to pray", style = JannahType.button, color = JannahColors.OnOrange, fontSize = 18.sp)
+                        Text(tr("I'm going to pray"), style = JannahType.button, color = JannahColors.OnOrange, fontSize = 18.sp)
                     }
                     Spacer(Modifier.height(24.dp))
-                    Text("Dismiss", style = JannahType.caption, color = Color.White.copy(alpha = 0.5f), modifier = Modifier.pressClickable {
+                    Text(tr("Dismiss"), style = JannahType.caption, color = Color.White.copy(alpha = 0.5f), modifier = Modifier.pressClickable {
                         stopVibration(); finishAndRemoveTask()
                     }.padding(16.dp))
                 }

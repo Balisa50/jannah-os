@@ -15,13 +15,13 @@ object PrayerLog {
     private const val DAY_MS = 24L * 60 * 60_000L
 
     enum class Reason(val label: String) {
-        ASLEEP("I was asleep"),
-        WORK("I was at work or studying"),
-        TRAVEL("I was travelling or on the road"),
-        FAMILY("I was busy with family or home"),
-        UNWELL("I was unwell or exhausted"),
-        FORGOT("I forgot"),
-        CHOSE("I chose not to pray")
+        ASLEEP(tr("I was asleep")),
+        WORK(tr("I was at work or studying")),
+        TRAVEL(tr("I was travelling or on the road")),
+        FAMILY(tr("I was busy with family or home")),
+        UNWELL(tr("I was unwell or exhausted")),
+        FORGOT(tr("I forgot")),
+        CHOSE(tr("I chose not to pray"))
     }
 
     data class Miss(val prayer: String, val at: Long, val reason: Reason?)
@@ -119,9 +119,9 @@ object PrayerLog {
     // ---- Strictness ladder: strong at first, lighter as the habit holds, back up after a miss.
 
     enum class Level(val label: String, val description: String) {
-        STRONG("Strong", "Apps pause from adhan until release."),
-        STEADY("Steady", "You've answered 30 prayers in a row: apps pause from 5 minutes before iqamah."),
-        SETTLED("Settled", "100 in a row: apps pause only for the prayer you find hardest.")
+        STRONG(tr("Strong"), tr("Apps pause from adhan until release.")),
+        STEADY(tr("Steady"), tr("You've answered 30 prayers in a row: apps pause from 5 minutes before iqamah.")),
+        SETTLED(tr("Settled"), tr("100 in a row: apps pause only for the prayer you find hardest."))
     }
 
     /** Pure. */

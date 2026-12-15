@@ -73,7 +73,7 @@ private fun SettingsScreen(onBack: () -> Unit) {
         val methods = PrayerCalculationMethods.all.map { it.id to "${it.label} · ${it.authority}" }
         AlertDialog(
             onDismissRequest = { showCalculationMethods = false },
-            title = { Text("Prayer calculation method") },
+            title = { Text(tr("Prayer calculation method")) },
             text = {
                 Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                     methods.forEach { (value, label) ->
@@ -93,7 +93,7 @@ private fun SettingsScreen(onBack: () -> Unit) {
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showCalculationMethods = false }) { Text("Close") }
+                TextButton(onClick = { showCalculationMethods = false }) { Text(tr("Close")) }
             }
         )
     }
@@ -105,29 +105,31 @@ private fun SettingsScreen(onBack: () -> Unit) {
             .verticalScroll(rememberScrollState())
     ) {
         com.jannahos.ui.kit.PageTitle(
-            title = "Settings",
+            title = tr("Settings"),
             eyebrow = "SIRAJ",
-            subtitle = "Prayer times, your masjid and alerts.",
+            subtitle = tr("Prayer times, your masjid and alerts."),
             onBack = onBack
         )
 
-        com.jannahos.ui.kit.SectionLabel("Prayer")
-        ListRow("City", if (cityName.isBlank()) "Not set" else cityName) { showCityPicker = true }
-        ListRow("Calculation method", calculationMethodLabel(calculationMethod)) { showCalculationMethods = true }
+        com.jannahos.ui.kit.SectionLabel(tr("Language"))
+        com.jannahos.ui.LanguagePicker(Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+        com.jannahos.ui.kit.SectionLabel(tr("Prayer"))
+        ListRow(tr("City"), if (cityName.isBlank()) tr("Not set") else cityName) { showCityPicker = true }
+        ListRow(tr("Calculation method"), calculationMethodLabel(calculationMethod)) { showCalculationMethods = true }
         Divider()
-        com.jannahos.ui.kit.SectionLabel("Your masjid")
+        com.jannahos.ui.kit.SectionLabel(tr("Your masjid"))
         com.jannahos.ui.screens.PrayerProfileSection()
         Divider()
         var alertStyle by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(PrayerVibration.style(ctx)) }
         var pickingStyle by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-        ListRow("Alert style", "${alertStyle.label}. 15 minutes before and at adhan; shorter at iqamah. No sound.") { pickingStyle = true }
+        ListRow(tr("Alert style"), tr("{0}. Strong at adhan, shorter for reminders.", alertStyle.label)) { pickingStyle = true }
         if (pickingStyle) {
             androidx.compose.material3.AlertDialog(
                 onDismissRequest = { pickingStyle = false; PrayerVibration.stop(ctx) },
-                title = { Text("Alert style") },
+                title = { Text(tr("Alert style")) },
                 text = {
                     Column {
-                        Text("Tap one to feel it. Prayer alerts vibrate only; SIRAJ plays no adhan.",
+                        Text(tr("Tap one to feel it."),
                             style = com.jannahos.ui.theme.JannahType.caption, color = com.jannahos.ui.theme.JannahColors.Muted)
                         PrayerVibration.Style.values().forEach { st ->
                             Column(Modifier.fillMaxWidth().clickable {
@@ -144,28 +146,28 @@ private fun SettingsScreen(onBack: () -> Unit) {
                     }
                 },
                 confirmButton = {
-                    androidx.compose.material3.TextButton(onClick = { pickingStyle = false; PrayerVibration.stop(ctx) }) { Text("Done") }
+                    androidx.compose.material3.TextButton(onClick = { pickingStyle = false; PrayerVibration.stop(ctx) }) { Text(tr("Done")) }
                 }
             )
         }
         Divider()
-        com.jannahos.ui.kit.SectionLabel("Sound")
+        com.jannahos.ui.kit.SectionLabel(tr("Sound"))
         com.jannahos.ui.screens.SoundSection()
-        com.jannahos.ui.kit.SectionLabel("During prayer")
+        com.jannahos.ui.kit.SectionLabel(tr("During prayer"))
         com.jannahos.ui.screens.PrayerWindowSection()
-        com.jannahos.ui.kit.SectionLabel("Tahajjud")
+        com.jannahos.ui.kit.SectionLabel(tr("Tahajjud"))
         com.jannahos.ui.screens.TahajjudSection()
-        com.jannahos.ui.kit.SectionLabel("Where I'll pray")
+        com.jannahos.ui.kit.SectionLabel(tr("Where I'll pray"))
         PrayerPlan.Editor()
-        com.jannahos.ui.kit.SectionLabel("Strictness")
+        com.jannahos.ui.kit.SectionLabel(tr("Strictness"))
         com.jannahos.ui.screens.StrictnessSection()
-        com.jannahos.ui.kit.SectionLabel("Check everything works")
+        com.jannahos.ui.kit.SectionLabel(tr("Check everything works"))
         com.jannahos.ui.screens.HealthSection()
         // Android 14+ may need this switched on for the prayer screen to appear when locked.
         if (android.os.Build.VERSION.SDK_INT >= 34) {
             val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
             if (nm != null && !nm.canUseFullScreenIntent()) {
-                ListRow("Show the prayer screen when locked", "Allow full-screen alerts so adhan lights up your phone") {
+                ListRow(tr("Show the prayer screen when locked"), tr("Allow full-screen alerts so adhan lights up your phone")) {
                     runCatching {
                         ctx.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
                             android.net.Uri.parse("package:${ctx.packageName}")))
@@ -173,7 +175,7 @@ private fun SettingsScreen(onBack: () -> Unit) {
                 }
             }
         }
-        ListRow("Test the prayer alert", "Fires in 10 seconds: lock your phone and watch it appear") {
+        ListRow(tr("Test the prayer alert"), tr("Fires in 10 seconds: lock your phone and watch it appear")) {
             val intent = Intent(ctx, PrayerReminderReceiver::class.java).apply {
                 putExtra("prayer", "Fajr (Test)")
                 putExtra("type", "test")
@@ -187,11 +189,11 @@ private fun SettingsScreen(onBack: () -> Unit) {
                     am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi)
                 else am.setAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, pi)
             }
-            android.widget.Toast.makeText(ctx, "Lock your phone now. The test alert comes in 10 seconds.", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(ctx, tr("Lock your phone now. The test alert comes in 10 seconds."), android.widget.Toast.LENGTH_LONG).show()
         }
 
-        com.jannahos.ui.kit.SectionLabel("System")
-        ListRow("Permissions & alarms", "Notifications, exact alarms, battery", showDivider = false) { showPermissions = true }
+        com.jannahos.ui.kit.SectionLabel(tr("System"))
+        ListRow(tr("Permissions & alarms"), tr("Notifications, exact alarms, battery"), showDivider = false) { showPermissions = true }
 
         Spacer(Modifier.height(48.dp))
     }

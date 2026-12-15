@@ -42,5 +42,12 @@ private val typography = Typography(
 
 @Composable
 fun JannahTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = scheme, typography = typography, content = content)
+    // Arabic lays every screen out right to left. Arabic letters fall back to the phone's own
+    // Naskh font, which sits well beside DM Sans and Newsreader.
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides
+            if (com.jannahos.Lang.rtl) androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr
+    ) {
+        MaterialTheme(colorScheme = scheme, typography = typography, content = content)
+    }
 }

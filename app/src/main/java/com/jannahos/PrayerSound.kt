@@ -49,7 +49,7 @@ object PrayerSound {
     }
 
     /** The soft chimes on offer (Hz of the main partial). */
-    val DING_TONES = listOf("Bright chime" to 1318.5, "Soft bell" to 880.0, "Low wood" to 587.3)
+    val DING_TONES = listOf(tr("Bright chime") to 1318.5, tr("Soft bell") to 880.0, tr("Low wood") to 587.3)
 
     /** Pure: one xylophone-like note, a decaying sine with a quiet upper partial, as 16-bit PCM. */
     fun chime(frequency: Double, sampleRate: Int = 22_050, seconds: Double = 0.9, gain: Double = 0.35): ShortArray {
@@ -147,7 +147,7 @@ class PrayerSoundService : Service() {
         }
         val n: Notification = NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_prayer)
-            .setContentTitle("Prayer time")
+            .setContentTitle(tr("Prayer time"))
             .setOngoing(true)
             .setSilent(true)
             .build()

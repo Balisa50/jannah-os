@@ -46,7 +46,7 @@ object PrayerNotifications {
 
         nm.createNotificationChannel(
             NotificationChannel(ALERT_CHANNEL, "Prayer alerts", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Adhan time, reminders and iqamah. Shown in full on the lock screen."
+                description = tr("Adhan time, reminders and iqamah. Shown in full on the lock screen.")
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 // Vibration is driven explicitly by the receiver so its length can vary per stage.
                 enableVibration(false)
@@ -56,7 +56,7 @@ object PrayerNotifications {
         )
         nm.createNotificationChannel(
             NotificationChannel(SOON_CHANNEL, "Prayer approaching", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "A countdown on the lock screen before each prayer."
+                description = tr("A countdown on the lock screen before each prayer.")
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 enableVibration(false)
                 setSound(null, null)
@@ -127,7 +127,7 @@ object PrayerNotifications {
                     // Saying you're going stops the nudges for this prayer (nothing is recorded).
                     if (stage in setOf(Stage.SOON, Stage.ADHAN, Stage.REMINDER, Stage.LAST_CHANCE) && adhanAt > 0 &&
                         !SalahFlow.responded(context, adhanAt)) {
-                        addAction(R.drawable.ic_stat_prayer, "I'm going to pray", PrayerReminderReceiver.goingIntent(context, prayer, adhanAt))
+                        addAction(R.drawable.ic_stat_prayer, tr("I'm going to pray"), PrayerReminderReceiver.goingIntent(context, prayer, adhanAt))
                     }
                     // Swiping the card away stops its vibration.
                     setDeleteIntent(PendingIntent.getBroadcast(
@@ -193,86 +193,86 @@ object PrayerNotifications {
 
         return when (stage) {
             Stage.SOON -> Content(
-                title = if (adhanAt > 0) "$prayer in ${minutesTo(adhanAt)} min" else "$prayer is approaching",
+                title = if (adhanAt > 0) tr("{0} in {1} min", prayer, minutesTo(adhanAt)) else tr("{0} is approaching", prayer),
                 body = buildString {
-                    append("Finish what you are doing and make wudu.")
-                    if (adhanAt > 0) append(" Adhan at ${fmt(adhanAt)}")
-                    if (iqamahAt > 0) append(", iqamah at ${fmt(iqamahAt)}")
+                    append(tr("Finish what you are doing and make wudu."))
+                    if (adhanAt > 0) append(tr(" Adhan at {0}", fmt(adhanAt)))
+                    if (iqamahAt > 0) append(tr(", iqamah at {0}", fmt(iqamahAt)))
                     if (adhanAt > 0) append(".")
                 },
-                subText = "Prayer approaching",
+                subText = tr("Prayer approaching"),
                 countdownTo = adhanAt.takeIf { it > now } ?: 0L,
                 timeoutMs = if (adhanAt > now) adhanAt - now + 60_000L else fiveMin
             )
 
             Stage.ADHAN -> Content(
-                title = "$prayer · Adhan",
-                body = if (iqamahAt > now) "It is time for $prayer. Iqamah at ${fmt(iqamahAt)}."
-                else "It is time for $prayer.",
-                subText = "Prayer time",
+                title = tr("{0} · Adhan", prayer),
+                body = if (iqamahAt > now) tr("It is time for {0}. Iqamah at {1}.", prayer, fmt(iqamahAt))
+                else tr("It is time for {0}.", prayer),
+                subText = tr("Prayer time"),
                 countdownTo = iqamahAt.takeIf { it > now } ?: 0L,
                 timeoutMs = if (iqamahAt > now) iqamahAt - now + fiveMin else fiveMin
             )
 
             Stage.REMINDER -> Content(
-                title = if (iqamahAt > now) "$prayer · Iqamah in ${minutesTo(iqamahAt)} min"
-                else "$prayer · Iqamah approaching",
-                body = "Put the phone down and prepare for prayer.",
-                subText = "Prayer time",
+                title = if (iqamahAt > now) tr("{0} · Iqamah in {1} min", prayer, minutesTo(iqamahAt))
+                else tr("{0} · Iqamah approaching", prayer),
+                body = tr("Put the phone down and prepare for prayer."),
+                subText = tr("Prayer time"),
                 countdownTo = iqamahAt.takeIf { it > now } ?: 0L,
                 timeoutMs = if (iqamahAt > now) iqamahAt - now + fiveMin else fiveMin
             )
 
             Stage.IQAMAH -> Content(
-                title = "$prayer · Iqamah now",
-                body = "Stand for prayer. Tap to open the prayer screen.",
-                subText = "Prayer time",
+                title = tr("{0} · Iqamah now", prayer),
+                body = tr("Stand for prayer. Tap to open the prayer screen."),
+                subText = tr("Prayer time"),
                 countdownTo = 0L,
                 timeoutMs = 2 * fiveMin
             )
 
             // For LAST_CHANCE, [iqamahAt] carries the moment the prayer's time ends.
             Stage.LAST_CHANCE -> Content(
-                title = if (iqamahAt > now) "$prayer ends in ${minutesTo(iqamahAt)} min" else "$prayer time is ending",
-                body = if (iqamahAt > now) "The time for $prayer ends at ${fmt(iqamahAt)}. Pray now." else "Pray $prayer now.",
-                subText = "Last chance",
+                title = if (iqamahAt > now) tr("{0} ends in {1} min", prayer, minutesTo(iqamahAt)) else tr("{0} time is ending", prayer),
+                body = if (iqamahAt > now) tr("The time for {0} ends at {1}. Pray now.", prayer, fmt(iqamahAt)) else tr("Pray {0} now.", prayer),
+                subText = tr("Last chance"),
                 countdownTo = iqamahAt.takeIf { it > now } ?: 0L,
                 timeoutMs = if (iqamahAt > now) iqamahAt - now + 60_000L else fiveMin
             )
 
             Stage.MISSED -> Content(
-                title = "The time for $prayer has passed",
-                body = "Tap to tell SIRAJ what happened. You can still make it up.",
-                subText = "When you're ready",
+                title = tr("The time for {0} has passed", prayer),
+                body = tr("Tap to tell SIRAJ what happened. You can still make it up."),
+                subText = tr("When you're ready"),
                 countdownTo = 0L,
                 timeoutMs = null
             )
 
             Stage.TAHAJJUD -> Content(
-                title = "Tahajjud",
-                body = "The last part of the night. Get up for a few rak'ahs before Fajr.",
-                subText = "Night prayer",
+                title = tr("Tahajjud"),
+                body = tr("The last part of the night. Get up for a few rak'ahs before Fajr."),
+                subText = tr("Night prayer"),
                 countdownTo = 0L,
                 timeoutMs = 30 * 60_000L
             )
 
             Stage.JUMUAH -> Content(
-                title = if (adhanAt > now) "Jumu'ah in ${untilWords(adhanAt - now)}" else "Jumu'ah",
+                title = if (adhanAt > now) tr("Jumu'ah in {0}", untilWords(adhanAt - now)) else tr("Jumu'ah"),
                 body = buildString {
-                    append("Go early.")
-                    if (adhanAt > 0) append(" Adhan at ${fmt(adhanAt)}")
-                    if (iqamahAt > 0) append(", salah at ${fmt(iqamahAt)}")
+                    append(tr("Go early."))
+                    if (adhanAt > 0) append(tr(" Adhan at {0}", fmt(adhanAt)))
+                    if (iqamahAt > 0) append(tr(", salah at {0}", fmt(iqamahAt)))
                     if (adhanAt > 0) append(".")
                 },
-                subText = "Friday",
+                subText = tr("Friday"),
                 countdownTo = adhanAt.takeIf { it > now } ?: 0L,
                 timeoutMs = if (adhanAt > now) adhanAt - now + 60_000L else fiveMin
             )
 
             Stage.TEST -> Content(
-                title = "SIRAJ alarm test",
-                body = "Notifications, vibration and lock-screen display are working.",
-                subText = "Test",
+                title = tr("SIRAJ alarm test"),
+                body = tr("Notifications, vibration and lock-screen display are working."),
+                subText = tr("Test"),
                 countdownTo = now + 60_000L,
                 timeoutMs = fiveMin
             )
@@ -282,6 +282,6 @@ object PrayerNotifications {
     /** Pure: "1 h 5 min" / "45 min". */
     internal fun untilWords(ms: Long): String {
         val mins = ((ms + 59_999L) / 60_000L).coerceAtLeast(0L)
-        return if (mins >= 60) "${mins / 60} h" + (if (mins % 60 > 0) " ${mins % 60} min" else "") else "$mins min"
+        return if (mins >= 60) "${mins / 60} h" + (if (mins % 60 > 0) tr(" {0} min", mins % 60) else "") else tr("{0} min", mins)
     }
 }

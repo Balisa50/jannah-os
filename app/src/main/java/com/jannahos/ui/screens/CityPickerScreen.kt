@@ -1,5 +1,6 @@
 package com.jannahos.ui.screens
 
+import com.jannahos.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -60,13 +61,13 @@ fun CityPickerScreen(onBack: () -> Unit, onPicked: (String, String) -> Unit) {
             throw cancelled
         } catch (_: Exception) {
             results = emptyList()
-            searchError = "City search is unavailable right now. Check your connection or clear the search to browse suggested cities."
+            searchError = tr("City search is unavailable right now. Check your connection or clear the search to browse suggested cities.")
             loading = false
         }
     }
 
     Column(Modifier.fillMaxSize().background(JannahColors.Cream)) {
-        TopBar("Choose City", onBack = onBack)
+        TopBar(tr("Choose City"), onBack = onBack)
 
         LazyColumn(Modifier.fillMaxSize().weight(1f).padding(horizontal = JannahSpacing.gutter)) {
             item {
@@ -74,7 +75,7 @@ fun CityPickerScreen(onBack: () -> Unit, onPicked: (String, String) -> Unit) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = { Text("Search any city worldwide", fontSize = 12.sp) },
+                    label = { Text(tr("Search any city worldwide"), fontSize = 12.sp) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(JannahSpacing.m))
@@ -92,11 +93,11 @@ fun CityPickerScreen(onBack: () -> Unit, onPicked: (String, String) -> Unit) {
                 }
             } else if (query.length >= 2 && results.isEmpty()) {
                 item {
-                    Text("No matches found. Try a different spelling.", style = JannahType.caption, color = JannahColors.Muted)
+                    Text(tr("No matches found. Try a different spelling."), style = JannahType.caption, color = JannahColors.Muted)
                 }
             } else if (query.length < 2) {
                 item {
-                    Text("QUICK PICK", style = JannahType.eyebrow, color = JannahColors.OrangeDeep, modifier = Modifier.padding(bottom = 8.dp))
+                    Text(tr("QUICK PICK"), style = JannahType.eyebrow, color = JannahColors.OrangeDeep, modifier = Modifier.padding(bottom = 8.dp))
                 }
                 itemsIndexed(CityStore.suggestions, key = { _, c -> "${c.name}|${c.country}" }) { _, city ->
                     Row(
@@ -120,9 +121,9 @@ fun CityPickerScreen(onBack: () -> Unit, onPicked: (String, String) -> Unit) {
                 }
             } else {
                 item {
-                    Text("SEARCH RESULTS", style = JannahType.eyebrow, color = JannahColors.OrangeDeep, modifier = Modifier.padding(bottom = 8.dp))
+                    Text(tr("SEARCH RESULTS"), style = JannahType.eyebrow, color = JannahColors.OrangeDeep, modifier = Modifier.padding(bottom = 8.dp))
                 }
-                itemsIndexed(results, key = { i, r -> "res|$i|${r.name}|${r.country}" }) { _, r ->
+                itemsIndexed(results, key = { i, r -> "res|${i}|${r.name}|${r.country}" }) { _, r ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(JannahColors.Card)
                             .pressClickable {

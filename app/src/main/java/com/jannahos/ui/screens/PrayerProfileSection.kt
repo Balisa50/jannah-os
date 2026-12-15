@@ -1,5 +1,6 @@
 package com.jannahos.ui.screens
 
+import com.jannahos.tr
 import android.app.TimePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -43,8 +44,8 @@ import java.util.Calendar
 import java.util.Date
 
 private val names = mapOf(
-    "fajr" to "Fajr", "dhuhr" to "Dhuhr", "asr" to "Asr", "maghrib" to "Maghrib",
-    "isha" to "Isha", PrayerProfile.JUMUAH to "Jumu'ah"
+    "fajr" to tr("Fajr"), "dhuhr" to tr("Dhuhr"), "asr" to tr("Asr"), "maghrib" to tr("Maghrib"),
+    "isha" to tr("Isha"), PrayerProfile.JUMUAH to tr("Jumu'ah")
 )
 
 /**
@@ -69,7 +70,7 @@ fun PrayerProfileSection() {
 
     Column {
         Text(
-            "Match your masjid. Set iqamah as it appears on the board, and nudge any adhan by a minute or two if your local timetable differs.",
+            tr("Match your masjid. Set iqamah as it appears on the board, and nudge any adhan by a minute or two if your local timetable differs."),
             style = JannahType.caption, color = JannahColors.Muted,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp)
         )
@@ -90,10 +91,10 @@ fun PrayerProfileSection() {
                             style = JannahType.caption, color = JannahColors.Muted
                         )
                     } else {
-                        Text("Fridays", style = JannahType.caption, color = JannahColors.Muted)
+                        Text(tr("Fridays"), style = JannahType.caption, color = JannahColors.Muted)
                     }
                 }
-                Text("Iqamah ${ruleText(rule, adhan, clock)}", style = JannahType.caption.copy(fontWeight = FontWeight.SemiBold),
+                Text(tr("Iqamah {0}", ruleText(rule, adhan, clock)), style = JannahType.caption.copy(fontWeight = FontWeight.SemiBold),
                     color = JannahColors.OrangeDeep)
             }
             HorizontalDivider(color = JannahColors.Divider, modifier = Modifier.padding(horizontal = 24.dp))
@@ -105,8 +106,8 @@ fun PrayerProfileSection() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Hanafi Asr", style = JannahType.body.copy(fontWeight = FontWeight.Medium), color = JannahColors.Ink)
-                Text("Later Asr (shadow twice the length). Off follows the Shafi'i, Maliki and Hanbali time.",
+                Text(tr("Hanafi Asr"), style = JannahType.body.copy(fontWeight = FontWeight.Medium), color = JannahColors.Ink)
+                Text(tr("Later Asr (shadow twice the length). Off follows the Shafi'i, Maliki and Hanbali time."),
                     style = JannahType.caption, color = JannahColors.Muted)
             }
             Switch(checked = hanafi, onCheckedChange = { hanafi = it; PrayerProfile.setHanafiAsr(ctx, it); changed() },
@@ -145,16 +146,16 @@ private fun PrayerEditDialog(key: String, onDismiss: () -> Unit) {
         text = {
             Column {
                 if (key != PrayerProfile.JUMUAH) {
-                    Text("ADHAN ADJUSTMENT", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
+                    Text(tr("ADHAN ADJUSTMENT"), style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
                     Spacer(Modifier.height(8.dp))
-                    Stepper("${if (adj > 0) "+" else ""}$adj min", { adj = (adj - 1).coerceAtLeast(-30) }, { adj = (adj + 1).coerceAtMost(30) })
+                    Stepper(tr("{0}{1} min", if (adj > 0) "+" else "", adj), { adj = (adj - 1).coerceAtLeast(-30) }, { adj = (adj + 1).coerceAtMost(30) })
                     Spacer(Modifier.height(20.dp))
                 }
                 Text("IQAMAH", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip("After adhan", rule is IqamahRule.After) { if (rule !is IqamahRule.After) rule = IqamahRule.After(15) }
-                    Chip("Fixed time", rule is IqamahRule.AtTime) {
+                    Chip(tr("After adhan"), rule is IqamahRule.After) { if (rule !is IqamahRule.After) rule = IqamahRule.After(15) }
+                    Chip(tr("Fixed time"), rule is IqamahRule.AtTime) {
                         val now = (rule as? IqamahRule.AtTime)
                         TimePickerDialog(ctx, { _, h, m -> rule = IqamahRule.AtTime(h, m) },
                             now?.hour ?: 19, now?.minute ?: 0, android.text.format.DateFormat.is24HourFormat(ctx)).show()
@@ -162,16 +163,16 @@ private fun PrayerEditDialog(key: String, onDismiss: () -> Unit) {
                 }
                 Spacer(Modifier.height(12.dp))
                 when (val r = rule) {
-                    is IqamahRule.After -> Stepper("${r.minutes} min after adhan",
+                    is IqamahRule.After -> Stepper(tr("{0} min after adhan", r.minutes),
                         { rule = IqamahRule.After((r.minutes - 1).coerceAtLeast(1)) },
                         { rule = IqamahRule.After((r.minutes + 1).coerceAtMost(180)) })
-                    is IqamahRule.AtTime -> Text("Every day at ${r.label()}. Tap Fixed time to change.",
+                    is IqamahRule.AtTime -> Text(tr("Every day at {0}. Tap Fixed time to change.", r.label()),
                         style = JannahType.bodySmall, color = JannahColors.Body)
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { save(); onDismiss() }) { Text("Save", color = JannahColors.OrangeDeep) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = JannahColors.Muted) } },
+        confirmButton = { TextButton(onClick = { save(); onDismiss() }) { Text(tr("Save"), color = JannahColors.OrangeDeep) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel"), color = JannahColors.Muted) } },
         containerColor = JannahColors.Surface
     )
 }
@@ -211,22 +212,22 @@ private fun MasjidCodeRows(onApplied: () -> Unit) {
 
     fun applyCode(raw: String) {
         val t = com.jannahos.siraj.prayer.MasjidCode.decode(raw)
-        if (t == null) { message = "That isn't a SIRAJ masjid code."; return }
+        if (t == null) { message = tr("That isn't a SIRAJ masjid code."); return }
         com.jannahos.siraj.prayer.MasjidCode.apply(ctx, t)
         onApplied()
-        message = "Your masjid's times are set."
+        message = tr("Your masjid's times are set.")
     }
 
-    CodeRow("Scan masjid code", "Take your masjid's iqamah times from its QR code") {
+    CodeRow(tr("Scan masjid code"), tr("Take your masjid's iqamah times from its QR code")) {
         val scanner = com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(ctx,
             com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions.Builder()
                 .setBarcodeFormats(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE).build())
         scanner.startScan()
             .addOnSuccessListener { b -> b.rawValue?.let { applyCode(it) } }
-            .addOnFailureListener { message = "Scanning isn't available. Paste the code instead." }
+            .addOnFailureListener { message = tr("Scanning isn't available. Paste the code instead.") }
     }
-    CodeRow("Paste masjid code", "If someone sent you the code as text") { pasting = true }
-    CodeRow("Share my masjid's times", "Show a QR code others can scan") { showing = true }
+    CodeRow(tr("Paste masjid code"), tr("If someone sent you the code as text")) { pasting = true }
+    CodeRow(tr("Share my masjid's times"), tr("Show a QR code others can scan")) { showing = true }
     message?.let {
         Text(it, style = JannahType.caption, color = JannahColors.OrangeDeep, modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp))
     }
@@ -236,23 +237,23 @@ private fun MasjidCodeRows(onApplied: () -> Unit) {
         val qr = remember(code) { qrBitmap(code, 720) }
         AlertDialog(
             onDismissRequest = { showing = false },
-            title = { Text("Your masjid's times") },
+            title = { Text(tr("Your masjid's times")) },
             text = {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    if (qr != null) androidx.compose.foundation.Image(qr.asImageBitmap(), contentDescription = "Masjid code",
+                    if (qr != null) androidx.compose.foundation.Image(qr.asImageBitmap(), contentDescription = tr("Masjid code"),
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)))
                     Spacer(Modifier.height(10.dp))
-                    Text("Others open SIRAJ, Settings, Scan masjid code.", style = JannahType.caption, color = JannahColors.Muted)
+                    Text(tr("Others open SIRAJ, Settings, Scan masjid code."), style = JannahType.caption, color = JannahColors.Muted)
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
                     val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
                         .putExtra(android.content.Intent.EXTRA_TEXT, "My masjid's prayer times for SIRAJ (Settings, Paste masjid code):\n$code")
-                    runCatching { ctx.startActivity(android.content.Intent.createChooser(send, "Share masjid code")) }
-                }) { Text("Share as text") }
+                    runCatching { ctx.startActivity(android.content.Intent.createChooser(send, tr("Share masjid code"))) }
+                }) { Text(tr("Share as text")) }
             },
-            dismissButton = { TextButton(onClick = { showing = false }) { Text("Close") } }
+            dismissButton = { TextButton(onClick = { showing = false }) { Text(tr("Close")) } }
         )
     }
 
@@ -260,13 +261,13 @@ private fun MasjidCodeRows(onApplied: () -> Unit) {
         var text by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { pasting = false },
-            title = { Text("Paste masjid code") },
+            title = { Text(tr("Paste masjid code")) },
             text = {
                 androidx.compose.material3.OutlinedTextField(value = text, onValueChange = { text = it },
-                    placeholder = { Text("SIRAJ1|fajr=a:20|...") }, modifier = Modifier.fillMaxWidth())
+                    placeholder = { Text(tr("SIRAJ1|fajr=a:20|...")) }, modifier = Modifier.fillMaxWidth())
             },
-            confirmButton = { TextButton(onClick = { applyCode(text.substringAfter("\n").ifBlank { text }); pasting = false }) { Text("Use these times") } },
-            dismissButton = { TextButton(onClick = { pasting = false }) { Text("Cancel") } }
+            confirmButton = { TextButton(onClick = { applyCode(text.substringAfter("\n").ifBlank { text }); pasting = false }) { Text(tr("Use these times")) } },
+            dismissButton = { TextButton(onClick = { pasting = false }) { Text(tr("Cancel")) } }
         )
     }
 }

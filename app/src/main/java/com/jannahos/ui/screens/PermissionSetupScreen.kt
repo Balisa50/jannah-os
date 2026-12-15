@@ -1,5 +1,6 @@
 package com.jannahos.ui.screens
 
+import com.jannahos.tr
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.Context
@@ -64,13 +65,13 @@ fun PermissionSetupScreen(onAllSet: () -> Unit, onBack: (() -> Unit)? = null) {
     }
 
     Column(Modifier.fillMaxSize().background(JannahColors.Cream).verticalScroll(rememberScrollState())) {
-        if (onBack != null) TopBar("Permissions", onBack = onBack)
+        if (onBack != null) TopBar(tr("Permissions"), onBack = onBack)
         Column(Modifier.fillMaxWidth().padding(horizontal = JannahSpacing.gutter).padding(top = 44.dp, bottom = JannahSpacing.l)) {
             Text("SIRAJ", style = JannahType.eyebrow, color = JannahColors.OrangeDeep)
             Spacer(Modifier.height(JannahSpacing.s))
-            Text(if (onBack == null) "Set up your essentials." else "Manage permissions.", fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, lineHeight = 38.sp)
+            Text(if (onBack == null) tr("Set up your essentials.") else tr("Manage permissions."), fontFamily = com.jannahos.ui.theme.Barlow, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = JannahColors.Ink, lineHeight = 38.sp)
             Spacer(Modifier.height(8.dp))
-            Text(if (onBack == null) "Start with notifications. Everything else is optional and can be enabled later." else "Choose which SIRAJ capabilities can use Android permissions. You can leave this screen at any time.", style = JannahType.body, color = JannahColors.Body, lineHeight = 24.sp)
+            Text(if (onBack == null) tr("Start with notifications. Everything else is optional and can be enabled later.") else tr("Choose which SIRAJ capabilities can use Android permissions. You can leave this screen at any time."), style = JannahType.body, color = JannahColors.Body, lineHeight = 24.sp)
         }
         Column(Modifier.padding(horizontal = JannahSpacing.gutter)) {
 
@@ -78,10 +79,10 @@ fun PermissionSetupScreen(onAllSet: () -> Unit, onBack: (() -> Unit)? = null) {
 
         // 1. Notifications
         PermissionCard(
-            title = "Notifications",
-            description = "Required for prayer alerts: the countdown card and its vibration.",
+            title = tr("Notifications"),
+            description = tr("Required for prayer alerts: the countdown card and its vibration."),
             isGranted = notificationsOn,
-            actionText = if (notificationsOn) "Enabled" else "Enable"
+            actionText = if (notificationsOn) tr("Enabled") else tr("Enable")
         ) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 notificationLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
@@ -94,10 +95,10 @@ fun PermissionSetupScreen(onAllSet: () -> Unit, onBack: (() -> Unit)? = null) {
 
         // 3. Battery
         PermissionCard(
-            title = "Background Alarms",
-            description = "Optional: may improve delivery on devices with aggressive battery management.",
+            title = tr("Background Alarms"),
+            description = tr("Optional: may improve delivery on devices with aggressive battery management."),
             isGranted = batteryOn,
-            actionText = if (batteryOn) "Allowed" else "Allow"
+            actionText = if (batteryOn) tr("Allowed") else tr("Allow")
         ) {
             val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                 data = Uri.parse("package:${ctx.packageName}")
@@ -109,10 +110,10 @@ fun PermissionSetupScreen(onAllSet: () -> Unit, onBack: (() -> Unit)? = null) {
 
         // 4. Exact Alarms
         PermissionCard(
-            title = "Exact Timings",
-            description = "Optional: requests exact alarm access. Without it, Android may delay reminders.",
+            title = tr("Exact Timings"),
+            description = tr("Optional: requests exact alarm access. Without it, Android may delay reminders."),
             isGranted = alarmsOn,
-            actionText = if (alarmsOn) "Allowed" else "Allow"
+            actionText = if (alarmsOn) tr("Allowed") else tr("Allow")
         ) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 try {
@@ -134,7 +135,7 @@ fun PermissionSetupScreen(onAllSet: () -> Unit, onBack: (() -> Unit)? = null) {
                 .pressClickable(enabled = allRequiredGranted) { onAllSet() },
             contentAlignment = Alignment.Center
         ) {
-            Text(if (onBack != null) "Done" else if (allRequiredGranted) "Finish Setup" else "Enable notifications to continue", style = JannahType.button, color = JannahColors.OnOrange, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Text(if (onBack != null) tr("Done") else if (allRequiredGranted) tr("Finish Setup") else tr("Enable notifications to continue"), style = JannahType.button, color = JannahColors.OnOrange, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
         }
     }
