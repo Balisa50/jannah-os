@@ -28,6 +28,7 @@ import android.widget.Toast
  */
 class AppBlocker : AccessibilityService() {
     private var cover: View? = null
+    private var covering = 0L
     private val handler = android.os.Handler(android.os.Looper.getMainLooper())
 
     /** The app in front, kept in memory only, so the window can pause it the moment it opens. */
@@ -95,7 +96,9 @@ class AppBlocker : AccessibilityService() {
     }
 
     private fun show(open: PrayerWindow.Open) {
-        if (cover != null) return
+        if (cover != null && covering == open.adhanAt) return
+        hide()
+        covering = open.adhanAt
         val ink = Color.parseColor("#F2F4F5"); val muted = Color.parseColor("#9AA3AD")
         val green = Color.parseColor("#2FBF8F"); val card = Color.parseColor("#161A1F")
         val root = LinearLayout(this).apply {

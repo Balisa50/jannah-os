@@ -39,7 +39,9 @@ especially the missed-prayer reasons, which people see at a sensitive moment. Ed
 | You can still make it up now. | ما زال بإمكانك قضاؤها الآن. | |
 | Close | إغلاق | |
 | Test alert | تنبيه تجريبي | |
+| {0} is ending | وقت {0} ينتهي | |
 | {0} is now | حان الآن وقت {0} | |
+| Time left | الوقت المتبقي | |
 | Iqamah in | الإقامة بعد | |
 | “Verily, the prayer is enjoined on the believers at fixed hours.” | ﴿إِنَّ ٱلصَّلَوٰةَ كَانَتْ عَلَى ٱلْمُؤْمِنِينَ كِتَـٰبًا مَّوْقُوتًا﴾ | |
 | Qur'an 4:103 | سورة النساء ١٠٣ | |
@@ -75,8 +77,6 @@ especially the missed-prayer reasons, which people see at a sensitive moment. Ed
 | Time to go. | حان وقت الذهاب. | |
 | {0} · Iqamah now | {0} · الإقامة الآن | |
 | Stand for prayer. | قم إلى الصلاة. | |
-| {0} ends in {1} min | ينتهي وقت {0} بعد {1} دقيقة | |
-| {0} time is ending | وقت {0} ينتهي | |
 | Until {0}. Pray now. | حتى {0}. صلِّ الآن. | |
 | Pray now. | صلِّ الآن. | |
 | Last chance | الفرصة الأخيرة | |

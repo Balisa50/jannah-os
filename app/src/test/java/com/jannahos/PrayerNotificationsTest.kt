@@ -35,6 +35,18 @@ class PrayerNotificationsTest {
         assertEquals(0L, c.countdownTo)
     }
 
+    /** A phone that held Maghrib's alerts back until Isha must drop them, not announce Maghrib. */
+    @Test
+    fun lateAlertsNeverAnnounceTheWrongPrayer() {
+        val maghrib = now; val isha = now + 70 * min
+        for (type in listOf("adhan", "reminder", "iqamah", "lock", "lastchance"))
+            assertTrue(type, PrayerReminderReceiver.isStale(type, maghrib, isha, isha))
+        assertTrue(PrayerReminderReceiver.isStale("pre", maghrib, isha, maghrib + min))
+        assertTrue(!PrayerReminderReceiver.isStale("adhan", maghrib, isha, maghrib + 5 * min))
+        assertTrue(!PrayerReminderReceiver.isStale("pre", maghrib, isha, maghrib - 10 * min))
+        assertTrue(!PrayerReminderReceiver.isStale("missed", maghrib, isha, isha))
+    }
+
     @Test
     fun iqamahHasNoCountdown() {
         val c = PrayerNotifications.describe(null, "Fajr", Stage.IQAMAH, now - 10 * min, now, now)

@@ -32,8 +32,10 @@ class PrayerReminderReceiver : BroadcastReceiver() {
         runCatching { Weather.refreshIfStale(context) }
 
         val openApp = openIntent(context, MainActivity::class.java, prayer, notificationId, adhanAt, iqamahAt)
-        val alarmScreen = openIntent(context, PrayerAlarmActivity::class.java, prayer, notificationId, adhanAt, iqamahAt)
+        val alarmScreen = openIntent(context, PrayerAlarmActivity::class.java, prayer, notificationId, adhanAt, iqamahAt, endsAt, ending = type == "lastchance")
         val going = SalahFlow.responded(context, adhanAt)
+        // Battery savers can hold an alarm back for hours: never announce Maghrib at Isha.
+        if (isStale(type, adhanAt, endsAt, System.currentTimeMillis())) return
         SalahFlow.rememberIqamah(context, adhanAt, iqamahAt)
 
         when (type) {
@@ -60,6 +62,8 @@ class PrayerReminderReceiver : BroadcastReceiver() {
 
             // The main alert: forceful, over the lock screen, until you respond.
             "adhan" -> {
+                // The last prayer's cards go the moment the next one comes in.
+                SalahTracker.ALL.filter { it != prayer }.forEach { PrayerNotifications.clear(context, it, keepMissed = true) }
                 if (going) {
                     // Already on their way: a tap on the shoulder, not an alarm.
                     PrayerVibration.play(context, PrayerVibration.Strength.SHORT)
@@ -114,7 +118,10 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                     Intent(context, LostTimeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 )
-                PrayerNotifications.post(context, prayer, PrayerNotifications.Stage.MISSED, adhanAt, 0L, lost, fullScreen = lost)
+                // Dhuhr, Asr and Maghrib end exactly as the next adhan comes in: that prayer gets the
+                // screen, and the question waits as a card. Fajr and Isha end with nothing following.
+                PrayerNotifications.post(context, prayer, PrayerNotifications.Stage.MISSED, adhanAt, 0L, lost,
+                    fullScreen = if (prayer == "Fajr" || prayer == "Isha") lost else null)
             }
 
             // Tahajjud: wakes like Fajr, at the time the person chose.
@@ -135,7 +142,9 @@ class PrayerReminderReceiver : BroadcastReceiver() {
         prayer: String,
         notificationId: Int,
         adhanAt: Long,
-        iqamahAt: Long
+        iqamahAt: Long,
+        endsAt: Long = 0L,
+        ending: Boolean = false
     ): PendingIntent {
         val intent = Intent(context, destination).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -144,6 +153,8 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                 putExtra("notification_id", notificationId)
                 putExtra(EXTRA_ADHAN_AT, adhanAt)
                 putExtra(EXTRA_IQAMAH_AT, iqamahAt)
+                putExtra(EXTRA_ENDS_AT, endsAt)
+                putExtra(PrayerAlarmActivity.EXTRA_ENDING, ending)
             }
         }
         return PendingIntent.getActivity(
@@ -158,6 +169,13 @@ class PrayerReminderReceiver : BroadcastReceiver() {
         const val EXTRA_ADHAN_AT = "adhan_at"
         const val EXTRA_IQAMAH_AT = "iqamah_at"
         const val EXTRA_ENDS_AT = "ends_at"
+
+        /** Pure: an alert delivered after its moment has passed. Early reminders expire at the adhan, the rest when the prayer ends. */
+        internal fun isStale(type: String, adhanAt: Long, endsAt: Long, now: Long): Boolean = when (type) {
+            "pre", "jumuah", "tahajjud" -> adhanAt > 0 && now >= adhanAt
+            "adhan", "reminder", "lock", "iqamah", "lastchance" -> endsAt > 0 && now >= endsAt
+            else -> false
+        }
 
         /** The "I'm going to pray" button on prayer cards. */
         fun goingIntent(context: Context, prayer: String, adhanAt: Long): PendingIntent =

@@ -122,31 +122,31 @@ object PrayerReminderScheduler {
         val pre = (listOf(first) + (if (adapt.early && first < 45) listOf(45) else emptyList()) + PRE_MINUTES.drop(1)).distinct().sortedDescending()
         pre.forEachIndexed { i, minutes ->
             val at = adhanTime - minutes * 60_000L
-            if (at > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, at, "pre", dateKey, prayerIndex, 10 + i, times)
+            if (at > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, at, "pre", dateKey, prayerIndex, 10 + i, times, windowEnd ?: 0L)
         }
 
         // Jumu'ah: a reminder an hour early, so you can go early.
         if (isJummah) {
             val early = adhanTime - 60 * 60_000L
-            if (early > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, early, "jumuah", dateKey, prayerIndex, 96, times)
+            if (early > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, early, "jumuah", dateKey, prayerIndex, 96, times, windowEnd ?: 0L)
         }
 
-        if (adhanTime > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, adhanTime, "adhan", dateKey, prayerIndex, 1, times)
+        if (adhanTime > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, adhanTime, "adhan", dateKey, prayerIndex, 1, times, windowEnd ?: 0L)
 
         // Forgetting this prayer lately: a nudge every 5 minutes until iqamah.
         if (adapt.nudges) {
             val gap = ((iqamahTime - adhanTime) / 60_000L).toInt()
             (5 until gap step 5).take(12).forEachIndexed { i, m ->
                 val at = adhanTime + m * 60_000L
-                if (at > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, at, "reminder", dateKey, prayerIndex, 20 + i, times)
+                if (at > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, at, "reminder", dateKey, prayerIndex, 20 + i, times, windowEnd ?: 0L)
             }
         }
 
         // If the window is set to open before iqamah rather than at adhan.
         val lockAt = iqamahTime - LOCK_LEAD_MINUTES * 60_000L
-        if (lockAt > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, lockAt, "lock", dateKey, prayerIndex, 98, times)
+        if (lockAt > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, lockAt, "lock", dateKey, prayerIndex, 98, times, windowEnd ?: 0L)
 
-        if (iqamahTime > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, iqamahTime, "iqamah", dateKey, prayerIndex, 99, times)
+        if (iqamahTime > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, iqamahTime, "iqamah", dateKey, prayerIndex, 99, times, windowEnd ?: 0L)
 
         // If you never said you were going: a last warning before the time runs out,
         // then, once it has passed, the lost-time screen waits for you.

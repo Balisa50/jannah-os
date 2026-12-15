@@ -43,9 +43,9 @@ object PrayerNotifications {
     private fun stageId(prayer: String, stage: Stage): Int = notificationId(prayer) + (stage.ordinal + 1) * 100_000
 
     /** Removes every card for [prayer]. */
-    fun clear(context: Context, prayer: String) {
+    fun clear(context: Context, prayer: String, keepMissed: Boolean = false) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        Stage.values().forEach { runCatching { nm.cancel(stageId(prayer, it)) } }
+        Stage.values().filter { !keepMissed || it != Stage.MISSED }.forEach { runCatching { nm.cancel(stageId(prayer, it)) } }
     }
 
     fun ensureChannels(context: Context) {
@@ -249,11 +249,11 @@ object PrayerNotifications {
 
             // For LAST_CHANCE, [iqamahAt] carries the moment the prayer's time ends.
             Stage.LAST_CHANCE -> Content(
-                title = if (iqamahAt > now) tr("{0} ends in {1} min", prayer, minutesTo(iqamahAt)) else tr("{0} time is ending", prayer),
+                title = tr("{0} is ending", prayer),
                 body = if (iqamahAt > now) tr("Until {0}. Pray now.", fmt(iqamahAt)) else tr("Pray now."),
                 subText = tr("Last chance"),
                 countdownTo = iqamahAt.takeIf { it > now } ?: 0L,
-                timeoutMs = if (iqamahAt > now) iqamahAt - now + 60_000L else fiveMin
+                timeoutMs = if (iqamahAt > now) iqamahAt - now else fiveMin
             )
 
             // For PICKED_UP, [iqamahAt] carries when the prayer window closes.

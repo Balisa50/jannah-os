@@ -179,6 +179,20 @@ class AppScreenshots {
     @Test fun todayMaghrib() = today("maghrib")
     @Test fun todayIsha() = today("isha")
 
+    /** The reported bug: Maghrib's last warning is still up when Isha comes in. */
+    @Test fun ishaReplacesMaghribOnScreen() {
+        shadowOf(ctx.getSystemService(android.app.KeyguardManager::class.java)).setKeyguardLocked(true)
+        fun alarm(prayer: String) = Intent(ctx, PrayerAlarmActivity::class.java).putExtra("prayer", prayer)
+        val c = Robolectric.buildActivity(PrayerAlarmActivity::class.java, alarm("Maghrib").putExtra(PrayerAlarmActivity.EXTRA_ENDING, true)).setup()
+        settle(); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+        compose.onNodeWithText("Maghrib is ending").assertExists()
+        c.newIntent(alarm("Isha"))
+        settle(); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+        compose.onNodeWithText("Isha is now").assertExists()
+        compose.onNodeWithText("Maghrib is ending").assertDoesNotExist()
+        c.get().window.decorView.captureRoboImage(out("05_isha_after_maghrib"))
+    }
+
     @Test fun prayerAlarm() {
         shadowOf(ctx.getSystemService(android.app.KeyguardManager::class.java)).setKeyguardLocked(true)
         shootActivity("05_prayer_alarm", PrayerAlarmActivity::class.java) { putExtra("prayer", "Asr") }
