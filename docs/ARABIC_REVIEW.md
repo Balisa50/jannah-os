@@ -288,3 +288,14 @@ especially the missed-prayer reasons, which people see at a sensitive moment. Ed
 |  Answered in a row: {0}. |  الاستجابات المتتالية: {0}. | |
 | Keep it strong | أبقِه قويًا | |
 | Don't ease the lock as the habit grows | لا تخفف القفل كلما ترسخت العادة | |
+| Rain is likely around {0}. Leave a little earlier. | يُتوقع المطر قرابة وقت {0}. اخرج أبكر قليلًا. | |
+| You picked up your phone. It's {0}. | أمسكت هاتفك. حان وقت {0}. | |
+| Put it down and go and pray. Tap I'm going to pray to stop these. | ضعه جانبًا واذهب للصلاة. اضغط «سأذهب للصلاة» لإيقاف هذه التنبيهات. | |
+| What SIRAJ has learned | ما تعلّمه سراج | |
+| {0}: {1} min before | {0}: قبل {1} دقيقة | |
+| First reminder | التذكير الأول | |
+| SIRAJ is still learning which time gets you up. It tries 60, 45 and 30 minutes before. | ما زال سراج يتعلم أي وقت يناسبك. يجرّب قبل ٦٠ و٤٥ و٣٠ دقيقة. | |
+| Lock eased for a few days | خُفّف القفل لبضعة أيام | |
+| It looked like the lock was getting too much, so SIRAJ is lighter for 3 days. Keep it strong to stop this. | بدا أن القفل صار ثقيلًا عليك، فخفّفه سراج لثلاثة أيام. اختر «أبقِه قويًا» لإيقاف ذلك. | |
+| Rain warning | تنبيه المطر | |
+| If you plan to pray at the masjid and rain is likely, the reminder says so. Sends your rough area (about 10 km) to Open-Meteo for the forecast. | إن كنت تنوي الصلاة في المسجد ويُتوقع المطر، يخبرك التذكير بذلك. يرسل منطقتك التقريبية (نحو ١٠ كم) إلى Open-Meteo لمعرفة الطقس. | |

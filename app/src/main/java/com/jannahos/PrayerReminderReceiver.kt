@@ -31,10 +31,12 @@ class PrayerReminderReceiver : BroadcastReceiver() {
 
         // Keep the next day's alarms armed as today's alarms are delivered.
         runCatching { PrayerReminderScheduler.scheduleNextDay(context) }
+        runCatching { Weather.refreshIfStale(context) }
 
         val openApp = openIntent(context, MainActivity::class.java, prayer, notificationId, adhanAt, iqamahAt)
         val alarmScreen = openIntent(context, PrayerAlarmActivity::class.java, prayer, notificationId, adhanAt, iqamahAt)
         val going = SalahFlow.responded(context, adhanAt)
+        SalahFlow.rememberIqamah(context, adhanAt, iqamahAt)
 
         when (type) {
             "test" -> {

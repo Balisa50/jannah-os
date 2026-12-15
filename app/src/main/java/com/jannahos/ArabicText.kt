@@ -288,6 +288,17 @@ object ArabicText {
         "Now: {0}" to "الآن: {0}",
         " Answered in a row: {0}." to " الاستجابات المتتالية: {0}.",
         "Keep it strong" to "أبقِه قويًا",
-        "Don't ease the lock as the habit grows" to "لا تخفف القفل كلما ترسخت العادة"
+        "Don't ease the lock as the habit grows" to "لا تخفف القفل كلما ترسخت العادة",
+        "Rain is likely around {0}. Leave a little earlier." to "يُتوقع المطر قرابة وقت {0}. اخرج أبكر قليلًا.",
+        "You picked up your phone. It's {0}." to "أمسكت هاتفك. حان وقت {0}.",
+        "Put it down and go and pray. Tap I'm going to pray to stop these." to "ضعه جانبًا واذهب للصلاة. اضغط «سأذهب للصلاة» لإيقاف هذه التنبيهات.",
+        "What SIRAJ has learned" to "ما تعلّمه سراج",
+        "{0}: {1} min before" to "{0}: قبل {1} دقيقة",
+        "First reminder" to "التذكير الأول",
+        "SIRAJ is still learning which time gets you up. It tries 60, 45 and 30 minutes before." to "ما زال سراج يتعلم أي وقت يناسبك. يجرّب قبل ٦٠ و٤٥ و٣٠ دقيقة.",
+        "Lock eased for a few days" to "خُفّف القفل لبضعة أيام",
+        "It looked like the lock was getting too much, so SIRAJ is lighter for 3 days. Keep it strong to stop this." to "بدا أن القفل صار ثقيلًا عليك، فخفّفه سراج لثلاثة أيام. اختر «أبقِه قويًا» لإيقاف ذلك.",
+        "Rain warning" to "تنبيه المطر",
+        "If you plan to pray at the masjid and rain is likely, the reminder says so. Sends your rough area (about 10 km) to Open-Meteo for the forecast." to "إن كنت تنوي الصلاة في المسجد ويُتوقع المطر، يخبرك التذكير بذلك. يرسل منطقتك التقريبية (نحو ١٠ كم) إلى Open-Meteo لمعرفة الطقس."
     )
 }

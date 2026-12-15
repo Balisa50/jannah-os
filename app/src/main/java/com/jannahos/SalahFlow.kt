@@ -32,7 +32,11 @@ object SalahFlow {
 
     /** "I'm going to pray" for the prayer whose adhan was at [adhanAt]. */
     fun respond(c: Context, adhanAt: Long, now: Long = System.currentTimeMillis()) {
-        if (adhanAt > 0 && !responded(c, adhanAt)) PrayerLog.answered(c)
+        if (adhanAt > 0 && !responded(c, adhanAt)) {
+            PrayerLog.answered(c)
+            val iqamah = PrayerProfile_iqamahFor(c, adhanAt)
+            Learner.reward(c, adhanAt, if (iqamah == null || now <= iqamah + 60_000L) 1.0 else 0.5)
+        }
         val p = prefs(c)
         val e = p.edit().putBoolean("going:$adhanAt", true)
         stale(p.all.keys, now).forEach { e.remove(it) }
@@ -70,4 +74,13 @@ object SalahFlow {
     // Fajr rings loud by default (vibration alone rarely wakes anyone); other alerts are silent.
     fun fajrSound(c: Context) = prefs(c).getBoolean("fajr_sound", true)
     fun setFajrSound(c: Context, v: Boolean) = prefs(c).edit().putBoolean("fajr_sound", v).apply()
+
+    /** Iqamah for the prayer whose adhan was at [adhanAt], if a scheduled alarm recorded it. */
+    @Suppress("FunctionName")
+    private fun PrayerProfile_iqamahFor(c: Context, adhanAt: Long): Long? =
+        prefs(c).getLong("iqamah:$adhanAt", 0L).takeIf { it > 0 }
+
+    fun rememberIqamah(c: Context, adhanAt: Long, iqamahAt: Long) {
+        if (adhanAt > 0 && iqamahAt > adhanAt) prefs(c).edit().putLong("iqamah:$adhanAt", iqamahAt).apply()
+    }
 }

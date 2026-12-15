@@ -84,7 +84,9 @@ object PrayerReminderScheduler {
         // Nudges before the adhan: they say how long is left and never lock. A prayer the
         // person has been missing (for work, forgetting, or often) also gets one at 45 minutes.
         val adapt = PrayerLog.adapt(ctx, prayerKey)
-        val pre = if (adapt.early) listOf(45) + PRE_MINUTES else PRE_MINUTES
+        // The first reminder's time is learned per person (60, 45 or 30 minutes before).
+        val first = Learner.leadFor(ctx, prayerKey, adhanTime)
+        val pre = (listOf(first) + (if (adapt.early && first < 45) listOf(45) else emptyList()) + PRE_MINUTES.drop(1)).distinct().sortedDescending()
         pre.forEachIndexed { i, minutes ->
             val at = adhanTime - minutes * 60_000L
             if (at > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, at, "pre", dateKey, prayerIndex, 10 + i, times)

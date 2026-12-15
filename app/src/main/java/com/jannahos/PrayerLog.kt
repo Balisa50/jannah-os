@@ -63,12 +63,14 @@ object PrayerLog {
     /** The person says why they missed it. Recorded here only; the ladder steps back. */
     fun recordMiss(c: Context, prayer: String, adhanAt: Long, reason: Reason, now: Long = System.currentTimeMillis()) {
         save(c, misses(c) + Miss(prayer, adhanAt, reason), now)
+        Learner.reward(c, adhanAt, 0.0)
         prefs(c).edit().putInt("in_a_row", 0).apply()
         clearPending(c)
     }
 
     /** They had prayed after all (late or without tapping). */
     fun prayedAfterAll(c: Context) {
+        pending(c)?.let { Learner.reward(c, it.adhanAt, 0.5) }
         answered(c)
         clearPending(c)
     }

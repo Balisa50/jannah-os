@@ -253,3 +253,26 @@ fun StrictnessSection() {
         }
     }
 }
+
+/** What SIRAJ has learned (on this phone only), and the optional rain warning. */
+@Composable
+fun LearningSection() {
+    val ctx = LocalContext.current
+    var rain by remember { mutableStateOf(com.jannahos.Weather.enabled(ctx)) }
+    val eased = remember { com.jannahos.Learner.easing(ctx) }
+    val learned = remember {
+        listOf("fajr", "dhuhr", "asr", "maghrib", "isha").mapNotNull { k ->
+            com.jannahos.Learner.bestLead(ctx, k)?.let { tr("{0}: {1} min before", tr(com.jannahos.SalahTracker.label(k)), it) }
+        }
+    }
+    Column {
+        SettingRow(tr("First reminder"),
+            if (learned.isEmpty()) tr("SIRAJ is still learning which time gets you up. It tries 60, 45 and 30 minutes before.")
+            else learned.joinToString("\n")) { }
+        if (eased) SettingRow(tr("Lock eased for a few days"),
+            tr("It looked like the lock was getting too much, so SIRAJ is lighter for 3 days. Keep it strong to stop this.")) { }
+        SettingRow(tr("Rain warning"), tr("If you plan to pray at the masjid and rain is likely, the reminder says so. Sends your rough area (about 10 km) to Open-Meteo for the forecast."), rain) {
+            rain = !rain; com.jannahos.Weather.setEnabled(ctx, rain)
+        }
+    }
+}

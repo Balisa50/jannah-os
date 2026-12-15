@@ -23,7 +23,7 @@ import androidx.core.app.NotificationCompat
  */
 object PrayerNotifications {
 
-    enum class Stage { SOON, ADHAN, REMINDER, IQAMAH, TEST, JUMUAH, LAST_CHANCE, TAHAJJUD, MISSED }
+    enum class Stage { SOON, ADHAN, REMINDER, IQAMAH, TEST, JUMUAH, LAST_CHANCE, TAHAJJUD, MISSED, PICKED_UP }
 
     /** Heads-up channel for adhan, reminders and iqamah. */
     const val ALERT_CHANNEL = "siraj_prayer_alerts_v2"
@@ -81,7 +81,12 @@ object PrayerNotifications {
     ) {
         if (!NotificationAccess.canPost(context)) return
         ensureChannels(context)
-        val plan = if (stage == Stage.SOON || stage == Stage.ADHAN) PrayerPlan.line(prayer, PrayerPlan.place(context, prayer)) else null
+        val place = PrayerPlan.place(context, prayer)
+        val rain = (stage == Stage.SOON || stage == Stage.ADHAN) && place == PrayerPlan.Place.MASJID && adhanAt > 0 && Weather.rainLikely(context, adhanAt)
+        val plan = if (stage == Stage.SOON || stage == Stage.ADHAN)
+            listOfNotNull(PrayerPlan.line(prayer, place), if (rain) tr("Rain is likely around {0}. Leave a little earlier.", prayer) else null)
+                .joinToString("\n").ifBlank { null }
+        else null
         val content = describe(context, prayer, stage, adhanAt, iqamahAt, System.currentTimeMillis())
             .let { c -> if (plan != null) c.copy(body = c.body + "\n" + plan) else c }
             .let { if (note != null) it.copy(body = note) else it }
@@ -125,7 +130,7 @@ object PrayerNotifications {
                     // At adhan and iqamah the prayer screen lights up the phone, even when locked.
                     fullScreen?.let { setFullScreenIntent(it, true) }
                     // Saying you're going stops the nudges for this prayer (nothing is recorded).
-                    if (stage in setOf(Stage.SOON, Stage.ADHAN, Stage.REMINDER, Stage.LAST_CHANCE) && adhanAt > 0 &&
+                    if (stage in setOf(Stage.SOON, Stage.ADHAN, Stage.REMINDER, Stage.LAST_CHANCE, Stage.PICKED_UP) && adhanAt > 0 &&
                         !SalahFlow.responded(context, adhanAt)) {
                         addAction(R.drawable.ic_stat_prayer, tr("I'm going to pray"), PrayerReminderReceiver.goingIntent(context, prayer, adhanAt))
                     }
@@ -238,6 +243,15 @@ object PrayerNotifications {
                 subText = tr("Last chance"),
                 countdownTo = iqamahAt.takeIf { it > now } ?: 0L,
                 timeoutMs = if (iqamahAt > now) iqamahAt - now + 60_000L else fiveMin
+            )
+
+            // For PICKED_UP, [iqamahAt] carries when the prayer window closes.
+            Stage.PICKED_UP -> Content(
+                title = tr("You picked up your phone. It's {0}.", prayer),
+                body = tr("Put it down and go and pray. Tap I'm going to pray to stop these."),
+                subText = tr("Prayer time"),
+                countdownTo = 0L,
+                timeoutMs = 5 * 60_000L
             )
 
             Stage.MISSED -> Content(

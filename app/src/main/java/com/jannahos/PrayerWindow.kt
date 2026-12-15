@@ -46,11 +46,11 @@ object PrayerWindow {
      * they've answered 30 prayers in a row (unless they chose to keep it strict).
      */
     fun effectiveStart(c: Context): Start =
-        if (PrayerLog.level(c) != PrayerLog.Level.STRONG) Start.BEFORE_IQAMAH else start(c)
+        if (PrayerLog.level(c) != PrayerLog.Level.STRONG || Learner.easing(c)) Start.BEFORE_IQAMAH else start(c)
 
     /** Whether apps pause for this prayer: all prayers, or only the hardest one once settled. */
     fun blocksFor(c: Context, prayer: String): Boolean =
-        blockOn(c) && (PrayerLog.level(c) != PrayerLog.Level.SETTLED || PrayerLog.weakPrayer(c) == prayer.lowercase())
+        blockOn(c) && ((PrayerLog.level(c) != PrayerLog.Level.SETTLED && !Learner.easing(c)) || PrayerLog.weakPrayer(c) == prayer.lowercase())
 
     // State
     data class Open(val prayer: String, val adhanAt: Long, val until: Long, val blocks: Boolean = true)
@@ -69,6 +69,7 @@ object PrayerWindow {
         prefs(c).edit().putString("open_prayer", prayer).putLong("open_adhan", adhanAt).putLong("open_until", until)
             .putBoolean("open_blocks", blocksFor(c, prayer)).apply()
         if (silenceOn(c)) Silence.on(c)
+        WindowWatch.start(c)
         scheduleClose(c, until)
     }
 
@@ -76,6 +77,7 @@ object PrayerWindow {
     fun close(c: Context) {
         prefs(c).edit().putLong("open_until", 0L).apply()
         Silence.restore(c)
+        WindowWatch.stop(c)
     }
 
     fun prayed(c: Context) {
@@ -100,6 +102,7 @@ object PrayerWindow {
         val p = prefs(c)
         val used = if (p.getString("em_day", "") == today()) p.getInt("em_used", 0) else 0
         p.edit().putString("em_day", today()).putInt("em_used", used + 1).apply()
+        Learner.noteEmergency(c, used + 1, today())
         close(c)
         return left - 1
     }
