@@ -92,8 +92,7 @@ private fun MasjidPlaces() {
             }
         }
     }
-    Text(message ?: tr("Used only on your way to pray. Never leaves this phone."), style = JannahType.caption,
-        color = if (message != null) JannahColors.OrangeDeep else JannahColors.Faint, modifier = Modifier.padding(start = 16.dp, top = 8.dp))
+    message?.let { Text(it, style = JannahType.caption, color = JannahColors.OrangeDeep, modifier = Modifier.padding(start = 16.dp, top = 8.dp)) }
 
     removing?.let { p ->
         AlertDialog(

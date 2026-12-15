@@ -157,7 +157,6 @@ especially the missed-prayer reasons, which people see at a sensitive moment. Ed
 | I'm at my masjid now | أنا في مسجدي الآن | |
 | Finding you | جارٍ التحديد | |
 | Add | إضافة | |
-| Used only on your way to pray. Never leaves this phone. | يُستخدم في طريقك إلى الصلاة فقط. لا يغادر هذا الهاتف. | |
 | Remove this masjid? | إزالة هذا المسجد؟ | |
 | Cancel | إلغاء | |
 | Adhan | الأذان | |

@@ -213,6 +213,17 @@ class AppScreenshots {
         c.get().window.decorView.captureRoboImage(out("05_isha_after_maghrib"))
     }
 
+    /** Noticed as prayed before the window opens: it must not open later, and another prayer's window is untouched. */
+    @Test fun prayedEarlyNeverSilencesLater() {
+        val now = System.currentTimeMillis()
+        PrayerWindow.prayed(ctx, "Asr", now - 60_000L)
+        PrayerWindow.open(ctx, "Asr", now - 60_000L, now + 600_000L)
+        org.junit.Assert.assertNull(PrayerWindow.current(ctx))
+        PrayerWindow.open(ctx, "Maghrib", now, now + 600_000L)
+        PrayerWindow.prayed(ctx, "Asr", now - 60_000L)
+        org.junit.Assert.assertEquals("Maghrib", PrayerWindow.current(ctx)?.prayer)
+    }
+
     @Test fun prayerAlarm() {
         shadowOf(ctx.getSystemService(android.app.KeyguardManager::class.java)).setKeyguardLocked(true)
         shootActivity("05_prayer_alarm", PrayerAlarmActivity::class.java) { putExtra("prayer", "Asr") }

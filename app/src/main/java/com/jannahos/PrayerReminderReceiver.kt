@@ -92,6 +92,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             }
 
             "iqamah" -> {
+                if (PrayerWindow.hasPrayed(context, adhanAt)) return
                 PrayerVibration.play(context, PrayerVibration.Strength.SHORT)
                 PrayerNotifications.post(
                     context, prayer, PrayerNotifications.Stage.IQAMAH, adhanAt, iqamahAt, alarmScreen,

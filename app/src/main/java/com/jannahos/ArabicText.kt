@@ -158,7 +158,6 @@ object ArabicText {
         "I'm at my masjid now" to "أنا في مسجدي الآن",
         "Finding you" to "جارٍ التحديد",
         "Add" to "إضافة",
-        "Used only on your way to pray. Never leaves this phone." to "يُستخدم في طريقك إلى الصلاة فقط. لا يغادر هذا الهاتف.",
         "Remove this masjid?" to "إزالة هذا المسجد؟",
         "Cancel" to "إلغاء",
         "Adhan" to "الأذان",

@@ -70,7 +70,7 @@ object PrayerWindow {
     fun open(c: Context, prayer: String, adhanAt: Long, iqamahAt: Long) {
         val until = releaseAt(iqamahAt, releaseAfter(c))
         // "I'm going to pray" doesn't skip this: the phone stays quiet while they pray. "I prayed" does.
-        if (until <= System.currentTimeMillis() || prefs(c).getLong("prayed_adhan", -1L) == adhanAt) return
+        if (until <= System.currentTimeMillis() || hasPrayed(c, adhanAt)) return
         prefs(c).edit().putString("open_prayer", prayer).putLong("open_adhan", adhanAt).putLong("open_until", until)
             .putBoolean("open_blocks", blocksFor(c, prayer)).apply()
         if (silenceOn(c)) Silence.on(c)
@@ -94,16 +94,30 @@ object PrayerWindow {
         AppBlocker.refresh()
     }
 
+    fun hasPrayed(c: Context, adhanAt: Long): Boolean = adhanAt > 0 && prefs(c).getLong("prayed_adhan", -1L) == adhanAt
+
+    /** "I prayed", for the open window. */
     fun prayed(c: Context) {
-        current(c)?.let {
-            SalahFlow.respond(c, it.adhanAt)
-            prefs(c).edit().putLong("prayed_adhan", it.adhanAt).apply()
-            PrayerNotifications.clear(c, it.prayer)
-            Reward.give(c, it.adhanAt)
+        current(c)?.let { prayed(c, it.prayer, it.adhanAt) }
+    }
+
+    /**
+     * This prayer is done, whether or not its window is open yet: a window still to come won't
+     * open, its iqamah stays quiet, and nothing keeps watching for it. Another prayer's window is left alone.
+     */
+    fun prayed(c: Context, prayer: String, adhanAt: Long) {
+        if (adhanAt <= 0) return
+        SalahFlow.respond(c, adhanAt)
+        prefs(c).edit().putLong("prayed_adhan", adhanAt).apply()
+        PrayerNotifications.clear(c, prayer)
+        Reward.give(c, adhanAt)
+        if (current(c).let { it == null || it.adhanAt == adhanAt }) {
+            close(c)
+            PrayerSound.stop(c)
+            PrayerVibration.stop(c)
         }
-        close(c)
-        PrayerSound.stop(c)
-        PrayerVibration.stop(c)
+        c.stopService(Intent(c, MasjidWatch::class.java))
+        c.stopService(Intent(c, PocketWatch::class.java))
     }
 
     // Emergency: a few a day, count shown.

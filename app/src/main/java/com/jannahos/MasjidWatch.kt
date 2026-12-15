@@ -83,7 +83,7 @@ class MasjidWatch : Service(), SensorEventListener {
     }
 
     private fun finished() {
-        if (PrayerWindow.current(this)?.adhanAt == adhanAt) PrayerWindow.prayed(this) else Reward.give(this, adhanAt)
+        PrayerWindow.prayed(this, prayer, adhanAt)
         Reward.card(this, tr("{0} at the masjid", prayer), if (walked > 20) tr("{0} steps there", walked) else null)
         stopSelf()
     }
