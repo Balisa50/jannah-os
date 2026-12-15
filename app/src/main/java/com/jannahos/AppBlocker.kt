@@ -43,9 +43,15 @@ class AppBlocker : AccessibilityService() {
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
-    private fun label(s: String, size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
+    private fun font(id: Int, fallback: Typeface) = runCatching { androidx.core.content.res.ResourcesCompat.getFont(this, id) }.getOrNull() ?: fallback
+
+    private fun label(s: String, size: Float, color: Int, bold: Boolean = false, serif: Boolean = false) = TextView(this).apply {
         text = s; setTextColor(color); setTextSize(TypedValue.COMPLEX_UNIT_SP, size); gravity = Gravity.CENTER
-        if (bold) typeface = Typeface.DEFAULT_BOLD
+        typeface = when {
+            serif -> font(R.font.newsreader_medium, Typeface.SERIF)
+            bold -> font(R.font.dm_sans_semibold, Typeface.DEFAULT_BOLD)
+            else -> font(R.font.dm_sans_regular, Typeface.DEFAULT)
+        }
     }
 
     private fun button(s: String, bg: Int, fg: Int, onClick: () -> Unit) = label(s, 17f, fg, bold = true).apply {
@@ -65,7 +71,7 @@ class AppBlocker : AccessibilityService() {
             isClickable = true
         }
         val name = open.prayer.ifBlank { "Salah" }
-        root.addView(label("It's time for $name", 30f, ink, bold = true))
+        root.addView(label("It's time for $name", 32f, ink, serif = true))
         root.addView(label("This app is paused for prayer.", 18f, muted).apply { setPadding(0, dp(10f), 0, dp(24f)) })
         root.addView(label("Opens again in", 14f, muted))
         root.addView(Chronometer(this).apply {
