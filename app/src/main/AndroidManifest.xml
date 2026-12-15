@@ -11,8 +11,17 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- At adhan the prayer screen lights up the phone over the lock screen, like an alarm. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-    <!-- Salah lock: a full-screen cover over other apps during the prayer window. -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Prayer window: Do Not Disturb (user grants policy access) and battery-saver exemption. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- App blocker: list the launchable apps to offer in "leave open" (no full package query). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
@@ -42,22 +51,25 @@
             android:launchMode="singleInstance"
             android:theme="@android:style/Theme.Material.NoActionBar" />
 
+
         <service
-            android:name=".SalahLockService"
+            android:name=".PrayerSoundService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Covers the screen during the user's chosen prayer window so other apps can't be used" />
+                android:value="Plays the prayer alert ring and the soft chime before iqamah, which the user chose" />
         </service>
 
         <service
-            android:name=".FajrSoundService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Plays the user's alarm tone at Fajr when they have chosen a sound to wake them" />
+            android:name=".AppBlocker"
+            android:label="SIRAJ prayer blocker"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/app_blocker" />
         </service>
 
         <receiver android:name=".StopVibrationReceiver" android:exported="false" />

@@ -148,43 +148,15 @@ private fun SettingsScreen(onBack: () -> Unit) {
                 }
             )
         }
-        var fajrSound by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(SalahFlow.fajrSound(ctx)) }
-        ListRow("Fajr wakes me with sound", "Fajr rings loud with your alarm tone until you get up. Other prayers only vibrate.", fajrSound) {
-            fajrSound = !fajrSound
-            SalahFlow.setFajrSound(ctx, fajrSound)
-        }
-        // Salah lock: every app is covered from just before iqamah, for the chosen minutes.
-        var lockOn by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(SalahLock.enabled(ctx)) }
-        var lockMinutes by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(SalahLock.minutes(ctx)) }
-        var pickingMinutes by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-        ListRow("Lock my phone at salah", "From 2 minutes before iqamah, every app is covered for $lockMinutes minutes. Hold 5 seconds for an emergency.", lockOn) {
-            lockOn = !lockOn
-            SalahLock.setEnabled(ctx, lockOn)
-            // The cover needs "Display over other apps"; ask for it when switching on.
-            if (lockOn && !SalahLock.canCover(ctx)) ctx.startActivity(SalahLock.overlaySettings(ctx))
-        }
-        if (lockOn) {
-            ListRow("Lock length", "$lockMinutes minutes from just before iqamah") { pickingMinutes = true }
-            ListRow("Try the lock for 1 minute", "See what it looks like") {
-                SalahLock.start(ctx, "Test", System.currentTimeMillis() + 60_000L)
-            }
-        }
-        if (pickingMinutes) {
-            androidx.compose.material3.AlertDialog(
-                onDismissRequest = { pickingMinutes = false },
-                title = { Text("Lock length") },
-                text = {
-                    Column {
-                        SalahLock.DURATIONS.forEach { m ->
-                            Text("$m minutes", style = com.jannahos.ui.theme.JannahType.body,
-                                color = if (m == lockMinutes) com.jannahos.ui.theme.JannahColors.Orange else com.jannahos.ui.theme.JannahColors.Ink,
-                                modifier = Modifier.fillMaxWidth().clickable { lockMinutes = m; SalahLock.setMinutes(ctx, m); pickingMinutes = false }.padding(vertical = 12.dp))
-                        }
-                    }
-                },
-                confirmButton = { androidx.compose.material3.TextButton(onClick = { pickingMinutes = false }) { Text("Close") } }
-            )
-        }
+        Divider()
+        com.jannahos.ui.kit.SectionLabel("Sound")
+        com.jannahos.ui.screens.SoundSection()
+        com.jannahos.ui.kit.SectionLabel("During prayer")
+        com.jannahos.ui.screens.PrayerWindowSection()
+        com.jannahos.ui.kit.SectionLabel("Tahajjud")
+        com.jannahos.ui.screens.TahajjudSection()
+        com.jannahos.ui.kit.SectionLabel("Check everything works")
+        com.jannahos.ui.screens.HealthSection()
         // Android 14+ may need this switched on for the prayer screen to appear when locked.
         if (android.os.Build.VERSION.SDK_INT >= 34) {
             val nm = ctx.getSystemService(android.app.NotificationManager::class.java)

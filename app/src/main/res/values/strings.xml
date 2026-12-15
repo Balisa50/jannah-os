@@ -14,4 +14,5 @@
     <string name="widget_back">I’m back</string>
     <string name="widget_set_city">Open SIRAJ to set your city</string>
     <string name="widget_description">The current prayer, time to the next, and Pray now</string>
+    <string name="app_blocker_description">During each prayer window, SIRAJ pauses the apps you chose so you can pray. Calls, the keyboard and your home screen always work. SIRAJ does not read what is on your screen or record which apps you open.</string>
 </resources>

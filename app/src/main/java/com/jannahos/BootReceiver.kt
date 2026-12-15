@@ -14,7 +14,10 @@ class BootReceiver : BroadcastReceiver() {
             Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_DATE_CHANGED,
             AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED ->
-                ScheduleRestorer.restore(context.applicationContext)
+                {
+                    ScheduleRestorer.restore(context.applicationContext)
+                    runCatching { HealthCheck.afterBoot(context.applicationContext) }
+                }
             else -> return
         }
     }

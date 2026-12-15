@@ -118,7 +118,7 @@ class PrayerAlarmActivity : ComponentActivity() {
     private fun stopVibration() {
         vibrator?.cancel()
         PrayerVibration.stop(this)
-        FajrSound.stop(this)
+        PrayerSound.stop(this)
         // Clear the notification when the alarm is dismissed
         val notificationId = intent.getIntExtra("notification_id", -1)
         if (notificationId >= 0) {

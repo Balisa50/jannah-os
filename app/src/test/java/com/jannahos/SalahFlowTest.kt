@@ -32,10 +32,27 @@ class SalahFlowTest {
     }
 
     @Test
-    fun nudgesComeEveryFiveMinutesUntilIqamah() {
-        assertEquals(listOf(5, 10, 15), PrayerReminderScheduler.reminderMinutes(20))
-        assertEquals(listOf(5), PrayerReminderScheduler.reminderMinutes(8))
-        assertEquals(emptyList<Int>(), PrayerReminderScheduler.reminderMinutes(5))
+    fun tahajjudRingsBeforeFajrOrAtTheLastThird() {
+        val maghrib = 1080 * m; val fajr = (300 + 1440) * m
+        assertEquals(fajr - 60 * m, SalahFlow.tahajjudAt(maghrib, fajr, 60))
+        // Night of 11 hours: the last third starts 3 h 40 min before Fajr.
+        assertEquals(fajr - (fajr - maghrib) / 3, SalahFlow.tahajjudAt(maghrib, fajr, 0))
+    }
+
+    @Test
+    fun windowReleasesAtIqamahPlusTheChosenMinutes() {
+        assertEquals(1000 * m, PrayerWindow.releaseAt(1000 * m, 0))
+        assertEquals(1015 * m, PrayerWindow.releaseAt(1000 * m, 15))
+    }
+
+    @Test
+    fun theChimeIsASoftDecayingNote() {
+        val pcm = PrayerSound.chime(880.0)
+        assertEquals((22_050 * 0.9).toInt(), pcm.size)
+        val early = pcm.take(4000).maxOf { kotlin.math.abs(it.toInt()) }
+        val late = pcm.takeLast(2000).maxOf { kotlin.math.abs(it.toInt()) }
+        assert(early < Short.MAX_VALUE * 0.5) { "too loud: $early" }
+        assert(late < early / 5) { "doesn't fade: $late vs $early" }
     }
 
     @Test

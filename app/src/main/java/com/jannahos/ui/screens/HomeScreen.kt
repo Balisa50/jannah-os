@@ -181,6 +181,20 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                 return@Column
             }
 
+            // If something could stop the alerts, say so here; one tap goes to the fix.
+            val problems = remember(refresh) { com.jannahos.HealthCheck.problems(ctx) }
+            if (problems > 0) {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(JannahColors.OrangeSoft)
+                        .clickable(onClick = onOpenSettings).padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(if (problems == 1) "1 setting could stop your prayer alerts" else "$problems settings could stop your prayer alerts",
+                        style = JannahType.body, color = JannahColors.Ink, modifier = Modifier.weight(1f))
+                    Text("Fix", style = JannahType.button, color = JannahColors.Orange)
+                }
+            }
+
             // The one thing that matters: the next prayer and how long until it.
             TodayCard {
                 Text(

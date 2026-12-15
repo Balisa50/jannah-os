@@ -23,7 +23,7 @@ import androidx.core.app.NotificationCompat
  */
 object PrayerNotifications {
 
-    enum class Stage { SOON, ADHAN, REMINDER, IQAMAH, TEST, JUMUAH, LAST_CHANCE }
+    enum class Stage { SOON, ADHAN, REMINDER, IQAMAH, TEST, JUMUAH, LAST_CHANCE, TAHAJJUD }
 
     /** Heads-up channel for adhan, reminders and iqamah. */
     const val ALERT_CHANNEL = "siraj_prayer_alerts_v2"
@@ -236,6 +236,14 @@ object PrayerNotifications {
                 subText = "Last chance",
                 countdownTo = iqamahAt.takeIf { it > now } ?: 0L,
                 timeoutMs = if (iqamahAt > now) iqamahAt - now + 60_000L else fiveMin
+            )
+
+            Stage.TAHAJJUD -> Content(
+                title = "Tahajjud",
+                body = "The last part of the night. Get up for a few rak'ahs before Fajr.",
+                subText = "Night prayer",
+                countdownTo = 0L,
+                timeoutMs = 30 * 60_000L
             )
 
             Stage.JUMUAH -> Content(

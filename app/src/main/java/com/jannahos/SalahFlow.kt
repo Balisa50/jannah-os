@@ -44,6 +44,28 @@ object SalahFlow {
     fun stale(keys: Collection<String>, now: Long): List<String> =
         keys.filter { k -> k.substringAfter("going:", "").toLongOrNull()?.let { now - it > KEEP_MS } ?: false }
 
+    // Sound: every adhan rings (the phone's ringtone, as an alarm); early reminders ring briefly.
+    fun alertSound(c: Context) = prefs(c).getBoolean("alert_sound", true)
+    fun setAlertSound(c: Context, v: Boolean) = prefs(c).edit().putBoolean("alert_sound", v).apply()
+    fun reminderSound(c: Context) = prefs(c).getBoolean("reminder_sound", true)
+    fun setReminderSound(c: Context, v: Boolean) = prefs(c).edit().putBoolean("reminder_sound", v).apply()
+    /** Soft chime through the last N minutes before iqamah (0 = off). */
+    fun dingMinutes(c: Context) = prefs(c).getInt("ding_minutes", 5)
+    fun setDingMinutes(c: Context, v: Int) = prefs(c).edit().putInt("ding_minutes", v).apply()
+    fun dingTone(c: Context) = prefs(c).getInt("ding_tone", 0)
+    fun setDingTone(c: Context, v: Int) = prefs(c).edit().putInt("ding_tone", v).apply()
+
+    // Tahajjud: off by default; minutes before Fajr, or 0 for the start of the last third of the night.
+    fun tahajjudOn(c: Context) = prefs(c).getBoolean("tahajjud", false)
+    fun setTahajjudOn(c: Context, v: Boolean) = prefs(c).edit().putBoolean("tahajjud", v).apply()
+    fun tahajjudBeforeFajr(c: Context) = prefs(c).getInt("tahajjud_before", 60)
+    fun setTahajjudBeforeFajr(c: Context, v: Int) = prefs(c).edit().putInt("tahajjud_before", v).apply()
+    val TAHAJJUD_CHOICES = listOf(30, 45, 60, 90, 0)
+
+    /** Pure: when Tahajjud should ring: N minutes before Fajr, or (N = 0) the last third of the night after Maghrib. */
+    fun tahajjudAt(previousMaghrib: Long, fajr: Long, beforeFajrMinutes: Int): Long =
+        if (beforeFajrMinutes > 0) fajr - beforeFajrMinutes * 60_000L else fajr - (fajr - previousMaghrib) / 3
+
     // Fajr rings loud by default (vibration alone rarely wakes anyone); other alerts are silent.
     fun fajrSound(c: Context) = prefs(c).getBoolean("fajr_sound", true)
     fun setFajrSound(c: Context, v: Boolean) = prefs(c).edit().putBoolean("fajr_sound", v).apply()

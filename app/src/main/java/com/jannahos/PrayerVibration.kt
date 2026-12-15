@@ -24,7 +24,8 @@ object PrayerVibration {
     }
 
     /** The approach (15 min before) and the adhan get the full pattern; reminders a short one. */
-    enum class Strength { FULL, SHORT }
+    /** ALERT: the adhan, ~45 s of call-like pulses. FULL: early reminders, ~10 s. SHORT: a quick burst. */
+    enum class Strength { ALERT, FULL, SHORT }
 
     data class Pattern(val timings: LongArray, val amplitudes: IntArray) {
         val totalMs: Long get() = timings.sum()
@@ -51,9 +52,17 @@ object PrayerVibration {
     fun patternFor(style: Style, strength: Strength): Pattern = when (style) {
         Style.OFF -> Pattern(LongArray(0), IntArray(0))
         Style.GENTLE -> pattern(400L to 120)
-        Style.HEAVY_TEXT -> if (strength == Strength.FULL) rings(2, 1_000L, *heavyBurst) else pattern(*heavyBurst)
-        // An incoming call: one-second buzzes with short pauses, six rings.
-        Style.CALL -> if (strength == Strength.FULL) rings(6, 800L, 1_000L to MAX) else pattern(*heavyBurst)
+        Style.HEAVY_TEXT -> when (strength) {
+            Strength.ALERT -> rings(14, 1_500L, *heavyBurst)
+            Strength.FULL -> rings(2, 1_000L, *heavyBurst)
+            Strength.SHORT -> pattern(*heavyBurst)
+        }
+        // An incoming call: one-second buzzes with short pauses.
+        Style.CALL -> when (strength) {
+            Strength.ALERT -> rings(25, 800L, 1_000L to MAX)
+            Strength.FULL -> rings(6, 800L, 1_000L to MAX)
+            Strength.SHORT -> pattern(*heavyBurst)
+        }
     }
 
     private const val PREFS = "siraj_alert_style"
