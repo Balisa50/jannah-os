@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -106,7 +107,9 @@ fun LinkRow(title: String, value: String? = null, icon: ImageVector? = null, val
     RowBody(title, Modifier.clickable(role = Role.Button, onClick = onClick), icon) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (value != null) Text(value, style = JannahType.bodySmall, color = valueColor, textAlign = TextAlign.End, maxLines = 2,
-                modifier = Modifier.padding(end = if (chevron) 4.dp else 0.dp))
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                // A long value (a ringtone's name) never squeezes the title out of its row.
+                modifier = Modifier.padding(end = if (chevron) 4.dp else 0.dp).widthIn(max = 160.dp))
             if (chevron) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = JannahColors.Faint, modifier = Modifier.size(22.dp))
         }
     }

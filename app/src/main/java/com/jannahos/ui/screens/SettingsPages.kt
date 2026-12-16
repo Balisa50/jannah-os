@@ -156,12 +156,13 @@ fun AlertsPage(nav: Nav) {
     var seconds by remember { mutableIntStateOf(PrayerVibration.seconds(ctx)) }
     var pickSeconds by remember { mutableStateOf(false) }
     var rings by remember { mutableStateOf(SalahTracker.ALL.filter { PrayerSound.rings(ctx, it) }.toSet()) }
-    var tone by remember { mutableStateOf(PrayerSound.ringtoneName(ctx)) }
+    var tones by remember { mutableIntStateOf(0) }
+    val tone by produceState("", tones) { value = withContext(Dispatchers.IO) { PrayerSound.ringtoneName(ctx) } }
     var chime by remember { mutableStateOf(PrayerSound.chimeOn(ctx)) }
     val pickTone = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         @Suppress("DEPRECATION")
         val uri = r.data?.getParcelableExtra<android.net.Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
-        if (uri != null) { PrayerSound.setRingtone(ctx, uri); tone = PrayerSound.ringtoneName(ctx) }
+        if (uri != null) { PrayerSound.setRingtone(ctx, uri); tones++ }
     }
     var walk by remember { mutableStateOf(SalahFlow.fajrWalk(ctx)) }
     var tahajjud by remember { mutableStateOf(SalahFlow.tahajjudOn(ctx)) }

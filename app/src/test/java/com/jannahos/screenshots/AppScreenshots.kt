@@ -245,12 +245,10 @@ class AppScreenshots {
     @Config(qualifiers = SMALL) @Test fun smallMasjid() = page("08_small_masjid", "My masjid")
     @Config(qualifiers = SMALL) @Test fun smallPlan() = page("08_small_plan", "Where I pray")
 
-    /** The lower half of the alerts page: ringtones and the chime. */
-    @Test fun alertsLower() {
-        page("04_settings_alerts_lower", "Alerts")
-        compose.onNodeWithText("Send a test alert").performScrollTo()
+    /** The whole alerts page at once, on a very tall screen. */
+    @Config(qualifiers = "w411dp-h1500dp-xhdpi") @Test fun alertsWhole() {
+        page("04_settings_alerts_whole", "Alerts")
         compose.onNodeWithText("Chime").assertExists()
-        capture("04_settings_alerts_lower")
     }
 
     @Test fun prayerAlarm() {
