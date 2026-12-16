@@ -45,16 +45,6 @@ class SalahFlowTest {
         assertEquals(1015 * m, PrayerWindow.releaseAt(1000 * m, 15))
     }
 
-    /** Classes and meetings: the only ring in the app is the Fajr and Tahajjud wake-up. */
-    @Test
-    fun nothingButTheWakeUpEverRings() {
-        val receiver = java.io.File("src/main/java/com/jannahos/PrayerReminderReceiver.kt").readText()
-        val rings = receiver.lines().filter { "PrayerSound.wake" in it }
-        assertEquals(2, rings.size)
-        assert(rings.all { "SalahFlow.fajrSound(context)" in it })
-        assert(rings.any { "fajr &&" in it })
-    }
-
     @Test
     fun masjidCodeRoundTrips() {
         val t = MasjidCode.Timetable(

@@ -86,7 +86,7 @@ object SalahFlow {
     fun fajrWalk(c: Context) = prefs(c).getBoolean("fajr_walk", true)
     fun setFajrWalk(c: Context, v: Boolean) = prefs(c).edit().putBoolean("fajr_walk", v).apply()
 
-    // Fajr and Tahajjud ring by default (vibration alone rarely wakes anyone); nothing else ever does.
+    // Fajr and Tahajjud ring by default (vibration alone rarely wakes anyone); other prayers only if switched on, see PrayerSound.
     fun fajrSound(c: Context) = prefs(c).getBoolean("fajr_sound", true)
     fun setFajrSound(c: Context, v: Boolean) = prefs(c).edit().putBoolean("fajr_sound", v).apply()
 

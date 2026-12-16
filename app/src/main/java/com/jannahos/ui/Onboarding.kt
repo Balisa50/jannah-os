@@ -123,7 +123,5 @@ private fun Welcome() {
         Text("سِرَاج", fontFamily = Amiri, fontSize = 84.sp, lineHeight = 120.sp, color = JannahColors.Orange)
         Spacer(Modifier.height(16.dp))
         Text(tr("Every prayer, on time."), style = JannahType.display, color = JannahColors.Ink)
-        Spacer(Modifier.height(36.dp))
-        LanguagePicker()
     }
 }

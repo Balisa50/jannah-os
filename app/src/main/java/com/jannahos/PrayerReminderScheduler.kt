@@ -31,7 +31,7 @@ object PrayerReminderScheduler {
     }
 
     /** Every alarm slot a prayer can use; cancelled before each re-arm so nothing switched off still fires. */
-    internal val SLOTS: List<Int> = listOf(0, 1) + (10..13) + (20..31) + listOf(90) + (94..99)
+    internal val SLOTS: List<Int> = listOf(0, 1) + (10..13) + (20..31) + listOf(90) + (93..99)
 
     private fun cancelDate(ctx: Context, dateKey: Int) {
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -146,6 +146,10 @@ object PrayerReminderScheduler {
         val lockAt = iqamahTime - LOCK_LEAD_MINUTES * 60_000L
         if (lockAt > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, lockAt, "lock", dateKey, prayerIndex, 98, times, windowEnd ?: 0L)
 
+        PrayerSound.chimeAt(adhanTime, iqamahTime)?.let { at ->
+            if (at > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, at, "chime", dateKey, prayerIndex, 93, times, windowEnd ?: 0L)
+        }
+
         if (iqamahTime > System.currentTimeMillis()) setAlarm(ctx, alarmManager, prayerName, iqamahTime, "iqamah", dateKey, prayerIndex, 99, times, windowEnd ?: 0L)
 
         // If you never said you were going: a last warning before the time runs out,
@@ -188,19 +192,21 @@ object PrayerReminderScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (alarmManager.canScheduleExactAlarms()) {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pendingIntent)
-            } else {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pendingIntent)
-            }
-        } else {
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pendingIntent)
+        val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+        when {
+            !exact -> alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pendingIntent)
+            // A real alarm clock to Android: no battery saver or app standby may hold it back.
+            type in CLOCK_TYPES -> alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(time, PendingIntent.getActivity(
+                ctx, 7300, Intent(ctx, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)), pendingIntent)
+            else -> alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, pendingIntent)
         }
     }
 
     val PRE_MINUTES = listOf(30, 10, 5)
     const val LOCK_LEAD_MINUTES = 5
+
+    /** The alerts that must never be late. */
+    private val CLOCK_TYPES = setOf("adhan", "chime", "iqamah", "lastchance", "tahajjud")
 
 
     /** Compact per-day key: last digit of the year plus day-of-year (0..9366). */

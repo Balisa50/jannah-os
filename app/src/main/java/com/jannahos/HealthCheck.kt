@@ -38,6 +38,8 @@ object HealthCheck {
         list += Item(tr("Battery"), tr("Battery saver can stop alerts"),
             pm?.isIgnoringBatteryOptimizations(c.packageName) == true,
             Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app(c)))
+        if (PrayerVibration.style(c) != PrayerVibration.Style.OFF) list += Item(tr("Vibration"), tr("Vibration is off on this phone"),
+            !vibrationOff(c), Intent(android.provider.Settings.ACTION_SOUND_SETTINGS))
         if (PrayerWindow.silenceOn(c)) list += Item(tr("Silence during prayer"), tr("Silence isn't allowed yet"),
             PrayerWindow.Silence.allowed(c), Intent(android.provider.Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
         if (Masjid.places(c).isNotEmpty()) list += Item(tr("Location"), tr("SIRAJ can't see you reach the masjid"),
@@ -45,6 +47,11 @@ object HealthCheck {
         if (PrayerWindow.blockOn(c)) list += Item(tr("App blocking"), tr("App blocking isn't allowed yet"),
             AppBlocker.enabled(c), blockerSettings(c))
         return list
+    }
+
+    /** The phone's own vibration switch, or its alarm vibration strength, turned right down. */
+    private fun vibrationOff(c: Context): Boolean = listOf("vibrate_on", "alarm_vibration_intensity").any {
+        runCatching { android.provider.Settings.System.getInt(c.contentResolver, it, -1) }.getOrDefault(-1) == 0
     }
 
     /** Android's accessibility list, scrolled to SIRAJ where the phone supports it. */

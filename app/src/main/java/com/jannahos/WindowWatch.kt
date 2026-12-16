@@ -54,7 +54,7 @@ class WindowWatch : Service() {
         val now = System.currentTimeMillis()
         if (now - p.getLong("last", 0L) < 3 * 60_000L) return
         p.edit().putLong("last", now).apply()
-        PrayerVibration.play(this, PrayerVibration.Strength.SHORT)
+        PrayerVibration.play(this, 0L)
         PrayerNotifications.post(this, open.prayer, PrayerNotifications.Stage.PICKED_UP, open.adhanAt, open.until,
             android.app.PendingIntent.getActivity(this, ID, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT))

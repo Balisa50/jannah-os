@@ -161,9 +161,26 @@ object PrayerWindow {
             if (!nm.isNotificationPolicyAccessGranted) return
             val p = prefs(c)
             if (!p.contains("dnd_before")) p.edit().putInt("dnd_before", nm.currentInterruptionFilter).apply()
+            allowAlarms(nm, p)
             // Priority only: calls from starred contacts and alarms (SIRAJ's alerts) still come through.
             runCatching { nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY) }
         }
+
+        /** If the person's Do Not Disturb also mutes alarms, SIRAJ's own alerts would go quiet with it. */
+        private fun allowAlarms(nm: NotificationManager, p: android.content.SharedPreferences) {
+            if (Build.VERSION.SDK_INT < 28) return
+            runCatching {
+                val alarms = NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS
+                val before = nm.notificationPolicy.priorityCategories
+                if (before and alarms != 0) return
+                if (!p.contains("dnd_categories")) p.edit().putInt("dnd_categories", before).apply()
+                nm.notificationPolicy = withCategories(nm.notificationPolicy, before or alarms)
+            }
+        }
+
+        private fun withCategories(o: NotificationManager.Policy, categories: Int): NotificationManager.Policy =
+            if (Build.VERSION.SDK_INT >= 30) NotificationManager.Policy(categories, o.priorityCallSenders, o.priorityMessageSenders, o.suppressedVisualEffects, o.priorityConversationSenders)
+            else NotificationManager.Policy(categories, o.priorityCallSenders, o.priorityMessageSenders, o.suppressedVisualEffects)
 
         fun restore(c: Context) {
             val nm = c.getSystemService(NotificationManager::class.java) ?: return
@@ -173,7 +190,10 @@ object PrayerWindow {
             // Android 15+ keeps our silence as a rule of our own: "all" removes it and leaves the person's mode alone.
             val target = if (Build.VERSION.SDK_INT >= 35) NotificationManager.INTERRUPTION_FILTER_ALL else before
             if (nm.isNotificationPolicyAccessGranted) runCatching { nm.setInterruptionFilter(target) }
-            p.edit().remove("dnd_before").apply()
+            if (p.contains("dnd_categories") && nm.isNotificationPolicyAccessGranted) runCatching {
+                nm.notificationPolicy = withCategories(nm.notificationPolicy, p.getInt("dnd_categories", 0))
+            }
+            p.edit().remove("dnd_before").remove("dnd_categories").apply()
         }
     }
 }

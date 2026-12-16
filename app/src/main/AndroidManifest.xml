@@ -7,7 +7,9 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Prayer alerts are alarms. Android 13+ grants the second one by itself; before that the person may have to allow the first. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- At adhan the prayer screen lights up the phone over the lock screen, like an alarm. -->
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
@@ -78,7 +80,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Rings the Fajr or Tahajjud wake-up alarm the user switched on" />
+                android:value="Keeps a prayer alert vibrating, ringing or chiming for the length the user chose" />
         </service>
 
         <service

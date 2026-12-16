@@ -62,7 +62,6 @@ import com.jannahos.CityStore
 import com.jannahos.Fmt
 import com.jannahos.HealthCheck
 import com.jannahos.HijriDate
-import com.jannahos.Lang
 import com.jannahos.PrayerLog
 import com.jannahos.PrayerWindow
 import com.jannahos.Reward
@@ -156,8 +155,8 @@ fun HomeScreen(go: (Route) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Kit.Gutter)) {
         Row(Modifier.fillMaxWidth().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(remember(day, Lang.current) { Fmt.day(now.value) }, style = JannahType.bodySmall, color = JannahColors.Ink)
-                Text(remember(day, Lang.current) { runCatching { HijriDate.today() }.getOrDefault("") }, style = JannahType.caption, color = JannahColors.Muted)
+                Text(remember(day) { Fmt.day(now.value) }, style = JannahType.bodySmall, color = JannahColors.Ink)
+                Text(remember(day) { runCatching { HijriDate.today() }.getOrDefault("") }, style = JannahType.caption, color = JannahColors.Muted)
             }
             IconButton(onClick = { go(Route.SETTINGS) }) {
                 Icon(Icons.Default.Settings, contentDescription = tr("Settings"), tint = JannahColors.Muted)
@@ -182,7 +181,7 @@ fun HomeScreen(go: (Route) -> Unit) {
             PrimaryButton(tr("I prayed"), Modifier.padding(bottom = 14.dp)) { PrayerWindow.prayed(ctx); fixed++ }
         }
         Gift(resumes + fixed)
-        Problems(remember(resumes, fixed, Lang.current) { HealthCheck.items(ctx).filter { !it.ok } }, go) { fixed++ }
+        Problems(remember(resumes, fixed) { HealthCheck.items(ctx).filter { !it.ok } }, go) { fixed++ }
 
         Card(padding = 8.dp) {
             prayerOrder.forEach { key ->
@@ -214,8 +213,7 @@ private fun NextPrayer(head: Head, now: State<Long>) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (head.iqamah) tr("{0} iqamah", SalahTracker.label(head.key)) else tr(SalahTracker.label(head.key)),
                 style = JannahType.title, color = JannahColors.Ink, modifier = Modifier.weight(1f))
-            // In Arabic the title already says it.
-            if (!Lang.rtl) Text(PrayerTone.arabicName[PrayerTone.of(head.key)].orEmpty(), fontFamily = AmiriQuran, fontSize = 24.sp, color = JannahColors.Orange)
+            Text(PrayerTone.arabicName[PrayerTone.of(head.key)].orEmpty(), fontFamily = AmiriQuran, fontSize = 24.sp, color = JannahColors.Orange)
         }
         Countdown(head, now)
         if (head.target != null) {
@@ -262,10 +260,8 @@ private fun Gift(refresh: Int) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 Text(verse.arabic, fontFamily = AmiriQuran, fontSize = 22.sp, lineHeight = 44.sp, color = JannahColors.Ink, modifier = Modifier.fillMaxWidth())
             }
-            if (!Lang.rtl) {
-                Spacer(Modifier.height(10.dp))
-                Text(verse.english, style = JannahType.bodySmall, color = JannahColors.Body)
-            }
+            Spacer(Modifier.height(10.dp))
+            Text(verse.english, style = JannahType.bodySmall, color = JannahColors.Body)
             Spacer(Modifier.height(10.dp))
             Text(tr("Quran {0}", "${verse.surah}:${verse.ayah}"), style = JannahType.caption, color = JannahColors.Muted)
         }

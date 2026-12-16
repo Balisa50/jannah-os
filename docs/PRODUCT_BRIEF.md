@@ -12,7 +12,7 @@ sensors, and learns the person so its lock fades as the habit forms.
 5. Personal prayer data and reasons for missed prayers stay on the phone.
 6. Never shame the person.
 7. Android first; must work on cheap, older phones.
-8. Arabic and English from launch, right-to-left layout.
+8. English only (Arabic was built, then removed at the owner's request, Dec 2026).
 
 ## Stage 1: reliable core (build first)
 - Prayer times with local mosque adjustment (done).
@@ -28,7 +28,7 @@ sensors, and learns the person so its lock fades as the habit forms.
   every lock state, including Fajr.
 - Fajr wake-up alarm (walk to stop); Tahajjud settings.
 - Self-healing health check with a test alarm; re-prompt after system updates.
-- New font system and type scale (clean warm sans + elegant serif), Arabic counterpart.
+- New font system and type scale (clean warm sans + elegant serif).
 - Done when: on a cheap phone, silent and DND, the alert wakes the person five days in a row;
   lock and silence start/end on time with no manual step; setup under three minutes.
 
@@ -36,7 +36,6 @@ sensors, and learns the person so its lock fades as the habit forms.
 - Lost-time screen after a missed prayer: time passed, compulsory tap-only reason
   (asleep, work/study, travelling, family/home, unwell/exhausted, forgot, chose not to pray),
   "I prayed" always on it, gentle tone, reasons stay on the phone.
-- Arabic and English chosen at setup and in settings (fluent translation, not machine).
 - If-then plan at setup, weak-prayer detection, rule-based strictness ladder.
 
 ## Stage 3: learning

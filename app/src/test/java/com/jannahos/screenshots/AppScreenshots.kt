@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -22,7 +25,6 @@ import com.jannahos.CityStore
 import com.jannahos.PrayerAlarmActivity
 import com.jannahos.SalahScheduler
 import com.jannahos.Settings
-import com.jannahos.Lang
 import com.jannahos.LostTimeActivity
 import com.jannahos.PrayerLog
 import com.jannahos.PrayerWindow
@@ -78,7 +80,6 @@ class AppScreenshots {
     @After
     fun reset() {
         SirajClock.override = null
-        Lang.set(ctx, Lang.Language.EN)
     }
 
     private fun settle(ms: Long = 1_500) {
@@ -92,12 +93,27 @@ class AppScreenshots {
             JannahTheme { Box(Modifier.fillMaxSize().background(JannahColors.Cream)) { content() } }
         }
         settle()
+        noTouchingLines()
         compose.onRoot().captureRoboImage(out(name))
     }
 
     private fun capture(name: String) {
         settle(800)
+        noTouchingLines()
         compose.onRoot().captureRoboImage(out(name))
+    }
+
+    /** Wrapped text on every page: each line must have at least its own letter height to itself. */
+    private fun noTouchingLines() {
+        compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes().forEach { node ->
+            val found = mutableListOf<TextLayoutResult>()
+            node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(found)
+            found.forEach { r ->
+                val letters = with(r.layoutInput.density) { r.layoutInput.style.fontSize.toPx() }
+                for (l in 1 until r.lineCount) org.junit.Assert.assertTrue("lines touch in: ${r.layoutInput.text}",
+                    r.getLineBaseline(l) - r.getLineBaseline(l - 1) >= letters * 1.1f)
+            }
+        }
     }
 
     private fun clickText(text: String) {
@@ -161,16 +177,6 @@ class AppScreenshots {
         clickText("Save")
     }
 
-    /** Tapping a language changes the page in place, right to left, and back again. */
-    @Test fun languageSwitch() {
-        page("06_arabic_settings")
-        clickText("العربية"); settle(1_000)
-        compose.onNodeWithText("الإعدادات").assertExists()
-        capture("06_arabic_settings")
-        clickText("English"); settle(1_000)
-        compose.onNodeWithText("Alert check").assertExists()
-    }
-
     /** A window is open and a verse is waiting: "I prayed" ends the window from Today. */
     @Test fun todayDuringPrayer() {
         val now = System.currentTimeMillis()
@@ -179,12 +185,6 @@ class AppScreenshots {
         shoot("03_today_window_and_verse") { HomeScreen(go = {}) }
         clickText("I prayed"); settle(1_000)
         org.junit.Assert.assertNull(PrayerWindow.current(ctx))
-    }
-
-    @Test fun arabicToday() {
-        Lang.set(ctx, Lang.Language.AR)
-        atPrayer("asr")
-        shoot("06_arabic_today") { HomeScreen(go = {}) }
     }
 
     @Test fun lostTime() {
@@ -224,8 +224,41 @@ class AppScreenshots {
         org.junit.Assert.assertEquals("Maghrib", PrayerWindow.current(ctx)?.prayer)
     }
 
+    private fun ending(name: String) {
+        shadowOf(ctx.getSystemService(android.app.KeyguardManager::class.java)).setKeyguardLocked(true)
+        val now = System.currentTimeMillis()
+        val c = Robolectric.buildActivity(PrayerAlarmActivity::class.java, Intent(ctx, PrayerAlarmActivity::class.java).putExtra("prayer", "Maghrib")
+            .putExtra(PrayerAlarmActivity.EXTRA_ENDING, true).putExtra(com.jannahos.PrayerReminderReceiver.EXTRA_ENDS_AT, now + 1_178_000L)).setup()
+        settle(); shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
+        compose.onNodeWithText("Maghrib is ending").assertExists()
+        noTouchingLines()
+        c.get().window.decorView.captureRoboImage(out(name))
+    }
+
+    @Config(qualifiers = "w360dp-h780dp-xxhdpi") @Test fun endingOnAnOrdinaryPhone() = ending("05_ending")
+
+    // Small phones, or large text: the same pages with much less room.
+    @Config(qualifiers = SMALL) @Test fun smallEnding() = ending("08_small_ending")
+    @Config(qualifiers = SMALL) @Test fun smallToday() { atPrayer("asr"); shoot("08_small_today") { HomeScreen(go = {}) } }
+    @Config(qualifiers = SMALL) @Test fun smallAlerts() = page("08_small_alerts", "Alerts")
+    @Config(qualifiers = SMALL) @Test fun smallDuring() { PrayerWindow.setBlockOn(ctx, true); page("08_small_during", "During prayer") }
+    @Config(qualifiers = SMALL) @Test fun smallMasjid() = page("08_small_masjid", "My masjid")
+    @Config(qualifiers = SMALL) @Test fun smallPlan() = page("08_small_plan", "Where I pray")
+
+    /** The lower half of the alerts page: ringtones and the chime. */
+    @Test fun alertsLower() {
+        page("04_settings_alerts_lower", "Alerts")
+        compose.onNodeWithText("Send a test alert").performScrollTo()
+        compose.onNodeWithText("Chime").assertExists()
+        capture("04_settings_alerts_lower")
+    }
+
     @Test fun prayerAlarm() {
         shadowOf(ctx.getSystemService(android.app.KeyguardManager::class.java)).setKeyguardLocked(true)
         shootActivity("05_prayer_alarm", PrayerAlarmActivity::class.java) { putExtra("prayer", "Asr") }
+    }
+
+    private companion object {
+        const val SMALL = "w320dp-h640dp-xhdpi"
     }
 }

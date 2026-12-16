@@ -37,7 +37,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
 
         when (type) {
             "test" -> {
-                PrayerVibration.play(context, PrayerVibration.Strength.ALERT)
+                PrayerSound.alert(context, PrayerVibration.Strength.ALERT)
                 PrayerNotifications.post(
                     context, prayer, PrayerNotifications.Stage.TEST, 0L, 0L,
                     openApp,
@@ -48,12 +48,12 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             // 30, 10 and 5 minutes before: a nudge that says how long is left. Never locks.
             "pre" -> {
                 if (going) return
-                PrayerVibration.play(context, PrayerVibration.Strength.FULL)
+                PrayerSound.alert(context, PrayerVibration.Strength.FULL)
                 PrayerNotifications.post(context, prayer, PrayerNotifications.Stage.SOON, adhanAt, iqamahAt, openApp)
             }
 
             "jumuah" -> {
-                PrayerVibration.play(context, PrayerVibration.Strength.FULL)
+                PrayerSound.alert(context, PrayerVibration.Strength.FULL)
                 PrayerNotifications.post(context, "Jumu'ah", PrayerNotifications.Stage.JUMUAH, adhanAt, iqamahAt, openApp)
             }
 
@@ -63,7 +63,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                 SalahTracker.ALL.filter { it != prayer }.forEach { PrayerNotifications.clear(context, it, keepMissed = true) }
                 if (going) {
                     // Already on their way: a tap on the shoulder, not an alarm.
-                    PrayerVibration.play(context, PrayerVibration.Strength.SHORT)
+                    PrayerSound.alert(context, PrayerVibration.Strength.SHORT)
                     PrayerNotifications.post(context, prayer, PrayerNotifications.Stage.ADHAN, adhanAt, iqamahAt, openApp)
                     if (PrayerWindow.effectiveStart(context) == PrayerWindow.Start.ADHAN) PrayerWindow.open(context, prayer, adhanAt, iqamahAt)
                     if (!Masjid.ready(context, prayer) && PocketWatch.enabled(context)) runCatching {
@@ -71,10 +71,10 @@ class PrayerReminderReceiver : BroadcastReceiver() {
                     }
                     return
                 }
-                PrayerVibration.play(context, PrayerVibration.Strength.ALERT)
                 val fajr = prayer == "Fajr"
                 val walk = fajr && SalahFlow.fajrWalk(context)
-                if (fajr && SalahFlow.fajrSound(context)) PrayerSound.wake(context, if (walk) SalahFlow.FAJR_RING_MS else PrayerSound.WAKE_MS)
+                PrayerSound.alert(context, PrayerVibration.Strength.ALERT, ring = PrayerSound.rings(context, prayer),
+                    loud = fajr, forMs = if (walk) SalahFlow.FAJR_RING_MS else 0L)
                 PrayerNotifications.post(
                     context, prayer, PrayerNotifications.Stage.ADHAN, adhanAt, iqamahAt, if (walk) alarmScreen else openApp,
                     fullScreen = alarmScreen
@@ -85,15 +85,18 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             // The window can instead open shortly before iqamah (a setting).
             "lock" -> if (PrayerWindow.effectiveStart(context) == PrayerWindow.Start.BEFORE_IQAMAH) PrayerWindow.open(context, prayer, adhanAt, iqamahAt)
 
+            // The last minutes before iqamah: a soft chime until it's time, unless they've already gone.
+            "chime" -> if (!going && PrayerSound.chimeOn(context) && iqamahAt > System.currentTimeMillis()) PrayerSound.chime(context, iqamahAt)
+
             "reminder" -> {
                 if (going) return
-                PrayerVibration.play(context, PrayerVibration.Strength.SHORT)
+                PrayerSound.alert(context, PrayerVibration.Strength.SHORT)
                 PrayerNotifications.post(context, prayer, PrayerNotifications.Stage.REMINDER, adhanAt, iqamahAt, openApp)
             }
 
             "iqamah" -> {
                 if (PrayerWindow.hasPrayed(context, adhanAt)) return
-                PrayerVibration.play(context, PrayerVibration.Strength.SHORT)
+                PrayerSound.alert(context, if (going) PrayerVibration.Strength.SHORT else PrayerVibration.Strength.ALERT)
                 PrayerNotifications.post(
                     context, prayer, PrayerNotifications.Stage.IQAMAH, adhanAt, iqamahAt, alarmScreen,
                     fullScreen = if (going) null else alarmScreen
@@ -102,7 +105,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
 
             "lastchance" -> {
                 if (going || endsAt <= System.currentTimeMillis()) return
-                PrayerVibration.play(context, PrayerVibration.Strength.ALERT)
+                PrayerSound.alert(context, PrayerVibration.Strength.ALERT)
                 PrayerNotifications.post(
                     context, prayer, PrayerNotifications.Stage.LAST_CHANCE, adhanAt, endsAt, openApp,
                     fullScreen = alarmScreen
@@ -127,8 +130,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
 
             // Tahajjud: wakes like Fajr, at the time the person chose.
             "tahajjud" -> {
-                PrayerVibration.play(context, PrayerVibration.Strength.ALERT)
-                if (SalahFlow.fajrSound(context)) PrayerSound.wake(context, PrayerSound.WAKE_MS)
+                PrayerSound.alert(context, PrayerVibration.Strength.ALERT, ring = SalahFlow.fajrSound(context), loud = true)
                 PrayerNotifications.post(
                     context, "Tahajjud", PrayerNotifications.Stage.TAHAJJUD, adhanAt, 0L, openApp,
                     fullScreen = openIntent(context, PrayerAlarmActivity::class.java, "Tahajjud", notificationId, adhanAt, 0L)
@@ -174,7 +176,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
         /** Pure: an alert delivered after its moment has passed. Early reminders expire at the adhan, the rest when the prayer ends. */
         internal fun isStale(type: String, adhanAt: Long, endsAt: Long, now: Long): Boolean = when (type) {
             "pre", "jumuah", "tahajjud" -> adhanAt > 0 && now >= adhanAt
-            "adhan", "reminder", "lock", "iqamah", "lastchance" -> endsAt > 0 && now >= endsAt
+            "adhan", "reminder", "chime", "lock", "iqamah", "lastchance" -> endsAt > 0 && now >= endsAt
             else -> false
         }
 

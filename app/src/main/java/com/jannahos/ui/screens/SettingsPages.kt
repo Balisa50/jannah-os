@@ -4,8 +4,11 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.RingtoneManager
 import android.os.Build
 import android.provider.Settings as AndroidSettings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,21 +45,21 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.jannahos.AppBlocker
 import com.jannahos.CityStore
 import com.jannahos.HealthCheck
-import com.jannahos.Lang
 import com.jannahos.PrayerAlarmActivity
 import com.jannahos.PrayerCalculationMethods
 import com.jannahos.PrayerLog
 import com.jannahos.PrayerPlan
 import com.jannahos.PrayerReminderReceiver
 import com.jannahos.PrayerReminderScheduler
+import com.jannahos.PrayerSound
 import com.jannahos.PrayerVibration
 import com.jannahos.PrayerWindow
 import com.jannahos.SalahFlow
+import com.jannahos.SalahTracker
 import com.jannahos.Settings
 import com.jannahos.Weather
 import com.jannahos.siraj.prayer.PrayerProfile
 import com.jannahos.tr
-import com.jannahos.ui.LanguagePicker
 import com.jannahos.ui.Nav
 import com.jannahos.ui.Route
 import com.jannahos.ui.kit.Group
@@ -109,7 +112,6 @@ fun SettingsPage(nav: Nav) {
                 valueColor = if (problems == 0) JannahColors.Muted else JannahColors.Danger
             ) { nav.go(Route.HEALTH) }
         }
-        Group(tr("Language")) { LanguagePicker(Modifier.padding(12.dp)) }
     }
 }
 
@@ -151,7 +153,16 @@ fun MethodPage(nav: Nav) {
 fun AlertsPage(nav: Nav) {
     val ctx = LocalContext.current
     var style by remember { mutableStateOf(PrayerVibration.style(ctx)) }
-    var wake by remember { mutableStateOf(SalahFlow.fajrSound(ctx)) }
+    var seconds by remember { mutableIntStateOf(PrayerVibration.seconds(ctx)) }
+    var pickSeconds by remember { mutableStateOf(false) }
+    var rings by remember { mutableStateOf(SalahTracker.ALL.filter { PrayerSound.rings(ctx, it) }.toSet()) }
+    var tone by remember { mutableStateOf(PrayerSound.ringtoneName(ctx)) }
+    var chime by remember { mutableStateOf(PrayerSound.chimeOn(ctx)) }
+    val pickTone = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        @Suppress("DEPRECATION")
+        val uri = r.data?.getParcelableExtra<android.net.Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        if (uri != null) { PrayerSound.setRingtone(ctx, uri); tone = PrayerSound.ringtoneName(ctx) }
+    }
     var walk by remember { mutableStateOf(SalahFlow.fajrWalk(ctx)) }
     var tahajjud by remember { mutableStateOf(SalahFlow.tahajjudOn(ctx)) }
     var before by remember { mutableIntStateOf(SalahFlow.tahajjudBeforeFajr(ctx)) }
@@ -159,8 +170,8 @@ fun AlertsPage(nav: Nav) {
     var countdown by remember { mutableIntStateOf(0) }
     fun label(m: Int) = if (m == 0) tr("Last third of the night") else tr("{0} min before Fajr", m)
 
-    // Leaving the page stops the sample buzz.
-    DisposableEffect(Unit) { onDispose { PrayerVibration.stop(ctx) } }
+    // Leaving the page stops the samples.
+    DisposableEffect(Unit) { onDispose { PrayerSound.stop(ctx); PrayerVibration.stop(ctx) } }
     LaunchedEffect(countdown) { if (countdown > 0) { delay(1_000); countdown-- } }
 
     Page(tr("Alerts"), nav::back) {
@@ -170,12 +181,31 @@ fun AlertsPage(nav: Nav) {
                     style = s
                     PrayerVibration.setStyle(ctx, s)
                     PrayerVibration.stop(ctx)
-                    PrayerVibration.play(ctx, PrayerVibration.Strength.FULL, s)
+                    PrayerVibration.play(ctx, 6_000L, s)
                 }
             }
         }
+        if (style != PrayerVibration.Style.OFF) Group {
+            LinkRow(tr("Lasts"), tr("{0} seconds", seconds)) { pickSeconds = true }
+        }
+        Group(tr("Ringtone")) {
+            SalahTracker.ALL.forEach { p ->
+                SwitchRow(tr(p), p in rings) { on -> rings = if (on) rings + p else rings - p; PrayerSound.setRings(ctx, p, on) }
+            }
+            if (rings.isNotEmpty()) LinkRow(tr("Sound"), tone) {
+                runCatching {
+                    pickTone.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                        .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE or RingtoneManager.TYPE_ALARM)
+                        .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                        .putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, PrayerSound.ringtone(ctx)))
+                }
+            }
+        }
+        Group(tr("Last 5 minutes before iqamah")) {
+            SwitchRow(tr("Chime"), chime) { chime = it; PrayerSound.setChimeOn(ctx, it); if (!it) PrayerSound.stop(ctx) }
+            if (chime) LinkRow(tr("Play it"), chevron = false) { PrayerSound.chime(ctx, System.currentTimeMillis() + 3_500L) }
+        }
         Group(tr("Fajr")) {
-            SwitchRow(tr("Ring to wake me"), wake) { wake = it; SalahFlow.setFajrSound(ctx, it) }
             SwitchRow(tr("Walk 20 steps to stop"), walk) { walk = it; SalahFlow.setFajrWalk(ctx, it) }
             if (walk) LinkRow(tr("Try the walk")) {
                 ctx.startActivity(Intent(ctx, PrayerAlarmActivity::class.java)
@@ -195,6 +225,9 @@ fun AlertsPage(nav: Nav) {
             ) { if (countdown == 0) { sendTestAlert(ctx); countdown = 10 } }
         }
     }
+    if (pickSeconds) PickDialog(tr("Lasts"), PrayerVibration.SECONDS_CHOICES.map { it to tr("{0} seconds", it) }, seconds, {
+        seconds = it; PrayerVibration.setSeconds(ctx, it)
+    }) { pickSeconds = false }
     if (pickBefore) PickDialog(tr("Tahajjud"), SalahFlow.TAHAJJUD_CHOICES.map { it to label(it) }, before, {
         before = it; SalahFlow.setTahajjudBeforeFajr(ctx, it); PrayerReminderScheduler.reschedule(ctx)
     }) { pickBefore = false }
@@ -342,7 +375,7 @@ internal fun HealthRows(onCity: () -> Unit, skipCity: Boolean = false) {
     val ctx = LocalContext.current
     val resumes = rememberResumes()
     var asked by remember { mutableIntStateOf(0) }
-    val items = remember(resumes, asked, Lang.current) { HealthCheck.items(ctx) }.filter { !skipCity || it.fix != null }
+    val items = remember(resumes, asked) { HealthCheck.items(ctx) }.filter { !skipCity || it.fix != null }
     val fix = rememberFixer(onCity) { asked++ }
     items.forEach { item ->
         LinkRow(item.title, if (item.ok) tr("On") else tr("Fix"), valueColor = if (item.ok) JannahColors.Muted else JannahColors.Orange, chevron = !item.ok) {

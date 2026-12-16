@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // You picked up the phone: the prayer alert has done its job.
-        PrayerVibration.stop(this)
+        PrayerSound.calm(this)
         // Ask about a missed prayer, but not while the next one is on.
         if (PrayerLog.pending(this) != null && PrayerWindow.current(this) == null) startActivity(Intent(this, LostTimeActivity::class.java))
     }

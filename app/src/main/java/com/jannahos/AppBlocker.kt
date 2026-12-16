@@ -83,9 +83,9 @@ class AppBlocker : AccessibilityService() {
     private fun label(s: String, size: Float, color: Int, bold: Boolean = false, serif: Boolean = false) = TextView(this).apply {
         text = s; setTextColor(color); setTextSize(TypedValue.COMPLEX_UNIT_SP, size); gravity = Gravity.CENTER
         typeface = when {
-            serif -> font(if (Lang.rtl) R.font.naskh_arabic_medium else R.font.newsreader_medium, Typeface.SERIF)
-            bold -> font(if (Lang.rtl) R.font.plex_arabic_semibold else R.font.dm_sans_semibold, Typeface.DEFAULT_BOLD)
-            else -> font(if (Lang.rtl) R.font.plex_arabic_regular else R.font.dm_sans_regular, Typeface.DEFAULT)
+            serif -> font(R.font.newsreader_medium, Typeface.SERIF)
+            bold -> font(R.font.dm_sans_semibold, Typeface.DEFAULT_BOLD)
+            else -> font(R.font.dm_sans_regular, Typeface.DEFAULT)
         }
     }
 
@@ -106,7 +106,6 @@ class AppBlocker : AccessibilityService() {
             setBackgroundColor(Color.parseColor("#0D0F12"))
             setPadding(dp(28f), dp(40f), dp(28f), dp(40f))
             isClickable = true
-            layoutDirection = if (Lang.rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         }
         // Fade in rather than snapping over the app.
         root.alpha = 0f

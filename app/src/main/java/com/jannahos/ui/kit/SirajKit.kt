@@ -51,7 +51,7 @@ object Kit {
     val Card = RoundedCornerShape(20.dp)
 }
 
-/** Title bar: the arrow points the right way in Arabic by itself. */
+/** Title bar with a back arrow. */
 @Composable
 fun PageBar(title: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {

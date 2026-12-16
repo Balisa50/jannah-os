@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.sp
  * SIRAJ type system. A clean, warm sans for the interface and an elegant serif for headings
  * and key moments. Both SIL OFL 1.1 (licenses/DMSans-OFL.txt, licenses/Newsreader-OFL.txt).
  */
-private val DmSans = FontFamily(
+val Sans = FontFamily(
     Font(R.font.dm_sans_light, FontWeight.Light),
     Font(R.font.dm_sans_light, FontWeight.ExtraLight),
     Font(R.font.dm_sans_light, FontWeight.Thin),
@@ -25,7 +25,7 @@ private val DmSans = FontFamily(
     Font(R.font.dm_sans_semibold, FontWeight.Black)
 )
 
-private val Newsreader = FontFamily(
+val Serif = FontFamily(
     Font(R.font.newsreader_regular, FontWeight.Light),
     Font(R.font.newsreader_regular, FontWeight.Normal),
     Font(R.font.newsreader_medium, FontWeight.Medium),
@@ -33,21 +33,8 @@ private val Newsreader = FontFamily(
     Font(R.font.newsreader_medium, FontWeight.Bold)
 )
 
-/** The Arabic counterparts: IBM Plex Sans Arabic for the interface, Noto Naskh Arabic for headings. Both SIL OFL 1.1. */
-private val PlexArabic = FontFamily(
-    Font(R.font.plex_arabic_light, FontWeight.Light),
-    Font(R.font.plex_arabic_regular, FontWeight.Normal),
-    Font(R.font.plex_arabic_medium, FontWeight.Medium),
-    Font(R.font.plex_arabic_semibold, FontWeight.SemiBold)
-)
-private val NaskhArabic = FontFamily(Font(R.font.naskh_arabic_medium, FontWeight.Medium))
-
-// Read live, so switching language switches the typeface with it.
-val Sans: FontFamily get() = if (com.jannahos.Lang.rtl) PlexArabic else DmSans
-val Serif: FontFamily get() = if (com.jannahos.Lang.rtl) NaskhArabic else Newsreader
-
 /** Older code calls the interface face Barlow; it is now the sans above. */
-val Barlow: FontFamily get() = Sans
+val Barlow = Sans
 
 object JannahType {
 

@@ -11,21 +11,20 @@ import android.os.Vibrator
 import android.os.VibratorManager
 
 /**
- * Prayer alerts are felt, not heard: no ringtone and no adhan, so they never disturb a class
- * or a meeting, only vibration strong enough to make you pick up the phone. Sent as an alarm-type
- * vibration so it still comes through when the phone is on silent.
+ * How a prayer alert feels: a level the person picks and how long it lasts. Sent as an alarm-type
+ * vibration so it still comes through when the phone is on silent. [PrayerSound] keeps it going.
  */
 object PrayerVibration {
-    /** Names are stored in settings; CALL is the default. */
+    /** Mildest to strongest. Names are stored in settings; CALL is the default. */
     enum class Style {
-        CALL, HEAVY_TEXT, GENTLE, OFF;
+        GENTLE, HEAVY_TEXT, RING, CALL, OFF;
 
         val label: String get() = when (this) {
-            CALL -> tr("Violent"); HEAVY_TEXT -> tr("Strong bursts"); GENTLE -> tr("Gentle"); OFF -> tr("Off")
+            GENTLE -> tr("Mild"); HEAVY_TEXT -> tr("Heavy text"); RING -> tr("Like a ring"); CALL -> tr("Violent"); OFF -> tr("Off")
         }
     }
 
-    /** ALERT: the adhan, ~45 s. FULL: early reminders, ~6 s. SHORT: a quick burst. */
+    /** ALERT: the adhan and iqamah, for the whole chosen time. FULL: early reminders. SHORT: one burst. */
     enum class Strength { ALERT, FULL, SHORT }
 
     data class Pattern(val timings: LongArray, val amplitudes: IntArray) {
@@ -34,47 +33,40 @@ object PrayerVibration {
     }
 
     private const val MAX = 255
+    const val REMINDER_MS = 20_000L
+    val SECONDS_CHOICES = listOf(30, 45, 60)
 
-    private fun pattern(vararg onOff: Pair<Long, Int>): Pattern =
-        Pattern(LongArray(onOff.size) { onOff[it].first }, IntArray(onOff.size) { onOff[it].second })
-
-    private fun rings(times: Int, gapMs: Long, vararg unit: Pair<Long, Int>): Pattern {
-        val list = ArrayList<Pair<Long, Int>>()
-        repeat(times) { i ->
-            list += unit
-            if (i < times - 1) list += gapMs to 0
-        }
-        return pattern(*list.toTypedArray())
+    /** One burst, ending in its rest, so repeating it makes the full vibration. */
+    private fun burst(style: Style): List<Pair<Long, Int>> = when (style) {
+        Style.OFF -> emptyList()
+        Style.GENTLE -> listOf(500L to 110, 1_000L to 0)
+        Style.HEAVY_TEXT -> listOf(300L to MAX, 150L to 0, 300L to MAX, 150L to 0, 600L to MAX, 1_200L to 0)
+        Style.RING -> listOf(1_000L to MAX, 800L to 0)
+        // Full power with almost no rest: a hard rattle, then a long slam.
+        Style.CALL -> listOf(90L to MAX, 50L to 0, 90L to MAX, 50L to 0, 90L to MAX, 50L to 0, 1_400L to MAX, 250L to 0)
     }
 
-    private val slam = arrayOf(90L to MAX, 50L to 0, 90L to MAX, 50L to 0, 90L to MAX, 50L to 0, 1_400L to MAX)
-    private val heavyBurst = arrayOf(300L to MAX, 150L to 0, 300L to MAX, 150L to 0, 600L to MAX)
-
-    /** Pure: the waveform for a style at a given strength. Starts immediately (no lead-in). */
-    fun patternFor(style: Style, strength: Strength): Pattern = when (style) {
-        Style.OFF -> Pattern(LongArray(0), IntArray(0))
-        Style.GENTLE -> pattern(400L to 120)
-        Style.HEAVY_TEXT -> when (strength) {
-            Strength.ALERT -> rings(14, 1_500L, *heavyBurst)
-            Strength.FULL -> rings(2, 1_000L, *heavyBurst)
-            Strength.SHORT -> pattern(*heavyBurst)
-        }
-        // Full power with almost no rest: a hard rattle, then a long slam.
-        Style.CALL -> when (strength) {
-            Strength.ALERT -> rings(22, 250L, *slam)
-            Strength.FULL -> rings(3, 250L, *slam)
-            Strength.SHORT -> pattern(*slam)
-        }
+    /** Pure: whole bursts, at least one, for as close to [ms] as fits. */
+    fun patternFor(style: Style, ms: Long): Pattern {
+        val unit = burst(style)
+        if (unit.isEmpty()) return Pattern(LongArray(0), IntArray(0))
+        val all = List((ms / unit.sumOf { it.first }).toInt().coerceAtLeast(1)) { unit }.flatten()
+        return Pattern(LongArray(all.size) { all[it].first }, IntArray(all.size) { all[it].second })
     }
 
     private const val PREFS = "siraj_alert_style"
+    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun style(c: Context): Style =
-        runCatching { Style.valueOf(c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("style", null)!!) }
-            .getOrDefault(Style.CALL)
+    fun style(c: Context): Style = runCatching { Style.valueOf(prefs(c).getString("style", null)!!) }.getOrDefault(Style.CALL)
+    fun setStyle(c: Context, s: Style) = prefs(c).edit().putString("style", s.name).apply()
+    fun seconds(c: Context): Int = prefs(c).getInt("seconds", 60)
+    fun setSeconds(c: Context, v: Int) = prefs(c).edit().putInt("seconds", v).apply()
 
-    fun setStyle(c: Context, s: Style) =
-        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("style", s.name).apply()
+    fun lengthMs(c: Context, strength: Strength): Long = when (strength) {
+        Strength.ALERT -> seconds(c) * 1_000L
+        Strength.FULL -> REMINDER_MS
+        Strength.SHORT -> 0L
+    }
 
     private fun vibrator(c: Context): Vibrator? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -84,16 +76,17 @@ object PrayerVibration {
             c.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
         }
 
-    fun play(c: Context, strength: Strength, style: Style = style(c)) {
-        val p = patternFor(style, strength)
-        if (p.isEmpty) return
-        val v = vibrator(c)?.takeIf { it.hasVibrator() } ?: return
+    /** Vibrates now for about [ms] (0: one burst) and returns how long that really is. */
+    fun play(c: Context, ms: Long, style: Style = style(c)): Long {
+        val p = patternFor(style, ms)
+        if (p.isEmpty) return 0L
+        val v = vibrator(c)?.takeIf { it.hasVibrator() } ?: return p.totalMs
         // Leading 0 ms delay: createWaveform treats the first entry as "off".
         val timings = longArrayOf(0L) + p.timings
         val amplitudes = intArrayOf(0) + p.amplitudes
-        val effect = if (v.hasAmplitudeControl()) VibrationEffect.createWaveform(timings, amplitudes, -1)
-        else VibrationEffect.createWaveform(timings, -1)
         runCatching {
+            val effect = if (v.hasAmplitudeControl()) VibrationEffect.createWaveform(timings, amplitudes, -1)
+            else VibrationEffect.createWaveform(timings, -1)
             if (Build.VERSION.SDK_INT >= 33) {
                 v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
             } else {
@@ -101,6 +94,7 @@ object PrayerVibration {
                 v.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
             }
         }
+        return p.totalMs
     }
 
     fun stop(c: Context) {
@@ -108,7 +102,7 @@ object PrayerVibration {
     }
 }
 
-/** Swiping the prayer card away stops its vibration. */
+/** Swiping the prayer card away stops its alert. */
 class StopVibrationReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = PrayerVibration.stop(context)
+    override fun onReceive(context: Context, intent: Intent) = PrayerSound.calm(context)
 }

@@ -6,6 +6,8 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
@@ -99,11 +101,12 @@ class PrayerAlarmActivity : ComponentActivity(), android.hardware.SensorEventLis
                     }
                 }
                 Column(
-                    Modifier.fillMaxSize().background(com.jannahos.ui.theme.JannahColors.Cream).padding(24.dp),
+                    Modifier.fillMaxSize().background(com.jannahos.ui.theme.JannahColors.Cream)
+                        .verticalScroll(rememberScrollState()).padding(24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text(if (prayer == "Test") tr("Test alert") else if (ending) tr("{0} is ending", prayer) else tr("{0} is now", prayer), fontFamily = com.jannahos.ui.theme.Serif, fontSize = 48.sp, fontWeight = FontWeight.Medium, color = com.jannahos.ui.theme.JannahColors.Ink)
+                    Text(if (prayer == "Test") tr("Test alert") else if (ending) tr("{0} is ending", prayer) else tr("{0} is now", prayer), fontFamily = com.jannahos.ui.theme.Serif, fontSize = 44.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, color = com.jannahos.ui.theme.JannahColors.Ink)
                     val target = if (ending) endsAt else iqamahAt
                     if (target > now) {
                         Spacer(Modifier.height(12.dp))
