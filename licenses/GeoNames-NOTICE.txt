@@ -1,0 +1,4 @@
+City list: app/src/main/assets/cities.txt
+Made from GeoNames (https://www.geonames.org), files cities5000, countryInfo and admin1CodesASCII,
+downloaded December 2026, licensed under Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
+Changes: city districts left out, some country names shortened, Makkah and Madinah added to their names.

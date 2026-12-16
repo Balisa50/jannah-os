@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.jannahos.CityStore
@@ -75,6 +76,7 @@ class AppScreenshots {
         CityStore.set(ctx, "Banjul", "Gambia")
         Settings.setOnboardingComplete(ctx)
         compose.mainClock.autoAdvance = false
+        com.jannahos.Cities.load(ctx)
     }
 
     @After
@@ -84,6 +86,8 @@ class AppScreenshots {
 
     private fun settle(ms: Long = 1_500) {
         compose.mainClock.advanceTimeBy(ms)
+        // Lists that load on another thread.
+        repeat(3) { Thread.sleep(40); shadowOf(Looper.getMainLooper()).idle(); compose.mainClock.advanceTimeBy(50) }
         shadowOf(Looper.getMainLooper()).idle()
         compose.mainClock.advanceTimeBy(100)
     }
@@ -151,6 +155,18 @@ class AppScreenshots {
     @Test fun settings() = page("04_settings")
     @Test fun times() = page("04_settings_times", "Prayer times")
     @Test fun city() = page("04_settings_city", "Prayer times", "City")
+    @Test fun cityInCountry() {
+        page("04_settings_city_country", "Prayer times", "City")
+        clickText("Albania")
+        compose.onNodeWithText("Tirana").assertExists()
+        capture("04_settings_city_country")
+    }
+    @Test fun citySearch() {
+        page("04_settings_city_search", "Prayer times", "City")
+        compose.onNode(androidx.compose.ui.test.hasSetTextAction()).performTextInput("mad")
+        repeat(10) { Thread.sleep(50); settle(300) }
+        capture("04_settings_city_search")
+    }
     @Test fun method() = page("04_settings_method", "Prayer times", "Method")
     @Test fun masjid() = page("04_settings_masjid", "My masjid")
     @Test fun alerts() = page("04_settings_alerts", "Alerts")
