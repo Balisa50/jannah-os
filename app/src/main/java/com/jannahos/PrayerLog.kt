@@ -52,10 +52,18 @@ object PrayerLog {
 
     data class Pending(val prayer: String, val adhanAt: Long)
 
-    fun pending(c: Context): Pending? {
+    /** Pure: once another prayer has begun, the one before it is never asked about. */
+    fun outdated(pendingAt: Long, todayAdhans: Collection<Long>, now: Long): Boolean =
+        now - pendingAt > DAY_MS || todayAdhans.any { it <= now && it > pendingAt + 10 * 60_000L }
+
+    fun pending(c: Context, now: Long = System.currentTimeMillis()): Pending? {
         val p = prefs(c)
         val at = p.getLong("pending_at", 0L)
         if (at <= 0) return null
+        val lat = Settings.lat(c); val lon = Settings.lon(c)
+        val adhans = if (lat == 0.0 && lon == 0.0) emptyList()
+            else SalahScheduler.todayTimes(c, lat, lon).filterKeys { k -> SalahTracker.ALL.any { it.equals(k, true) } }.values
+        if (outdated(at, adhans, now)) { clearPending(c); return null }
         return Pending(p.getString("pending_prayer", "").orEmpty(), at)
     }
 

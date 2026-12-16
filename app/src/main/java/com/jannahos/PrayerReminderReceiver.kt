@@ -60,7 +60,7 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             // The main alert: forceful, over the lock screen, until you respond.
             "adhan" -> {
                 // The last prayer's cards go the moment the next one comes in.
-                SalahTracker.ALL.filter { it != prayer }.forEach { PrayerNotifications.clear(context, it, keepMissed = true) }
+                SalahTracker.ALL.filter { it != prayer }.forEach { PrayerNotifications.clear(context, it) }
                 if (going) {
                     // Already on their way: a tap on the shoulder, not an alarm.
                     PrayerSound.alert(context, PrayerVibration.Strength.SHORT)
@@ -115,17 +115,15 @@ class PrayerReminderReceiver : BroadcastReceiver() {
             // The time ended with no answer: the lost-time screen waits over the lock screen
             // (it doesn't light up the phone) until the person wakes or picks it up.
             "missed" -> {
-                if (going || PrayerLog.pending(context) != null) return
+                // Dhuhr, Asr and Maghrib end as the next adhan comes in: from then on only that prayer matters.
+                if (going || (prayer != "Fajr" && prayer != "Isha")) return
                 PrayerLog.setPending(context, prayer, adhanAt)
                 val lost = PendingIntent.getActivity(
                     context, notificationId + 7,
                     Intent(context, LostTimeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 )
-                // Dhuhr, Asr and Maghrib end exactly as the next adhan comes in: that prayer gets the
-                // screen, and the question waits as a card. Fajr and Isha end with nothing following.
-                PrayerNotifications.post(context, prayer, PrayerNotifications.Stage.MISSED, adhanAt, 0L, lost,
-                    fullScreen = if (prayer == "Fajr" || prayer == "Isha") lost else null)
+                PrayerNotifications.post(context, prayer, PrayerNotifications.Stage.MISSED, adhanAt, 0L, lost, fullScreen = lost)
             }
 
             // Tahajjud: wakes like Fajr, at the time the person chose.

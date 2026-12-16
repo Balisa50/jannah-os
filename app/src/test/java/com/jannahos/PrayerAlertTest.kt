@@ -49,6 +49,13 @@ class PrayerAlertTest {
     }
 
     @Test
+    fun onlyFajrAndIshaEverAskWhatHappened() {
+        for (p in listOf("Dhuhr", "Asr", "Maghrib")) { fire("missed", p); assertNull(p, PrayerLog.pending(ctx)) }
+        fire("missed", "Isha"); assertEquals("Isha", PrayerLog.pending(ctx)?.prayer)
+        fire("missed", "Fajr"); assertEquals("the newest one", "Fajr", PrayerLog.pending(ctx)?.prayer)
+    }
+
+    @Test
     fun anyPrayerCanRingAndTheChimeRunsToIqamah() {
         PrayerSound.setRings(ctx, "Asr", true)
         assertTrue(left(fire("adhan", "Asr"), "ring") > 50_000L)

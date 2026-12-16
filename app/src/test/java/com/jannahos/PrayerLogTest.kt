@@ -33,6 +33,18 @@ class PrayerLogTest {
         assertFalse(old.early)
     }
 
+    /** Seen on a real phone: at Isha it asked what happened with Maghrib. */
+    @Test
+    fun anOldPrayerIsNeverAskedAboutOnceTheNextBegins() {
+        val h = 3_600_000L
+        val adhans = listOf(6 * h, 13 * h, 16 * h, 19 * h, 20 * h)
+        assertTrue("Maghrib at Isha", PrayerLog.outdated(19 * h, adhans, 20 * h))
+        assertFalse("Fajr mid-morning", PrayerLog.outdated(6 * h, adhans, 10 * h))
+        assertTrue("Fajr at Dhuhr", PrayerLog.outdated(6 * h, adhans, 13 * h))
+        assertFalse("last night's Isha at 2 am", PrayerLog.outdated(-4 * h, adhans, 2 * h))
+        assertTrue("last night's Isha at Fajr", PrayerLog.outdated(-4 * h, adhans, 6 * h))
+    }
+
     @Test
     fun theLadderEasesAsTheHabitHolds() {
         assertEquals(PrayerLog.Level.STRONG, PrayerLog.level(0))

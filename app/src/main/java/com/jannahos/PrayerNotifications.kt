@@ -43,9 +43,9 @@ object PrayerNotifications {
     private fun stageId(prayer: String, stage: Stage): Int = notificationId(prayer) + (stage.ordinal + 1) * 100_000
 
     /** Removes every card for [prayer]. */
-    fun clear(context: Context, prayer: String, keepMissed: Boolean = false) {
+    fun clear(context: Context, prayer: String) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        Stage.values().filter { !keepMissed || it != Stage.MISSED }.forEach { runCatching { nm.cancel(stageId(prayer, it)) } }
+        Stage.values().forEach { runCatching { nm.cancel(stageId(prayer, it)) } }
     }
 
     fun ensureChannels(context: Context) {

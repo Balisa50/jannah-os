@@ -204,6 +204,8 @@ class AppScreenshots {
     }
 
     @Test fun lostTime() {
+        // No city, so the time of day this test runs at doesn't make the question outdated.
+        ctx.getSharedPreferences("jannah_settings", Context.MODE_PRIVATE).edit().putFloat("lat", 0f).putFloat("lon", 0f).commit()
         PrayerLog.setPending(ctx, "Fajr", System.currentTimeMillis() - 3 * 3_600_000L)
         shootActivity("07_missed", LostTimeActivity::class.java)
     }

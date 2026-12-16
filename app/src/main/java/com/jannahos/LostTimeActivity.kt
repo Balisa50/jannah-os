@@ -58,6 +58,8 @@ class LostTimeActivity : ComponentActivity() {
                 var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
                 var answered by remember { mutableStateOf<PrayerLog.Reason?>(null) }
                 LaunchedEffect(Unit) { while (true) { delay(1_000); now = System.currentTimeMillis() } }
+                // The next prayer has begun: this question is over.
+                LaunchedEffect(Unit) { while (true) { delay(15_000); if (answered == null && PrayerLog.pending(this@LostTimeActivity) == null) finish() } }
                 // The question is compulsory: back does nothing until it is answered.
                 BackHandler(enabled = answered == null) { }
 

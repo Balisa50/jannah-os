@@ -33,7 +33,7 @@ sensors, and learns the person so its lock fades as the habit forms.
   lock and silence start/end on time with no manual step; setup under three minutes.
 
 ## Stage 2: accountability and language
-- Lost-time screen after a missed prayer: time passed, compulsory tap-only reason
+- Lost-time screen after a missed Fajr or Isha, only until the next prayer begins (never about an earlier prayer): time passed, compulsory tap-only reason
   (asleep, work/study, travelling, family/home, unwell/exhausted, forgot, chose not to pray),
   "I prayed" always on it, gentle tone, reasons stay on the phone.
 - If-then plan at setup, weak-prayer detection, rule-based strictness ladder.
