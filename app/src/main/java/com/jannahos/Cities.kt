@@ -13,13 +13,13 @@ class Cities(val countries: List<Country>) {
 
     fun countriesMatching(query: String): List<Country> = fold(query).let { q -> countries.filter { startsAWord(it.key, q) } }
 
-    /** Exact names first, then the biggest. Only inside [within] when a country is chosen. */
+    /** Whole words first, then the biggest. Only inside [within] when a country is chosen. */
     fun search(query: String, within: Country? = null, limit: Int = 60): List<Hit> {
         val q = fold(query)
         if (q.isEmpty()) return emptyList()
         return (within?.let { listOf(it) } ?: countries)
             .flatMap { c -> c.cities.filter { startsAWord(it.key, q) }.map { Hit(it, c) } }
-            .sortedWith(compareByDescending<Hit> { it.city.key == q }.thenByDescending { it.city.thousands })
+            .sortedWith(compareByDescending<Hit> { " ${it.city.key} ".contains(" $q ") }.thenByDescending { it.city.thousands })
             .take(limit)
     }
 
