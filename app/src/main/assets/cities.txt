@@ -47758,8 +47758,8 @@ Santo António|Príncipe|1.639|7.420|1|Santo Antonio
 #Saudi Arabia
 Jeddah|Mecca Region|21.490|39.186|4697|
 Riyadh|Riyadh Region|24.688|46.722|4205|
-Makkah|Mecca Region|21.427|39.826|1578|
-Madinah|Medina Region|24.469|39.614|1300|
+Makkah (Mecca)|Mecca Region|21.427|39.826|1578|
+Madinah (Medina)|Medina Region|24.469|39.614|1300|
 Dammam|Eastern Province|26.434|50.103|1252|
 Sulţānah|Medina Region|24.493|39.586|946|Sultanah
 Buraydah|Al-Qassim Region|26.326|43.975|745|

@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -73,8 +73,9 @@ fun CityList(onPicked: () -> Unit) {
     var countries by remember { mutableStateOf<List<Cities.Country>>(emptyList()) }
     var places by remember { mutableStateOf<List<Place>>(emptyList()) }
     var nothing by remember { mutableStateOf(false) }
-    val listState = rememberLazyListState()
     val q = query.trim()
+    // Each search or country starts at its top.
+    val listState = remember(chosen, q) { LazyListState() }
 
     LaunchedEffect(all, country, q) {
         val data = all ?: return@LaunchedEffect
@@ -89,7 +90,6 @@ fun CityList(onPicked: () -> Unit) {
         }
         countries = if (country != null) emptyList() else if (q.isEmpty()) data.countries else data.countriesMatching(q)
         places = found
-        listState.scrollToItem(0)
         // A village too small for the list on the phone: ask online.
         if (q.length >= 3 && found.isEmpty() && countries.isEmpty()) {
             delay(400)
