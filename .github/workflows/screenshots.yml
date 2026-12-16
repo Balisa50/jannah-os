@@ -17,6 +17,7 @@ concurrency:
 jobs:
   screenshots:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v5
 
@@ -36,7 +37,10 @@ jobs:
       - run: chmod +x ./gradlew
 
       - name: Render every page
-        run: ./gradlew testDebugUnitTest -Pscreenshots --continue
+        # If a test hangs, print where, instead of only timing out.
+        run: |
+          (sleep 420; for p in $(jps -l | grep -i worker | cut -d' ' -f1); do jstack $p | grep -A60 -E '"(SDK|Test worker|main)'; done) &
+          timeout 480 ./gradlew testDebugUnitTest -Pscreenshots --continue
 
       - name: Upload screenshots
         if: always()
